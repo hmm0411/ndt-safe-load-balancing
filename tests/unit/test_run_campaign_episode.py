@@ -54,8 +54,18 @@ class SetupTest(unittest.TestCase):
         cmd = st.topology_cmd
         self.assertEqual(cmd[cmd.index("--forecast") + 1], "stable")
         profiles = [cmd[i + 1] for i, x in enumerate(cmd) if x == "--profile"]
-        self.assertEqual(profiles, ["c2=constant:0.6", "c3=constant:0.6", "c4=constant:0.6",
-                                    "c1=constant:1.0"])
+        # 29/11: c2 steps to 0.95 at 33 s, inside its 30-90 s telemetry freeze
+        self.assertEqual(profiles, ["c2=step:0.6:0.95@33", "c3=constant:0.6",
+                                    "c4=constant:0.6", "c1=constant:1.0"])
+        d2 = rce.setup(CFG, PlannedEpisode(1, "D-full-d2-s9801", "full", "d2", 9801), 240.0,
+                       45.0, Path("/tmp/ep")).topology_cmd
+        self.assertIn("c2=constant:0.6", [d2[i + 1] for i, x in enumerate(d2) if x == "--profile"])
+        da = rce.setup(CFG, PlannedEpisode(1, "DA-full_no_verification-d6v-s9801",
+                                           "full_no_verification", "d6v", 9801), 240.0, 45.0,
+                       Path("/tmp/ep"))
+        self.assertEqual((da.orchestrator_env["NDT_FAULT_INJECTION"],
+                          da.orchestrator_env["NDT_DECISION_METHOD"]),
+                         ("1", "full_no_verification"))
         d7 = PlannedEpisode(2, "D-threshold-d7-u090-s9802", "threshold", "d7-u090", 9802)
         st7 = rce.setup(CFG, d7, 240.0, 45.0, Path("/tmp/ep"))
         cmd7 = st7.topology_cmd

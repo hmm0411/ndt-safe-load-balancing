@@ -24,6 +24,21 @@ class CampaignConfigTest(unittest.TestCase):
         self.assertEqual(len(cfg["scenarios"]["B"]) * 5 * 10, 250)
         self.assertTrue((ce.ROOT / cfg["capacity"]).is_file())
 
+    def test_da_and_f_plans_are_the_committed_ones(self) -> None:
+        cfg = ce.load_config(ce.CONFIG)
+        methods = parse_methods(yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8")))
+        self.assertTrue(set(cfg["oracle"]["methods"]) <= set(methods))
+        self.assertTrue({c["method"] for c in cfg["faults"]["ablations"]["cells"]}
+                        <= set(methods))
+        with tempfile.TemporaryDirectory() as tmp:
+            for scenario, n in (("DA", 12), ("F", 30)):
+                out = Path(tmp) / f"plan_{scenario}.csv"
+                ce.main(["plan", "--scenario", scenario, "--out", str(out)])
+                rows = out.read_text(encoding="utf-8")
+                self.assertEqual(rows, (ce.ROOT / f"results/campaign/plan_{scenario}.csv")
+                                 .read_text(encoding="utf-8"))
+                self.assertEqual(len(rows.splitlines()) - 1, n)
+
 
 class CollectTest(unittest.TestCase):
     def test_collect_writes_one_row_per_episode(self) -> None:

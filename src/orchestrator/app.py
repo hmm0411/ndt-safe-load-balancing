@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from src.common.enums import TransactionState
 from src.execution.migration import ControllerClient, RoleMigrationExecutor
 from src.execution.rollback import RollbackExecutor
-from src.execution.verification import MigrationVerifier
+from src.execution.verification import MigrationVerifier, skipped_verification
 from src.orchestrator.current_state import CurrentStateStore
 from src.orchestrator.decision_service import DecisionService
 from src.orchestrator.forecast_service import ForecastService
@@ -129,6 +129,8 @@ forecast_service.configure_margins(
     TrackerConfig(decision_method.feedback.alpha, decision_method.feedback.gamma_forecast))
 if decision_method.outcome == "analytical":
     outcome_service.predictor.override = "analytical"
+if not decision_method.hard_gate and forecast_service.forecaster is not None:
+    forecast_service.forecaster.accept_invalid = True  # ablation full_no_hard_gate
 decision_service = DecisionService(
     store, forecast_service.payload, outcome_service.predictor, transaction_manager,
     method=decision_method,
@@ -157,6 +159,8 @@ class MigrationRequest(BaseModel):
     switch_id: str
     target_controller: str
     simulate_failure: str = "none"
+    # Fault D6v only (NDT_FAULT_INJECTION=1): wait between role change and verification
+    verification_delay_s: float = 0.0
 
 
 class DecisionRequest(BaseModel):
@@ -530,6 +534,14 @@ def migrate(request: MigrationRequest):
     ):
         raise HTTPException(403, "simulated failure is disabled")
 
+    if request.verification_delay_s:
+        try:
+            fault_injector.check_verification_delay(request.verification_delay_s)
+        except PermissionError as exc:
+            raise HTTPException(403, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
     source = ownership_manager.get_owner(request.switch_id)
     if source == request.target_controller:
         raise HTTPException(400, "Target controller already owns the switch")
@@ -556,12 +568,19 @@ def migrate(request: MigrationRequest):
         )
 
         transaction_manager.transition(tx, TransactionState.VERIFYING)
-        verification = verifier.verify_migration(
-            dpid=dpid,
-            source_controller=source,
-            target_controller=request.target_controller,
-            simulate_flow_mod_failure=(failure_mode == "flow_mod"),
-        )
+        if request.verification_delay_s:  # fault D6v: the runner kills the target meanwhile
+            with fault_injector.delaying(request.switch_id, request.target_controller,
+                                         request.verification_delay_s):
+                time.sleep(request.verification_delay_s)
+        if decision_method.verification:
+            verification = verifier.verify_migration(
+                dpid=dpid,
+                source_controller=source,
+                target_controller=request.target_controller,
+                simulate_flow_mod_failure=(failure_mode == "flow_mod"),
+            )
+        else:  # ablation full_no_verification: commit on the role change alone
+            verification = skipped_verification(f"method {decision_method.name}")
 
         if not verification.ok:
             raise RuntimeError(

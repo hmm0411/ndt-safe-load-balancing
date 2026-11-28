@@ -12,18 +12,25 @@ B and C episodes run the code as before.
 Controller disconnection, timeouts, conflicts and a dead destination (D3-D6) are real
 faults made by the episode runner (signals to the controller process, concurrent requests),
 not simulated here.
+
+  verification delay (D6v, added 29/11): a migration request may ask the executor to wait
+      ``verification_delay_s`` between the role change and the verification (refused when
+      fault injection is off); ``delaying`` lists that wait in active(), so the runner kills
+      the destination while it holds the role and the verification has not run yet.
 """
 from __future__ import annotations
 
 import math
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from threading import Lock
 from typing import Any
 
 FAULT_KINDS = ("freeze_telemetry", "drop_telemetry")
 MAX_FAULT_SECONDS = 600.0
+MAX_VERIFICATION_DELAY_S = 10.0
 
 
 @dataclass
@@ -32,6 +39,7 @@ class _Fault:
     controller_id: str
     until: float
     dropped: bool = False
+    switch_id: str | None = None
 
 
 class FaultInjector:
@@ -41,7 +49,30 @@ class FaultInjector:
         self.controllers = tuple(controllers)
         self._clock = clock
         self._faults: list[_Fault] = []
+        self._delays: list[_Fault] = []   # verification delays in progress (D6v)
         self._lock = Lock()
+
+    def check_verification_delay(self, seconds: float) -> None:
+        """Raises unless a migration may wait ``seconds`` before its verification."""
+        if not self.enabled:
+            raise PermissionError("fault injection is off (NDT_FAULT_INJECTION=1 to enable)")
+        if not math.isfinite(seconds) or not 0.0 < seconds <= MAX_VERIFICATION_DELAY_S:
+            raise ValueError(f"verification_delay_s must be in (0, "
+                             f"{MAX_VERIFICATION_DELAY_S:.0f}], got {seconds}")
+
+    @contextmanager
+    def delaying(self, switch_id: str, target: str, seconds: float) -> Iterator[None]:
+        """Marks the wait before a verification; listed by active() while it lasts."""
+        self.check_verification_delay(seconds)
+        fault = _Fault("verification_delay", target, self._clock() + seconds,
+                       switch_id=switch_id)
+        with self._lock:
+            self._delays.append(fault)
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._delays.remove(fault)
 
     def inject(self, kind: str, controller_id: str, seconds: float) -> dict[str, Any]:
         if not self.enabled:
@@ -81,4 +112,6 @@ class FaultInjector:
         with self._lock:
             now = self._clock()
             return [{"kind": f.kind, "controller_id": f.controller_id,
-                     "remaining_s": round(f.until - now, 3)} for f in self._live()]
+                     "remaining_s": round(f.until - now, 3),
+                     **({"switch_id": f.switch_id} if f.switch_id else {})}
+                    for f in self._live() + self._delays]

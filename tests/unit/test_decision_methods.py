@@ -20,7 +20,10 @@ from test_decision_plan import Executor, make
 from test_decision_service import FakePredictor, forecast
 
 PROTOCOL = {"static", "threshold", "forecast_only", "ndt_no_feedback", "full",
-            "full_analytical", "full_zero_margin", "full_random_rank", "full_no_cooldown"}
+            "full_analytical", "full_zero_margin", "full_random_rank", "full_no_cooldown",
+            # added 29/11: fault ablations (plan DA) and oracle F
+            "full_no_hard_gate", "full_no_verification",
+            "full_rank1", "full_rank2", "full_rank3", "full_rank4", "full_rank5"}
 
 
 def cand(switch: str, src: str, dst: str, u_src: float, u_dst: float,
@@ -39,7 +42,8 @@ class MethodsConfigTest(unittest.TestCase):
         # an ablation differs from Full in exactly one field
         full = methods["full"].to_dict()
         for name in ("full_analytical", "full_zero_margin", "full_random_rank",
-                     "full_no_cooldown"):
+                     "full_no_cooldown", "full_no_hard_gate", "full_no_verification",
+                     "full_rank1", "full_rank5"):
             diff = {k for k, v in methods[name].to_dict().items() if full[k] != v} - {"name"}
             self.assertEqual(len(diff), 1, name)
 
@@ -58,6 +62,12 @@ class MethodsConfigTest(unittest.TestCase):
             **data["methods"]["threshold"], "margins": "adaptive"}})
         with self.assertRaises(ValueError):
             parse_methods(bad)
+        for extra in ({"forced_rank": 0}, {"hard_gate": "no"},
+                      {"forced_rank": 2, "ranking": "random"}):
+            bad = dict(data, methods={**data["methods"], "x": {
+                **data["methods"]["full"], **extra}})
+            with self.assertRaises(ValueError):
+                parse_methods(bad)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "m.yaml"
             path.write_text(yaml.safe_dump(dict(data, methods={"full": data["methods"]["full"]})))
@@ -164,6 +174,50 @@ class ServiceMethodTest(unittest.TestCase):
         fb = record["margin_feedback"]
         self.assertEqual(fb["mode"], "adaptive")
         self.assertEqual(fb["margin"]["updates"], 1)
+
+
+class FaultAblationTest(unittest.TestCase):
+    def test_no_hard_gate_decides_on_an_invalid_snapshot(self) -> None:
+        twin = make_twin(valid=False)
+        full = make(twin=twin, method=load_method("full"))[0].plan()
+        self.assertEqual(full["status"], "INVALID_SNAPSHOT")
+        free = make(twin=twin, method=load_method("full_no_hard_gate"))[0].plan()
+        self.assertEqual(free["status"], "SELECTED")
+        self.assertFalse(free["twin_state"]["quality"]["valid"])   # the record keeps the truth
+        # revalidation ignores the invalid snapshot too, so it is executed
+        executor = Executor()
+        out = make(executor, twin=twin, method=load_method("full_no_hard_gate"))[0].execute()
+        self.assertEqual((out["status"], len(executor.calls)), ("COMMITTED", 1))
+        self.assertEqual(out["revalidation"]["reasons"], [])
+
+
+class OracleTest(unittest.TestCase):
+    def test_rank_k_then_never_again(self) -> None:
+        ranked = make(method=load_method("full"))[0].plan()["ranking"]["ranked"]
+        beneficial = [r["candidate_id"] for r in ranked if r["total_score"] is not None]
+        for k in (1, 2):
+            executor = Executor()
+            service, store = make(executor, method=load_method(f"full_rank{k}"))
+            dry = service.plan()          # a dry run (warm-up) never uses up the one shot
+            self.assertEqual(dry["oracle"]["forced_rank"], k)
+            first = service.execute()
+            self.assertEqual(first["status"], "COMMITTED")
+            self.assertEqual(first["selected"]["candidate_id"], first["oracle"]["pool"][k - 1])
+            self.assertEqual(first["oracle"]["pool"][0], beneficial[0])   # rank 1 = Full
+            store.twin = dataclasses.replace(store.twin, snapshot_id="snap-2")
+            again = service.execute()     # a new snapshot, still at risk
+            self.assertEqual(again["status"], "ONE_SHOT_DONE")
+            self.assertEqual(len(executor.calls), 1)
+
+    def test_fewer_than_k_candidates_ends_the_shot(self) -> None:
+        executor = Executor()
+        service, store = make(executor, method=load_method("full_rank5"))
+        out = service.execute()
+        self.assertLess(out["oracle"]["pool_size"], 5)
+        self.assertEqual(out["status"], "RANK_UNAVAILABLE")
+        store.twin = dataclasses.replace(store.twin, snapshot_id="snap-2")
+        self.assertEqual(service.execute()["status"], "ONE_SHOT_DONE")
+        self.assertEqual(executor.calls, [])
 
 
 if __name__ == "__main__":

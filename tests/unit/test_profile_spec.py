@@ -1,6 +1,11 @@
 import unittest
 
-from src.experiments.workloads.profile_spec import parse_profile_specs, stable_utilizations
+from src.experiments.workloads.profile_spec import (
+    parse_profile_specs,
+    parse_step,
+    stable_steps,
+    stable_utilizations,
+)
 
 
 class ParseProfileSpecsTests(unittest.TestCase):
@@ -32,6 +37,16 @@ class StableUtilizationsTests(unittest.TestCase):
             {"c1": "stable", "c2": "constant:0.45"}, 0.60, ("c1", "c2")
         )
         self.assertEqual(got, {"c1": 0.60, "c2": 0.45})
+
+    def test_step_profile(self) -> None:
+        profiles = {"c1": "constant:1.0", "c2": "step:0.6:0.95@33"}
+        self.assertEqual(stable_utilizations(profiles, 0.60, ("c1", "c2")),
+                         {"c1": 1.0, "c2": 0.6})          # the level before the step
+        self.assertEqual(stable_steps(profiles), {"c2": (0.95, 33.0)})
+        self.assertIsNone(parse_step("constant:0.6"))
+        for bad in ("step:0.9:0.6@33", "step:0.6:0.95", "step:a:b@1", "step:0.6:0.95@0"):
+            with self.assertRaises(ValueError):
+                parse_step(bad)
 
     def test_rejects_unknown_controller_and_profile(self) -> None:
         for profiles in ({"c3": "stable"}, {"c1": "gradual"}, {"c2": "constant:abc"}):

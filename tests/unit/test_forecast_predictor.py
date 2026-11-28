@@ -47,6 +47,12 @@ class PersistenceForecasterTest(unittest.TestCase):
         self.assertIsNone(p.predicted_utilization)
         self.assertIsNone(p.overload_risk)
 
+    def test_no_hard_gate_ablation_forecasts_invalid_snapshots(self) -> None:
+        self.fc.accept_invalid = True
+        out = self.by_cid(self.feed(range(11), valid=False))["c1"]
+        self.assertEqual(out.status, "READY")
+        self.assertAlmostEqual(out.predicted_utilization, 0.6)
+
     def test_ready_only_at_the_eleventh_sample(self) -> None:
         tenth = self.by_cid(self.feed(range(10)))["c1"]
         self.assertEqual((tenth.status, tenth.reason), ("NOT_READY", INSUFFICIENT_HISTORY))

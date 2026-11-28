@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 import time
 import uuid
@@ -16,9 +17,14 @@ from src.experiments.runners.forecast_data_runner import (
     ForecastRunConfig,
 )
 from src.experiments.workloads.capacity_mapper import CapacityWorkloadMapper
-from src.experiments.workloads.profile_spec import stable_utilizations
+from src.experiments.workloads.profile_spec import stable_steps, stable_utilizations
 from src.experiments.workloads.stable import StableWorkload
 
+
+# Step profiles (fault D1, 29/11): the base generator keeps the ports below STEP_PORT_START,
+# the added one (started after the step time) the ports from it, so neither reuses a source
+# port whose flow the other still has in the switch.
+STEP_PORT_START = 50000
 
 # Week 15: from the controllers config (NDT_CONTROLLERS_CONFIG; default 2C20S gives the
 # former literals c1: h1 -> h10, c2: h11 -> h20). See controller_paths.py.
@@ -176,6 +182,15 @@ def run_forecast_stable(
         for controller_id in CONTROLLER_IDS
     }
 
+    steps = stable_steps(profiles or {})
+    step_rates = {}
+    for controller_id, (level, at_s) in steps.items():
+        added = mapper.offered_rate_for_utilization(controller_id, level) - offered_rates[
+            controller_id]
+        if added <= 0 or at_s >= duration_seconds:
+            raise ValueError(f"step of {controller_id}: no added rate or after the run")
+        step_rates[controller_id] = added
+
     # Phases (early/middle/late) only in the new per-controller mode;
     # without --profile the phase stays "stable" as in Week 10.
     stable_profile = StableWorkload(
@@ -276,6 +291,8 @@ def run_forecast_stable(
                         run_dir /
                         f"workload_{controller_id}.jsonl"
                     ),
+                    *(["--source-port-end", str(STEP_PORT_START - 1)]
+                      if controller_id in steps else []),
                 ],
                 output_path=(
                     logs_dir /
@@ -284,6 +301,26 @@ def run_forecast_stable(
             )
 
             processes.append(process)
+
+            if controller_id in steps:  # the added load, from the step time on
+                level, at_s = steps[controller_id]
+                step_args = [
+                    "python3", "-m", "src.experiments.workloads.udp_new_flow",
+                    "--run-id", f"{run_id}-{controller_id}-step",
+                    "--source-host", host_name, "--source-ip", source_ip,
+                    "--target-host", target_host, "--target-ip", target_ip,
+                    "--target-port", "9000", "--pattern", "stable",
+                    "--rate", str(step_rates[controller_id]),
+                    "--duration", str(duration_seconds - at_s),
+                    "--sample-interval", str(sampling_interval_seconds),
+                    "--source-port-start", str(STEP_PORT_START),
+                    "--output", str(run_dir / f"workload_{controller_id}_step.jsonl"),
+                ]
+                processes.append(start_host_process(
+                    net.get(host_name),
+                    ["sh", "-c", f"sleep {at_s:g} && exec {shlex.join(step_args)}"],
+                    output_path=logs_dir / f"generator_{controller_id}_step.log",
+                ))
 
         time.sleep(0.25)
 

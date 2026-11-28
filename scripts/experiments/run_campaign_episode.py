@@ -113,6 +113,9 @@ def setup(cfg: Mapping[str, Any], episode: PlannedEpisode, duration_s: float,
     profiles = {cid: f"constant:{other_level}" for cid in others}
     if fault is not None:  # D: the scaled controller holds a constant overload
         profiles[load["scaled_controller"]] = f"constant:{fault.c1_level}"
+    if fault is not None and fault.dst_step is not None:  # D1: c2 steps up during its freeze
+        cid, level, at_s = fault.dst_step
+        profiles[cid] = f"step:{other_level}:{level}@{at_s:g}"
     orch_env = {"RUN_ID": episode.episode_id,
                 "NDT_CONTROLLERS_CONFIG": str(cfg["controllers_config"]),
                 "NDT_CAPACITY_FILE": str(cfg["capacity"]),

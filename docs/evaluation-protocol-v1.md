@@ -71,7 +71,7 @@ Random / Greedy chỉ là baseline phụ, không vào bảng chính.
 | Hot-switch | Chuyển đúng switch nóng nếu đích còn chỗ |
 | D1, D2 | Không quyết định trên snapshot không hợp lệ |
 | D3 | Không chọn đích mất kết nối |
-| D4, D6 | Rollback, ownership và kết nối như trước |
+| D4, D6, D6v | Rollback, ownership và kết nối như trước |
 | D5 | Từ chối giao dịch thứ hai |
 | D7 | NO_MIGRATION (Threshold sẽ migrate và làm đích quá tải) |
 
@@ -186,3 +186,31 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   chuyển quyền COMMITTED có U_dst sau ≥ 1, theo `check_episode`), so Full với Threshold ghép cặp
   theo seed ở từng mức, Wilcoxon bỏ cặp hòa, Holm qua 5 mức; thời gian quá tải và U đỉnh của c1
   là chỉ số phụ (cái giá của việc từ chối chuyển quyền).
+- **29/11 (My) — ablation lỗi, D1 có tải tăng, oracle F** (sau B và các pilot D, trước mọi
+  episode D/DA/F; C đang chạy ở commit 91eb1be và không bị ảnh hưởng, vì mọi thay đổi chỉ bật với
+  phương pháp hoặc kịch bản mới):
+  1. **D1:** tải thật của c2 tăng từ 0.60 lên 0.95 ở giây 33, tức 3 s sau khi telemetry của c2 bị
+     đóng băng (profile `step:0.6:0.95@33`: thêm một bộ sinh trên cùng host từ giây 33, dải cổng
+     nguồn riêng 50000–65000). Lý do: với tải đứng yên, giá trị bị đóng băng đúng bằng giá trị
+     thật, nên quyết định trên snapshot cũ không gây hại và ablation bỏ Hard Gate không đo được gì.
+     c2 ở 0.95 cộng một switch của c1 (~0.12) là quá tải. Tiêu chí đạt của Full ở D1 không đổi.
+     Pilot D1 ngày 28/11 chạy với tải đứng yên, phải pilot lại.
+  2. **`full_no_hard_gate`** (D1, D2 × seed 9801–9803): tắt Hard Gate ở cả bốn chỗ (kiểm tra đầu
+     vòng quyết định, check `snapshot_valid` của Safety Gate, revalidation, bộ dự báo vốn bỏ qua
+     snapshot không hợp lệ). Bản ghi vẫn giữ `quality.valid` thật. Chỉ số: số lần chuyển quyền
+     trong cửa sổ lỗi, số lần sang c2 (D1), thời gian quá tải của c2 sau đó (từ snapshots). Ở D2
+     twin không có c2 nên không thể chọn c2; dự kiến không thấy tác hại, vẫn báo cáo như kết quả.
+  3. **D6v và `full_no_verification`:** yêu cầu chuyển quyền c1→c3 kèm `verification_delay_s` = 4 s
+     giữa đổi role và verification (chỉ nhận khi `NDT_FAULT_INJECTION=1`, ngược lại 403); runner
+     thấy khoảng chờ qua `GET /api/v1/faults` thì SIGKILL c3. Full: verification lỗi, rollback,
+     RESTORED (đạt). Không verification: COMMITTED sang controller đã chết (switch mất controller
+     MASTER). D4/D6 không dùng được cho ablation này vì lỗi xảy ra trước bước verification. Full và
+     `full_no_verification` × 3 seed. Plan **DA** = 12 episode (`results/campaign/plan_DA.csv`,
+     order_seed 20261204); `plan_D.csv` (118) không đổi.
+  4. **Oracle F:** phương pháp `full_rank1`–`full_rank5` = Full với `forced_rank` k: ở lần chọn đầu
+     tiên có ứng viên an toàn có lợi, lấy ứng viên thứ k theo thứ tự ranking (k = 1 là lựa chọn của
+     Full), sau đó không chuyển quyền nữa (`ONE_SHOT_DONE`); ít hơn k ứng viên thì không chuyển
+     quyền (`RANK_UNAVAILABLE`). gradual, hot_switch × seed 9801–9803 = 30 episode
+     (`results/campaign/plan_F.csv`, order_seed 20261206). Regret = kết quả của k = 1 trừ kết quả
+     tốt nhất trong các k có chuyển quyền (cùng workload, seed), đo bằng `i` và `u_dst` của
+     `actual_post`; chỉ mô tả. Hạn chế: hai lần chạy cùng seed không giống hệt nhau.
