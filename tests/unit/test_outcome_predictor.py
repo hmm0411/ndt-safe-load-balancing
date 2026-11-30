@@ -294,6 +294,23 @@ class NotReadyReasonTest(unittest.TestCase):
 
 
 class NumericPathTest(unittest.TestCase):
+    def test_no_hard_gate_ablation_predicts_on_invalid_snapshots(self) -> None:
+        """full_no_hard_gate (30/11): the same numbers as on the valid window."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _write_artifact(Path(tmp))
+            valid = _ready_predictor(root).predict(_states()[4], _action())
+            predictor = p.PostMigrationOutcomePredictor(root, CAP)
+            predictor.accept_invalid = True
+            for state in _states():
+                state["quality"]["valid"] = False
+                predictor.observe(state)
+            stale = _states()[4]
+            stale["quality"]["valid"] = False
+            pred = predictor.predict(stale, _action())
+            self.assertEqual((pred.status, pred.reason), (p.READY, None))
+            self.assertAlmostEqual(pred.predicted_dst_utilization or -1,
+                                   valid.predicted_dst_utilization or -2)
+
     def test_zero_residual_equals_analytical(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = _write_artifact(Path(tmp))

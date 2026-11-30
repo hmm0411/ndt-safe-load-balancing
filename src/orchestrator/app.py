@@ -131,6 +131,8 @@ if decision_method.outcome == "analytical":
     outcome_service.predictor.override = "analytical"
 if not decision_method.hard_gate and forecast_service.forecaster is not None:
     forecast_service.forecaster.accept_invalid = True  # ablation full_no_hard_gate
+if not decision_method.hard_gate:  # the outcome model's own validity check too (30/11)
+    outcome_service.predictor.accept_invalid = True
 decision_service = DecisionService(
     store, forecast_service.payload, outcome_service.predictor, transaction_manager,
     method=decision_method,

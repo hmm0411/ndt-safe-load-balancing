@@ -23,6 +23,8 @@ class OutcomeHistory:
     def __init__(self, window: int = WINDOW_SNAPSHOTS, safety_buffer: int = 5) -> None:
         self.window_size = window
         self._buffer = TwinHistoryBuffer(history_steps=window, safety_buffer=safety_buffer)
+        # Ablation full_no_hard_gate (30/11): invalid snapshots are stored like valid ones
+        self.accept_invalid = False
 
     def observe(self, twin_state: Mapping[str, Any]) -> AppendStatus | None:
         """Store one TwinState (dict of GET /api/v1/twin/state).
@@ -38,8 +40,10 @@ class OutcomeHistory:
             raise ValueError("twin_state needs created_at and snapshot_id")
         quality = twin_state.get("quality")
         valid = isinstance(quality, Mapping) and quality.get("valid") is True
-        if not valid:
+        if not valid and not self.accept_invalid:
             return self._buffer.append(_KEY, created_at, snapshot_id, {}, snapshot_valid=False)
+        if not valid:  # ablation: the window check of features/analytical sees it as valid
+            twin_state = {**twin_state, "quality": {**dict(quality or {}), "valid": True}}
         view = StateSnapshotView.from_dict(twin_state)
         return self._buffer.append(_KEY, created_at, snapshot_id, {"view": view})
 
