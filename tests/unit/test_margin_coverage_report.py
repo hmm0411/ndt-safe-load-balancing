@@ -40,5 +40,16 @@ class CoverageReportTest(unittest.TestCase):
         self.assertEqual(out["burst"]["coverage_one_sided"], 0.5)
 
 
+class GateFlagsTest(unittest.TestCase):
+    def test_ignored_feature_never_turns_the_gate_on(self) -> None:
+        from src.twin.forecasting.ood import FeatureRanges
+
+        ranges = FeatureRanges.fit(np.array([[0.0, 50.0], [1.0, 60.0]]), ["u", "rss"],
+                                   tolerance_fraction=0.0, consecutive_steps=3)
+        x = np.array([[0.5, 47.0], [2.0, 55.0], [0.5, 55.0]])
+        self.assertEqual(mc.out_of_range(ranges, x, []).tolist(), [True, True, False])
+        self.assertEqual(mc.out_of_range(ranges, x, ["rss"]).tolist(), [False, True, False])
+
+
 if __name__ == "__main__":
     unittest.main()
