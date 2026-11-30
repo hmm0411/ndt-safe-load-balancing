@@ -1,0 +1,571 @@
+{
+  "alpha": 0.05,
+  "baselines": [
+    "full_analytical",
+    "full_zero_margin",
+    "full_random_rank",
+    "full_no_cooldown"
+  ],
+  "comparisons": {
+    "full_analytical": {
+      "dropped_pairs": [],
+      "improvement": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 50
+      },
+      "p_holm": null,
+      "per_workload": {
+        "burst": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_analytical": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "gradual": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_analytical": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "hot_switch": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_analytical": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "oscillating": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_analytical": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "stable": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_analytical": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        }
+      },
+      "significant_holm": null,
+      "test": {
+        "method": "none",
+        "n_pairs": 50,
+        "n_used": 0,
+        "n_zero": 50,
+        "p_value": null,
+        "rank_biserial": null,
+        "t_minus": 0.0,
+        "t_plus": 0.0
+      }
+    },
+    "full_no_cooldown": {
+      "dropped_pairs": [],
+      "improvement": {
+        "max": 2.0,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 50
+      },
+      "p_holm": 0.03054484997647525,
+      "per_workload": {
+        "burst": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_no_cooldown": {
+            "max": 1.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 1.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 9,
+          "seeds_won": 1
+        },
+        "gradual": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_no_cooldown": {
+            "max": 2.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 2.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 8,
+          "seeds_won": 2
+        },
+        "hot_switch": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_no_cooldown": {
+            "max": 2.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 2.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 7,
+          "seeds_won": 3
+        },
+        "oscillating": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_no_cooldown": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "stable": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_no_cooldown": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        }
+      },
+      "significant_holm": true,
+      "test": {
+        "method": "normal",
+        "n_pairs": 50,
+        "n_used": 6,
+        "n_zero": 44,
+        "p_value": 0.03054484997647525,
+        "rank_biserial": 1.0,
+        "t_minus": 0,
+        "t_plus": 21.0
+      }
+    },
+    "full_random_rank": {
+      "dropped_pairs": [],
+      "improvement": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 50
+      },
+      "p_holm": null,
+      "per_workload": {
+        "burst": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_random_rank": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "gradual": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_random_rank": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "hot_switch": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_random_rank": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "oscillating": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_random_rank": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "stable": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_random_rank": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        }
+      },
+      "significant_holm": null,
+      "test": {
+        "method": "none",
+        "n_pairs": 50,
+        "n_used": 0,
+        "n_zero": 50,
+        "p_value": null,
+        "rank_biserial": null,
+        "t_minus": 0.0,
+        "t_plus": 0.0
+      }
+    },
+    "full_zero_margin": {
+      "dropped_pairs": [],
+      "improvement": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0,
+        "n": 50
+      },
+      "p_holm": null,
+      "per_workload": {
+        "burst": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_zero_margin": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "gradual": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_zero_margin": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "hot_switch": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_zero_margin": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "oscillating": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_zero_margin": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        },
+        "stable": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "full_zero_margin": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0
+        }
+      },
+      "significant_holm": null,
+      "test": {
+        "method": "none",
+        "n_pairs": 50,
+        "n_used": 0,
+        "n_zero": 50,
+        "p_value": null,
+        "rank_biserial": null,
+        "t_minus": 0.0,
+        "t_plus": 0.0
+      }
+    }
+  },
+  "confirmatory": false,
+  "full": "full",
+  "improvement_sign": "positive = Full better",
+  "lower_is_better": true,
+  "metric": "ping_pongs",
+  "missing": [],
+  "scenario": "C",
+  "zero_method": "wilcox"
+}
