@@ -199,7 +199,7 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
      vòng quyết định, check `snapshot_valid` của Safety Gate, revalidation, bộ dự báo vốn bỏ qua
      snapshot không hợp lệ), và (sửa 30/11, trước mọi episode DA) ở chỗ thứ năm là mô hình hậu
      chuyển quyền: pilot DA đầu tiên cho `NO_SAFE_ACTION` suốt cửa sổ lỗi vì mô hình này cũng từ
-     chối snapshot không hợp lệ (`OUTCOME_NOT_READY`), nên bản ablation khi đó chưa bỏ hết Hard Gate. Bản ghi vẫn giữ `quality.valid` thật. Chỉ số: số lần chuyển quyền
+     chối snapshot không hợp lệ (`OUTCOME_PREDICTOR_NOT_READY`), nên bản ablation khi đó chưa bỏ hết Hard Gate. Bản ghi vẫn giữ `quality.valid` thật. Chỉ số: số lần chuyển quyền
      trong cửa sổ lỗi, số lần sang c2 (D1), thời gian quá tải của c2 sau đó (từ snapshots). Ở D2
      twin không có c2 nên không thể chọn c2; dự kiến không thấy tác hại, vẫn báo cáo như kết quả.
   3. **D6v và `full_no_verification`:** yêu cầu chuyển quyền c1→c3 kèm `verification_delay_s` = 4 s
