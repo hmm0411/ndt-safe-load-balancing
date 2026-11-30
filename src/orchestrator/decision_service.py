@@ -78,6 +78,11 @@ class _Pipeline:
     t_safety: float
 
 
+# Oracle F (methods.forced_rank): every decision after the one migration of the episode,
+# and the first selection when fewer than k beneficial safe candidates exist.
+ONE_SHOT_DONE = "ONE_SHOT_DONE"
+RANK_UNAVAILABLE = "RANK_UNAVAILABLE"
+
 # executor(switch_id, target_controller, simulate_failure) -> body of POST /migrations
 Executor = Callable[[str, str, str], dict[str, Any]]
 
@@ -126,6 +131,7 @@ class DecisionService:
         self._state_lock = RLock()  # cache and pending windows; never held during I/O waits
         self._cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._pending: list[cl.PostWindow] = []
+        self._one_shot_done = False  # oracle F: the episode's one migration happened
 
     @staticmethod
     def _not_ready(reason: str, detail: Any = None) -> dict[str, Any]:
@@ -189,7 +195,8 @@ class DecisionService:
                 cand,
                 outcome[cand.candidate_id],
                 GateContext(
-                    snapshot_valid=twin.quality.valid,
+                    # ablation full_no_hard_gate: the check sees every snapshot as valid
+                    snapshot_valid=twin.quality.valid or not self.method.hard_gate,
                     destination_connected=dst_role.get("connected") is True,
                     active_transaction=active,
                     seconds_since_last_migration=elapsed,
@@ -356,7 +363,10 @@ class DecisionService:
         # the Hard Gate, because the snapshots taken during a role change are often invalid.
         if self.transactions.active_count() >= 1:
             return stop(cl.DEFERRED, reasons={ACTIVE_TRANSACTION_CONFLICT: 1})
-        if not twin.quality.valid:  # Hard Gate: nothing runs on an invalid snapshot
+        if self.method.forced_rank is not None and self._one_shot_done:
+            return stop(ONE_SHOT_DONE, f"method {self.method.name}: one migration per episode")
+        # Hard Gate: nothing runs on an invalid snapshot (ablation full_no_hard_gate: off)
+        if not twin.quality.valid and self.method.hard_gate:
             return stop(INVALID_SNAPSHOT, reasons={INVALID_SNAPSHOT: 1})
         if not self.method.migrates:  # Static baseline: same records, never an action
             return stop(cl.NO_RISK, f"method {self.method.name}: never migrates")
@@ -432,6 +442,20 @@ class DecisionService:
             candidates=self._entries(run),
             ranking=ranking.to_dict(),
         )
+        k = self.method.forced_rank
+        if k is not None and ranking.selected_candidate_id is not None:
+            # Oracle F: the k-th beneficial safe candidate, in ranking order (k = 1 is the
+            # policy's own choice); fewer than k ends the episode's one shot without a move.
+            pool = [r for r in ranking.ranked if all(
+                getattr(r, RAW_NAMES[m]) > 0 for m in self.ranking_policy.require_positive)]
+            record["oracle"] = {"forced_rank": k, "pool_size": len(pool),
+                                "pool": [r.candidate_id for r in pool]}
+            if len(pool) < k:
+                if ctx.mode == EXECUTE:
+                    self._one_shot_done = True
+                return stop(RANK_UNAVAILABLE, f"{len(pool)} beneficial safe candidates < {k}")
+            ranking = dataclasses.replace(ranking, selected_candidate_id=pool[k - 1].candidate_id)
+            record["ranking"] = ranking.to_dict()
         if ranking.selected_candidate_id is None:
             return stop(ranking.status)
         chosen = next(r for r in ranking.ranked if r.candidate_id == ranking.selected_candidate_id)
@@ -449,7 +473,10 @@ class DecisionService:
         }
         if ctx.mode == DRY_RUN:
             return stop(cl.SELECTED)
-        return self._execute_selected(record, candidate, simulate_failure, stop)
+        result = self._execute_selected(record, candidate, simulate_failure, stop)
+        if k is not None and result["status"] in (cl.COMMITTED, cl.RESTORED, cl.FAILED):
+            self._one_shot_done = True
+        return result
 
     def _heuristic(self, record: dict[str, Any], ctx: DecisionContext, twin: TwinState,
                    at_risk: list[str], simulate_failure: str,
@@ -510,6 +537,8 @@ class DecisionService:
                 self.transactions.active_count() >= 1, elapsed,
                 self.policy.cooldown_seconds.value,
             )
+            if not self.method.hard_gate:  # ablation: an invalid snapshot is no reason
+                problems = tuple(p for p in problems if p != INVALID_SNAPSHOT)
         record["timings_ms"]["revalidation"] = _ms(started)
         record["revalidation"] = {
             "snapshot_id": latest.snapshot_id if latest is not None else None,

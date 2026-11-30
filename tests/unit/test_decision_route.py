@@ -67,6 +67,20 @@ class DecisionRouteTest(unittest.TestCase):
         self.assertEqual(ctx.exception.status_code, 403)
         self.assertEqual(orchestrator.list_faults(), {"enabled": False, "active": []})
 
+    def test_verification_delay_is_refused_without_the_env(self) -> None:
+        """D6v's wait before the verification: 403 before any transaction is opened."""
+        from fastapi import HTTPException
+
+        switch = sorted(orchestrator.switch_dpids)[0]
+        target = sorted(orchestrator.CONTROLLERS)[-1]
+        locked = list(orchestrator.transaction_manager.locked_switches())
+        with self.assertRaises(HTTPException) as ctx:
+            orchestrator.migrate(orchestrator.MigrationRequest(
+                switch_id=switch, target_controller=target, verification_delay_s=2.0))
+        self.assertEqual(ctx.exception.status_code, 403)
+        self.assertEqual(list(orchestrator.transaction_manager.locked_switches()), locked)
+        self.assertTrue(orchestrator.decision_method.verification)   # default method
+
 
 if __name__ == "__main__":
     unittest.main()

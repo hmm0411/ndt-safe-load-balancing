@@ -47,6 +47,14 @@ class MethodSpec:
     room_limit: float
     feedback: FeedbackConfig
     version: str
+    # Fault ablations (protocol 4.C, added 29/11): False removes the part with a version
+    # that still runs. hard_gate: decisions, the forecaster and revalidation also use an
+    # invalid snapshot. verification: the executor commits right after the role change.
+    hard_gate: bool = True
+    verification: bool = True
+    # Oracle F (added 29/11): at the first decision with a beneficial safe candidate, take
+    # the k-th of them in ranking order (k = forced_rank), then never migrate again.
+    forced_rank: int | None = None
 
     def __post_init__(self) -> None:
         for value, allowed, field_name in (
@@ -63,6 +71,10 @@ class MethodSpec:
             raise ValueError(f"method {self.name}: cooldown_seconds must be >= 0")
         if not 0 < self.trigger_utilization <= 2 or not 0 < self.room_limit <= 2:
             raise ValueError(f"method {self.name}: trigger_utilization / room_limit out of range")
+        if self.forced_rank is not None and (self.forced_rank < 1 or self.selector != "pipeline"
+                                             or self.ranking != "policy"):
+            raise ValueError(f"method {self.name}: forced_rank needs k >= 1, the pipeline "
+                             "selector and policy ranking")
 
     @property
     def migrates(self) -> bool:
@@ -74,6 +86,13 @@ class MethodSpec:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+def _flag(spec: Mapping[str, Any], name: str) -> bool:
+    value = spec.get(name, True)
+    if not isinstance(value, bool):
+        raise ValueError(f"{name} must be true or false, got {value!r}")
+    return value
 
 
 def parse_methods(data: Mapping[str, Any]) -> dict[str, MethodSpec]:
@@ -95,7 +114,9 @@ def parse_methods(data: Mapping[str, Any]) -> dict[str, MethodSpec]:
             trigger_utilization=float(spec.get("trigger_utilization",
                                                defaults["trigger_utilization"])),
             room_limit=float(spec.get("room_limit", defaults["room_limit"])),
-            feedback=feedback, version=version)
+            feedback=feedback, version=version,
+            hard_gate=_flag(spec, "hard_gate"), verification=_flag(spec, "verification"),
+            forced_rank=None if spec.get("forced_rank") is None else int(spec["forced_rank"]))
     if DEFAULT_METHOD not in out:
         raise ValueError(f"methods config must define {DEFAULT_METHOD}")
     return out

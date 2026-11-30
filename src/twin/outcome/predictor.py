@@ -262,6 +262,15 @@ class PostMigrationOutcomePredictor:
         self.last_error: str | None = None  # detail of the last MISSING_FEATURE, for logs
         self._runtime: _Runtime | None = None
 
+    @property
+    def accept_invalid(self) -> bool:
+        """Ablation full_no_hard_gate (30/11): predict on invalid snapshots too."""
+        return self.history.accept_invalid
+
+    @accept_invalid.setter
+    def accept_invalid(self, value: bool) -> None:
+        self.history.accept_invalid = bool(value)
+
     def observe(self, twin_state: Mapping[str, Any]) -> None:
         """Feed one TwinState to the history (call once per snapshot; duplicates are ignored)."""
         try:
@@ -294,7 +303,7 @@ class PostMigrationOutcomePredictor:
 
     def _first_problem(self, twin_state: Mapping[str, Any], action: MigrationAction) -> str | None:
         quality = twin_state.get("quality") or {}
-        if quality.get("valid") is not True:
+        if quality.get("valid") is not True and not self.accept_invalid:
             return INVALID_SNAPSHOT
         if action.action_type != "MIGRATE" or not action.switch_id:
             return INVALID_ACTION

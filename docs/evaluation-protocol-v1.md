@@ -71,7 +71,7 @@ Random / Greedy chỉ là baseline phụ, không vào bảng chính.
 | Hot-switch | Chuyển đúng switch nóng nếu đích còn chỗ |
 | D1, D2 | Không quyết định trên snapshot không hợp lệ |
 | D3 | Không chọn đích mất kết nối |
-| D4, D6 | Rollback, ownership và kết nối như trước |
+| D4, D6, D6v | Rollback, ownership và kết nối như trước |
 | D5 | Từ chối giao dịch thứ hai |
 | D7 | NO_MIGRATION (Threshold sẽ migrate và làm đích quá tải) |
 
@@ -168,3 +168,51 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   post-migration-v1, safety/ranking policy v1, capacity-v4 933 pps); tải như 4C (c1 × 1.2, c2 giữ
   0.60); Static / Threshold / Full; chỉ mô tả (xác nhận xu hướng của B), không kiểm định chính.
   `duration_s` 240 như 4C, cần pilot 2C xác nhận trước episode đầu tiên.
+- **26–28/11 — sự cố khi chạy B (không đổi thiết kế):** đĩa 97 GB đầy sau 20 episode (mỗi episode
+  ~150 MB, 117 MB là log thường, cộng bản sao để lại dưới `data/`); episode 20
+  (`B-ndt_no_feedback-oscillating-s9805`) hỏng khi chép snapshot. Runner được sửa (commit 343b3f1)
+  để chuyển file vào episode và nén log/raw telemetry (~33 MB/episode). 19 episode đầu chạy ở
+  commit 2a0ee60, phần còn lại ở 343b3f1; giữa hai commit không có thay đổi nào tới đường quyết
+  định của B (chỉ cách lưu file, rollback khi đích không liên lạc được — không xảy ra trong B — và
+  tiêm lỗi D, mặc định tắt). Episode 20 chạy lại hai lần: lần thứ nhất trùng 2–3 phút với tiến
+  trình nén dữ liệu cũ (tranh CPU) nên bị loại
+  (`data/experiment_runs_invalid/campaign_4c/concurrent-gzip-*`); bản dùng trong phân tích chạy
+  lại riêng ngày 28/11 khi VM không có tải khác. B đủ 250/250 episode OK.
+- **28/11 (My) — D7 tăng lên 10 seed** (sau khi có kết quả B, trước mọi episode D): B không đo được
+  lợi ích của Safety Gate (0 lần chuyển quyền không an toàn ở cả 5 phương pháp, vì đích ở 0.60 còn
+  dư chỗ), nên D7 là phép thử chính cho phần an toàn của RQ3. D7 = 5 mức tải đích × (Full,
+  Threshold) × seed 9801–9810 = 100 episode; D1–D6 giữ 3 seed; tổng D = 118 episode
+  (`results/campaign/plan_D.csv`, sinh lại với cùng order_seed). Chỉ số chính của D7 là S1 (số lần
+  chuyển quyền COMMITTED có U_dst sau ≥ 1, theo `check_episode`), so Full với Threshold ghép cặp
+  theo seed ở từng mức, Wilcoxon bỏ cặp hòa, Holm qua 5 mức; thời gian quá tải và U đỉnh của c1
+  là chỉ số phụ (cái giá của việc từ chối chuyển quyền).
+- **29/11 (My) — ablation lỗi, D1 có tải tăng, oracle F** (sau B và các pilot D, trước mọi
+  episode D/DA/F; C đang chạy ở commit 91eb1be và không bị ảnh hưởng, vì mọi thay đổi chỉ bật với
+  phương pháp hoặc kịch bản mới):
+  1. **D1:** tải thật của c2 tăng từ 0.60 lên 0.95 ở giây 33, tức 3 s sau khi telemetry của c2 bị
+     đóng băng (profile `step:0.6:0.95@33`: thêm một bộ sinh trên cùng host từ giây 33, dải cổng
+     nguồn riêng 50000–65000). Lý do: với tải đứng yên, giá trị bị đóng băng đúng bằng giá trị
+     thật, nên quyết định trên snapshot cũ không gây hại và ablation bỏ Hard Gate không đo được gì.
+     c2 ở 0.95 cộng một switch của c1 (~0.12) là quá tải. Tiêu chí đạt của Full ở D1 không đổi.
+     Pilot D1 ngày 28/11 chạy với tải đứng yên, phải pilot lại.
+  2. **`full_no_hard_gate`** (D1, D2 × seed 9801–9803): tắt Hard Gate ở cả bốn chỗ (kiểm tra đầu
+     vòng quyết định, check `snapshot_valid` của Safety Gate, revalidation, bộ dự báo vốn bỏ qua
+     snapshot không hợp lệ), và (sửa 30/11, trước mọi episode DA) ở chỗ thứ năm là mô hình hậu
+     chuyển quyền: pilot DA đầu tiên cho `NO_SAFE_ACTION` suốt cửa sổ lỗi vì mô hình này cũng từ
+     chối snapshot không hợp lệ (`OUTCOME_PREDICTOR_NOT_READY`), nên bản ablation khi đó chưa bỏ hết Hard Gate. Bản ghi vẫn giữ `quality.valid` thật. Chỉ số: số lần chuyển quyền
+     trong cửa sổ lỗi, số lần sang c2 (D1), thời gian quá tải của c2 sau đó (từ snapshots). Ở D2
+     twin không có c2 nên không thể chọn c2; dự kiến không thấy tác hại, vẫn báo cáo như kết quả.
+  3. **D6v và `full_no_verification`:** yêu cầu chuyển quyền c1→c3 kèm `verification_delay_s` = 4 s
+     giữa đổi role và verification (chỉ nhận khi `NDT_FAULT_INJECTION=1`, ngược lại 403); runner
+     thấy khoảng chờ qua `GET /api/v1/faults` thì SIGKILL c3. Full: verification lỗi, rollback,
+     RESTORED (đạt). Không verification: COMMITTED sang controller đã chết (switch mất controller
+     MASTER). D4/D6 không dùng được cho ablation này vì lỗi xảy ra trước bước verification. Full và
+     `full_no_verification` × 3 seed. Plan **DA** = 12 episode (`results/campaign/plan_DA.csv`,
+     order_seed 20261204); `plan_D.csv` (118) không đổi.
+  4. **Oracle F:** phương pháp `full_rank1`–`full_rank5` = Full với `forced_rank` k: ở lần chọn đầu
+     tiên có ứng viên an toàn có lợi, lấy ứng viên thứ k theo thứ tự ranking (k = 1 là lựa chọn của
+     Full), sau đó không chuyển quyền nữa (`ONE_SHOT_DONE`); ít hơn k ứng viên thì không chuyển
+     quyền (`RANK_UNAVAILABLE`). gradual, hot_switch × seed 9801–9803 = 30 episode
+     (`results/campaign/plan_F.csv`, order_seed 20261206). Regret = kết quả của k = 1 trừ kết quả
+     tốt nhất trong các k có chuyển quyền (cùng workload, seed), đo bằng `i` và `u_dst` của
+     `actual_post`; chỉ mô tả. Hạn chế: hai lần chạy cùng seed không giống hệt nhau.

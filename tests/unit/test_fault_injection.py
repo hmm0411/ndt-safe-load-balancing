@@ -53,6 +53,24 @@ class FaultInjectorTest(unittest.TestCase):
         self.assertEqual(self.inj.active()[0]["kind"], "drop_telemetry")
 
 
+class VerificationDelayTest(unittest.TestCase):
+    def test_delay_is_listed_while_it_lasts_and_bounded(self) -> None:
+        clock = Clock()
+        inj = FaultInjector(True, ["c1", "c3"], clock=clock)
+        with inj.delaying("s7", "c3", 4.0):
+            active = inj.active()
+            self.assertEqual(len(active), 1)
+            self.assertEqual((active[0]["kind"], active[0]["switch_id"],
+                              active[0]["controller_id"]), ("verification_delay", "s7", "c3"))
+            self.assertFalse(inj.skip_poll("c3"))   # telemetry goes on
+        self.assertEqual(inj.active(), [])
+        for bad in (0.0, 10.5, float("nan")):
+            with self.assertRaises(ValueError):
+                inj.check_verification_delay(bad)
+        with self.assertRaises(PermissionError):
+            FaultInjector(False, ["c1"]).check_verification_delay(2.0)
+
+
 class ForgetControllerTest(unittest.TestCase):
     def test_forget_removes_only_that_controller(self) -> None:
         store = CurrentStateStore()

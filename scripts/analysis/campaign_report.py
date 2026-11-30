@@ -226,12 +226,17 @@ def plot_paired(result: Mapping[str, Any], rows: Sequence[Mapping[str, str]], fu
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--scenario", choices=sorted(SCENARIOS), required=True)
-    ap.add_argument("--episodes", type=Path, required=True)
+    # C has no Full episodes of its own: its reference is B's Full (same workloads and
+    # seeds), so C is reported with --episodes episodes_B.csv episodes_C.csv
+    ap.add_argument("--episodes", type=Path, nargs="+", required=True)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
     spec = SCENARIOS[args.scenario]
     methods = [spec["full"], *spec["others"]]
-    rows = [r for r in read_rows(args.episodes) if r["method"] in methods]
+    rows = [r for path in args.episodes for r in read_rows(path) if r["method"] in methods]
+    keys = [(r["method"], r["workload"], r["seed"]) for r in rows]
+    if len(set(keys)) != len(keys):
+        raise SystemExit("the episode files repeat a (method, workload, seed)")
     if not rows:
         raise SystemExit(f"{args.episodes}: no episode of {methods}")
     missing = check_complete(rows, methods)

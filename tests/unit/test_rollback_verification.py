@@ -85,5 +85,61 @@ class RollbackFailureReleasesLockTest(unittest.TestCase):
         self.assertEqual(orch.ownership_manager.get_owner(switch), source)
 
 
+
+class DyingTargetTest(unittest.TestCase):
+    """Fault D6v and its ablation: the target dies after the role change, before the check."""
+
+    def run_d6v(self, method: str) -> tuple[dict[str, Any], list[float], Any]:
+        from src.execution.verification import VerificationResult
+        from src.orchestrator import app as orch
+        from src.orchestrator.fault_injection import FaultInjector
+        from src.twin.decision.methods import load_method
+
+        switch = sorted(orch.switch_dpids)[0]
+        source = orch.ownership_manager.get_owner(switch)
+        target = next(c for c in orch.CONTROLLERS if c != source)
+        restored = VerificationResult(True, "MASTER", "UNREACHABLE", True, False, False,
+                                      False, [], ["other_controller_unreachable"])
+        waits: list[float] = []
+        seen: list[Any] = []
+        injector = FaultInjector(True, orch.CONTROLLERS)
+
+        def sleep(s: float) -> None:
+            waits.append(s)
+            seen.extend(injector.active())
+
+        with mock.patch.object(orch, "decision_method", load_method(method)), \
+                mock.patch.object(orch, "fault_injector", injector), \
+                mock.patch.object(orch.time, "sleep", side_effect=sleep), \
+                mock.patch.object(orch.migration_executor, "promote_target"), \
+                mock.patch.object(orch.verifier, "verify_migration",
+                                  side_effect=requests.exceptions.ConnectionError("dead")), \
+                mock.patch.object(orch.rollback_executor, "restore_source"), \
+                mock.patch.object(orch.verifier, "verify_rollback", return_value=restored):
+            out = orch.migrate(orch.MigrationRequest(switch_id=switch, target_controller=target,
+                                                     verification_delay_s=4.0))
+        owner = orch.ownership_manager.get_owner(switch)
+        if owner != source:  # leave the module state as it was for the other tests
+            orch.ownership_manager.commit_migration(switch, source, orch.generation_ids
+                                                    .next_generation_id())
+        self.assertEqual([f["kind"] for f in seen], ["verification_delay"])
+        self.assertEqual(waits, [4.0])
+        self.assertNotIn(switch, orch.transaction_manager.locked_switches())
+        return out, waits, (source, target, owner)
+
+    def test_full_verifies_and_rolls_back(self) -> None:
+        out, _, (source, _, owner) = self.run_d6v("full")
+        self.assertEqual(out["status"], "RESTORED")
+        self.assertEqual(owner, source)
+
+    def test_without_verification_it_commits_to_the_dead_target(self) -> None:
+        out, _, (_, target, owner) = self.run_d6v("full_no_verification")
+        self.assertEqual(out["status"], "COMMITTED")
+        self.assertEqual(owner, target)
+        self.assertEqual(out["verification"]["target_role"], "NOT_CHECKED")
+        self.assertIn("verification_skipped:method full_no_verification",
+                      out["verification"]["warnings"])
+
+
 if __name__ == "__main__":
     unittest.main()

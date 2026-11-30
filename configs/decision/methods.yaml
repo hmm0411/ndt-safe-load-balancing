@@ -38,3 +38,16 @@ methods:
   full_zero_margin: {trigger: forecast, selector: pipeline,  outcome: model,      margins: zero,     ranking: policy, cooldown_seconds: null}
   full_random_rank: {trigger: forecast, selector: pipeline,  outcome: model,      margins: adaptive, ranking: random, cooldown_seconds: null}
   full_no_cooldown: {trigger: forecast, selector: pipeline,  outcome: model,      margins: adaptive, ranking: policy, cooldown_seconds: 0}
+  # Fault ablations of Full (protocol 4.C, added 29/11 after B, before any D episode); run
+  # only in fault scenarios (plan DA): hard_gate false = decisions, forecaster and
+  # revalidation also use invalid snapshots (D1, D2); verification false = the executor
+  # commits right after the role change (D6v).
+  full_no_hard_gate:    {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, hard_gate: false}
+  full_no_verification: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, verification: false}
+  # Oracle F (protocol 4.F, added 29/11): Full that takes the k-th beneficial safe candidate
+  # of its first selection, then never migrates again (one shot); k = 1 is Full's choice.
+  full_rank1: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, forced_rank: 1}
+  full_rank2: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, forced_rank: 2}
+  full_rank3: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, forced_rank: 3}
+  full_rank4: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, forced_rank: 4}
+  full_rank5: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, forced_rank: 5}

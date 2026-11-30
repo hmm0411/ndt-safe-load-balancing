@@ -1,0 +1,13 @@
+order,episode_id,method,workload,seed
+1,DA-full_no_hard_gate-d1-s9803,full_no_hard_gate,d1,9803
+2,DA-full_no_hard_gate-d2-s9802,full_no_hard_gate,d2,9802
+3,DA-full_no_hard_gate-d2-s9801,full_no_hard_gate,d2,9801
+4,DA-full-d6v-s9803,full,d6v,9803
+5,DA-full_no_verification-d6v-s9801,full_no_verification,d6v,9801
+6,DA-full-d6v-s9801,full,d6v,9801
+7,DA-full_no_verification-d6v-s9802,full_no_verification,d6v,9802
+8,DA-full_no_hard_gate-d1-s9802,full_no_hard_gate,d1,9802
+9,DA-full_no_hard_gate-d2-s9803,full_no_hard_gate,d2,9803
+10,DA-full_no_hard_gate-d1-s9801,full_no_hard_gate,d1,9801
+11,DA-full-d6v-s9802,full,d6v,9802
+12,DA-full_no_verification-d6v-s9803,full_no_verification,d6v,9803

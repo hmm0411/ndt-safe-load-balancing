@@ -71,6 +71,25 @@ class CampaignReportTest(unittest.TestCase):
             self.assertIn("Incomplete campaign: 3 episodes missing",
                           (out / "report.md").read_text())
 
+    def test_c_uses_the_full_episodes_of_b(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            b, c, out = Path(tmp) / "b.csv", Path(tmp) / "c.csv", Path(tmp) / "C"
+            synthetic(b)
+            rows = list(csv.DictReader(b.open()))
+            ablations = cr.SCENARIOS["C"]["others"]
+            c_rows = [dict(r, method=m) for m in ablations for r in rows if r["method"] == "full"]
+            with c.open("w", newline="", encoding="utf-8") as handle:
+                writer = csv.DictWriter(handle, fieldnames=list(c_rows[0]))
+                writer.writeheader()
+                writer.writerows(c_rows)
+            self.assertEqual(cr.main(["--scenario", "C", "--episodes", str(b), str(c),
+                                      "--out", str(out)]), 0)
+            stats = json.loads((out / "stats_overload_time_s.json").read_text())
+            self.assertEqual(set(stats["comparisons"]), set(ablations))
+            with self.assertRaises(SystemExit):   # the same file twice repeats episodes
+                cr.main(["--scenario", "C", "--episodes", str(b), str(b), str(c),
+                         "--out", str(out)])
+
     def test_c_and_b2_are_descriptive(self) -> None:
         self.assertFalse(cr.SCENARIOS["C"]["confirmatory"])
         self.assertFalse(cr.SCENARIOS["B2"]["confirmatory"])

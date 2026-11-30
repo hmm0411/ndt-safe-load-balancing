@@ -115,6 +115,8 @@ class RuntimeForecaster:
         self._reset_reason: dict[str, str] = {}
         # controller id -> m_f, set by ForecastService for the campaign's margin modes
         self.margin_override: Callable[[str], float] | None = None
+        # Ablation full_no_hard_gate (29/11): invalid snapshots are forecast like valid ones
+        self.accept_invalid = False
 
     @property
     def model_name(self) -> str:
@@ -134,7 +136,7 @@ class RuntimeForecaster:
     def update(self, twin_state: Mapping[str, Any]) -> list[ForecastPrediction]:
         """Feed one TwinState (dict from GET /api/v1/twin/state); call once per snapshot."""
         quality = twin_state.get("quality") or {}
-        valid = quality.get("valid") is True
+        valid = quality.get("valid") is True or self.accept_invalid
         snapshot_id = str(twin_state.get("snapshot_id", ""))
         created_at = twin_state.get("created_at")
         if not isinstance(created_at, (str, int, float, datetime)) or not snapshot_id:

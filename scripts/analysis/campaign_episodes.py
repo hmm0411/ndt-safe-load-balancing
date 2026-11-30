@@ -29,7 +29,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.experiments.final_evaluation import campaign as cp  # noqa: E402
-from src.experiments.final_evaluation.faults import plan_fault_episodes  # noqa: E402
+from src.experiments.final_evaluation.faults import (  # noqa: E402
+    plan_fault_ablations,
+    plan_fault_episodes,
+)
 
 CONFIG = ROOT / "configs/experiments/campaign_4c_v1.yaml"
 
@@ -56,6 +59,18 @@ def cmd_plan(args: argparse.Namespace) -> int:
         plan = plan_fault_episodes(cfg["faults"], int(cfg["faults"]["order_seed"]))
         write_csv(args.out, [vars(e) for e in plan])
         print(f"{len(plan)} fault episodes (D1-D6 Full, D7 levels x methods) -> {args.out}")
+        return 0
+    if args.scenario == "DA":  # fault ablations (added 29/11)
+        plan = plan_fault_ablations(cfg["faults"])
+        write_csv(args.out, [vars(e) for e in plan])
+        print(f"{len(plan)} fault-ablation episodes -> {args.out}")
+        return 0
+    if args.scenario == "F":  # oracle (added 29/11): its own methods, workloads and seeds
+        o = cfg["oracle"]
+        plan = cp.plan_episodes(o["methods"], o["workloads"], o["seeds"], int(o["order_seed"]),
+                                "F")
+        write_csv(args.out, [vars(e) for e in plan])
+        print(f"{len(plan)} oracle episodes -> {args.out}")
         return 0
     methods = cfg["scenarios"][args.scenario]
     plan = cp.plan_episodes(methods, cfg["workloads"], cfg["seeds"],

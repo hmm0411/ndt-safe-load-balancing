@@ -93,12 +93,17 @@ class FaultRunner:
                                  float(p["after_s"]))
         elif action.kind == "migrate_pair":
             self._migrate_pair(start, str(p["source"]), [str(t) for t in p["targets"]])
+        elif action.kind == "migrate_dying_target":
+            self._migrate_dying(start, str(p["source"]), str(p["target"]), float(p["delay_s"]))
         else:
             raise ValueError(f"unknown fault action {action.kind!r}")
 
-    def _migrate(self, start: float, switch: str, source: str, target: str) -> None:
-        code, body = self.http("POST", "/api/v1/migrations",
-                               {"switch_id": switch, "target_controller": target})
+    def _migrate(self, start: float, switch: str, source: str, target: str,
+                 delay_s: float = 0.0) -> None:
+        request: dict[str, Any] = {"switch_id": switch, "target_controller": target}
+        if delay_s:
+            request["verification_delay_s"] = delay_s
+        code, body = self.http("POST", "/api/v1/migrations", request)
         self._event(start, action="migrate", switch_id=switch, source=source, target=target,
                     http_status=code, status=body.get("status"),
                     detail=body.get("failure_reason") or body.get("detail"))
@@ -120,6 +125,32 @@ class FaultRunner:
         self.sleep(after_s)
         self._event(start, action="signal", controller_id=target, signal=then,
                     pids=self.signal(target, then))
+        worker.join()
+        self._post_check(start, switch)
+
+    def _migrate_dying(self, start: float, source: str, target: str, delay_s: float,
+                       poll_s: float = 0.1) -> None:
+        """D6v: the migration waits ``delay_s`` after the role change; the target is killed
+        once GET /api/v1/faults shows that wait (it then holds the role, unverified)."""
+        _, state = self.http("GET", "/api/v1/state", None)
+        switch = pick_switch(state, source)
+        worker = threading.Thread(target=self._migrate,
+                                  args=(start, switch, source, target, delay_s))
+        worker.start()
+        seen = False
+        deadline = self.clock() + delay_s + 10.0  # role change + the wait
+        while not seen and worker.is_alive() and self.clock() < deadline:
+            _, faults = self.http("GET", "/api/v1/faults", None)
+            seen = any(f.get("kind") == "verification_delay" and f.get("switch_id") == switch
+                       for f in faults.get("active") or [])
+            if not seen:
+                self.sleep(poll_s)
+        if seen:
+            self._event(start, action="signal", controller_id=target, signal="KILL",
+                        pids=self.signal(target, "KILL"), during_verification_delay=True)
+        else:
+            self._event(start, action="error", kind="migrate_dying_target",
+                        error="verification delay never seen; target not killed")
         worker.join()
         self._post_check(start, switch)
 

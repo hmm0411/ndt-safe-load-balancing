@@ -24,6 +24,15 @@ class VerificationResult:
         return asdict(self)
 
 
+def skipped_verification(reason: str) -> VerificationResult:
+    """Ablation full_no_verification (29/11): nothing was checked; the commit rests on the
+    role change alone. Every field says so instead of looking like a passed check."""
+    return VerificationResult(ok=True, source_role="NOT_CHECKED", target_role="NOT_CHECKED",
+                              source_connected=False, target_connected=False,
+                              packet_in_verified=False, flow_mod_verified=False, reasons=[],
+                              warnings=[f"verification_skipped:{reason}"])
+
+
 class MigrationVerifier:
     def __init__(self, client, timeout_seconds):
         self.client = client
