@@ -30,9 +30,12 @@ if str(ROOT) not in sys.path:
 
 from src.experiments.final_evaluation import campaign as cp  # noqa: E402
 from src.experiments.final_evaluation.faults import (  # noqa: E402
+    controller_after,
+    fault_spec,
     plan_fault_ablations,
     plan_fault_episodes,
 )
+from src.experiments.final_evaluation.oracle import oracle_row  # noqa: E402
 
 CONFIG = ROOT / "configs/experiments/campaign_4c_v1.yaml"
 
@@ -98,12 +101,22 @@ def cmd_collect(args: argparse.Namespace) -> int:
         try:
             records = [json.loads(p.read_text(encoding="utf-8"))
                        for p in sorted(run.glob("decisions/*/record.json"))]
-            row = cp.episode_row(ep, cp.read_jsonl(run / "snapshots.jsonl"), records,
-                                 capacity, cp._time(meta["workload_started_at"]),
+            snapshots = cp.read_jsonl(run / "snapshots.jsonl")
+            start = cp._time(meta["workload_started_at"])
+            row = cp.episode_row(ep, snapshots, records, capacity, start,
                                  float(cfg["warmup_s"]))
             if meta.get("fault_check") is not None:  # D episodes
                 row["fault_pass"] = meta["fault_check"].get("pass")
                 row["fault_check"] = json.dumps(meta["fault_check"], sort_keys=True)
+                spec = fault_spec(ep.workload, cfg["faults"])
+                if spec.dst_step is not None and spec.window is not None:
+                    # D1 (30/11): the stepped controller once its telemetry is back
+                    samples, _ = cp.utilization_samples(snapshots, capacity, start, 0.0)
+                    after = controller_after(samples, spec.dst_step[0], spec.window[1])
+                    row["step_overload_after_fault_s"] = after["overload_s"]
+                    row["step_peak_u_after_fault"] = after["peak_u"]
+            if ep.method.startswith("full_rank"):  # oracle F (30/11); not full_random_rank
+                row.update(oracle_row(records))
             rows.append(row)
         except (OSError, ValueError, KeyError) as exc:
             problems.append(f"{run.name}: {exc}")

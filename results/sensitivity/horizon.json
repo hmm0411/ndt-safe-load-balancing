@@ -1,0 +1,178 @@
+{
+  "model_version": "forecast-models-v4",
+  "params": {
+    "colsample_bytree": [
+      1.0
+    ],
+    "learning_rate": [
+      0.05
+    ],
+    "max_depth": [
+      5
+    ],
+    "min_child_weight": [
+      1
+    ],
+    "subsample": [
+      1.0
+    ]
+  },
+  "rows": [
+    {
+      "h": 1,
+      "m_f": 0.0788644797663205,
+      "test": {
+        "coverage_one_sided": 0.9446536144578314,
+        "rmse": 0.0631059692326923,
+        "rmse_persistence": 0.08822754405399792,
+        "rmse_ratio": 0.7152638091577108,
+        "runtime_rule": {
+          "actual_overload": 506.0,
+          "alarms": 730.0,
+          "false_alarm": 238.0,
+          "false_alarm_rate": 0.11069767441860465,
+          "missed_overload": 14.0,
+          "missed_overload_rate": 0.02766798418972332,
+          "samples": 2656.0
+        },
+        "samples": 2656
+      },
+      "unseen": {
+        "coverage_one_sided": 0.933433734939759,
+        "rmse": 0.06610136392105116,
+        "rmse_persistence": 0.06587860746824777,
+        "rmse_ratio": 1.00338131696106,
+        "runtime_rule": {
+          "actual_overload": 233.0,
+          "alarms": 468.0,
+          "false_alarm": 355.0,
+          "false_alarm_rate": 0.11499838030450275,
+          "missed_overload": 120.0,
+          "missed_overload_rate": 0.5150214592274678,
+          "samples": 3320.0
+        },
+        "samples": 3320
+      },
+      "validation": {
+        "coverage_one_sided": 0.9664909638554217,
+        "rmse": 0.04081461762549044,
+        "rmse_persistence": 0.07897304721631773,
+        "rmse_ratio": 0.5168170542247629,
+        "runtime_rule": {
+          "actual_overload": 517.0,
+          "alarms": 733.0,
+          "false_alarm": 220.0,
+          "false_alarm_rate": 0.10285179990649837,
+          "missed_overload": 4.0,
+          "missed_overload_rate": 0.007736943907156673,
+          "samples": 2656.0
+        },
+        "samples": 2656
+      }
+    },
+    {
+      "h": 3,
+      "m_f": 0.09999362871180972,
+      "test": {
+        "coverage_one_sided": 0.9070121951219512,
+        "rmse": 0.09494498062744477,
+        "rmse_persistence": 0.14039477989181912,
+        "rmse_ratio": 0.6762714447118647,
+        "runtime_rule": {
+          "actual_overload": 506.0,
+          "alarms": 760.0,
+          "false_alarm": 287.0,
+          "false_alarm_rate": 0.13550519357884797,
+          "missed_overload": 33.0,
+          "missed_overload_rate": 0.06521739130434782,
+          "samples": 2624.0
+        },
+        "samples": 2624
+      },
+      "unseen": {
+        "coverage_one_sided": 0.9201219512195122,
+        "rmse": 0.07658505430992879,
+        "rmse_persistence": 0.07545586091119096,
+        "rmse_ratio": 1.0149649528227749,
+        "runtime_rule": {
+          "actual_overload": 233.0,
+          "alarms": 550.0,
+          "false_alarm": 458.0,
+          "false_alarm_rate": 0.15031178208073515,
+          "missed_overload": 141.0,
+          "missed_overload_rate": 0.6051502145922747,
+          "samples": 3280.0
+        },
+        "samples": 3280
+      },
+      "validation": {
+        "coverage_one_sided": 0.9679878048780488,
+        "rmse": 0.057344121782392427,
+        "rmse_persistence": 0.13603374414133915,
+        "rmse_ratio": 0.42154336149721683,
+        "runtime_rule": {
+          "actual_overload": 517.0,
+          "alarms": 766.0,
+          "false_alarm": 265.0,
+          "false_alarm_rate": 0.12577123872804935,
+          "missed_overload": 16.0,
+          "missed_overload_rate": 0.030947775628626693,
+          "samples": 2624.0
+        },
+        "samples": 2624
+      }
+    },
+    {
+      "h": 5,
+      "m_f": 0.12522213448973596,
+      "test": {
+        "coverage_one_sided": 0.8962191358024691,
+        "rmse": 0.1275815578617078,
+        "rmse_persistence": 0.1856900014694955,
+        "rmse_ratio": 0.6870674611021879,
+        "runtime_rule": {
+          "actual_overload": 506.0,
+          "alarms": 806.0,
+          "false_alarm": 346.0,
+          "false_alarm_rate": 0.16586768935762225,
+          "missed_overload": 46.0,
+          "missed_overload_rate": 0.09090909090909091,
+          "samples": 2592.0
+        },
+        "samples": 2592
+      },
+      "unseen": {
+        "coverage_one_sided": 0.9197530864197531,
+        "rmse": 0.08585533768911288,
+        "rmse_persistence": 0.08157819757132802,
+        "rmse_ratio": 1.0524299413951275,
+        "runtime_rule": {
+          "actual_overload": 233.0,
+          "alarms": 678.0,
+          "false_alarm": 589.0,
+          "false_alarm_rate": 0.1958762886597938,
+          "missed_overload": 144.0,
+          "missed_overload_rate": 0.6180257510729614,
+          "samples": 3240.0
+        },
+        "samples": 3240
+      },
+      "validation": {
+        "coverage_one_sided": 0.9610339506172839,
+        "rmse": 0.07581471565196016,
+        "rmse_persistence": 0.185674986154914,
+        "rmse_ratio": 0.40831948999692264,
+        "runtime_rule": {
+          "actual_overload": 517.0,
+          "alarms": 820.0,
+          "false_alarm": 324.0,
+          "false_alarm_rate": 0.156144578313253,
+          "missed_overload": 21.0,
+          "missed_overload_rate": 0.04061895551257253,
+          "samples": 2592.0
+        },
+        "samples": 2592
+      }
+    }
+  ]
+}

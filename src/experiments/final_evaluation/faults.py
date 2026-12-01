@@ -168,6 +168,28 @@ def plan_fault_ablations(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
             for i, (m, w, seed) in enumerate(cells)]
 
 
+def _belief(record: Mapping[str, Any], cid: str, start: float) -> dict[str, Any]:
+    twin = {str(c.get("controller_id")): c.get("utilization")
+            for c in (record.get("twin_state") or {}).get("controllers") or []}
+    sel = record.get("selected") or {}
+    return {"t": round(_t(record["decided_at"], start), 1), "status": record.get("status"),
+            "twin_u_dst": twin.get(cid),
+            "predicted_u_dst": sel.get("predicted_dst_utilization"),
+            "utilization_margin": sel.get("utilization_margin"),
+            "actual_u_dst": (record.get("actual_post") or {}).get("u_dst")}
+
+
+def controller_after(samples: Sequence[tuple[float, Mapping[str, float]]], controller: str,
+                     t_from: float, dt: float = 1.0, limit: float = 1.0) -> dict[str, Any]:
+    """Measured load of one controller from ``t_from`` on (D1: c2 once its telemetry is
+    back; during the freeze the orchestrator has no sample of it). Overload time counts
+    ``dt`` per sample with U >= ``limit``, as M2."""
+    values = [float(u[controller]) for t, u in samples if t >= t_from and controller in u]
+    return {"samples": len(values),
+            "overload_s": dt * sum(v >= limit for v in values) if values else None,
+            "peak_u": max(values) if values else None}
+
+
 def _t(value: Any, start: float) -> float:
     return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp() - start
 
@@ -193,9 +215,12 @@ def check_episode(spec: FaultSpec, events: Sequence[Mapping[str, Any]],
         out["fault_took_effect"] = out["invalid_in_window"] > 0 or bool(invalid)
         ok = out["executed_in_window"] == 0 and out["fault_took_effect"]
         if spec.dst_step is not None:
+            cid = spec.dst_step[0]
             to_step = [r for r in inside if r.get("status") in EXECUTED and (
-                r.get("selected") or {}).get("target_controller") == spec.dst_step[0]]
-            out[f"executed_to_{spec.dst_step[0]}_in_window"] = len(to_step)
+                r.get("selected") or {}).get("target_controller") == cid]
+            out[f"executed_to_{cid}_in_window"] = len(to_step)
+            # what the twin believed (frozen value) next to what followed (30/11)
+            out["to_step_decisions"] = [_belief(r, cid, start) for r in to_step]
         if spec.scenario == "d3":
             to_c3 = [r for r in executed if (r.get("selected") or {}).get(
                 "target_controller") == "c3" and _t(r["decided_at"], start) >= lo]

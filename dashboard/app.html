@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NDT-SDN Replay</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><div class="logo">N</div><div><b>NDT-SDN Safe Load Balancing</b><small>Network Digital Twin · Multi-Controller SDN</small></div></div>
+  <nav class="nav" id="nav"></nav>
+  <div class="sidebottom"><span class="dot"></span><span class="txt">Replay of recorded episodes</span></div>
+</aside>
+<main>
+<header>
+  <button class="navtoggle" id="navToggle" title="Show/hide the side menu (m)">☰</button>
+  <div><h1 id="pageTitle">Overview</h1><div class="header-sub" id="pageSub"></div></div>
+  <div class="spacer"></div>
+  <span class="pill info" id="modePill">REPLAY</span>
+  <span class="pill" id="epPill">—</span>
+  <span class="pill" id="snapPill">SNAPSHOT —</span>
+  <span class="pill purple" id="scalePill">—</span>
+  <span class="pill" id="runPill">MODEL —</span>
+</header>
+<div class="tbar">
+  <div class="tbar-row">
+    <label for="pk-scenario">Scenario</label><select class="select" id="pk-scenario"></select>
+    <label for="pk-workload">Workload / fault</label><select class="select" id="pk-workload"></select>
+    <label for="pk-method">Method</label><select class="select" id="pk-method"></select>
+    <label for="pk-seed">Seed</label><select class="select" id="pk-seed"></select>
+    <span class="spacer"></span>
+    <button class="btn" id="btnBack" title="Previous executed migration (Shift+←)">⏮</button>
+    <button class="btn primary" id="btnPlay" style="min-width:76px">▶ Play</button>
+    <button class="btn" id="btnFwd" title="Next executed migration (Shift+→)">⏭</button>
+    <label for="speed">Speed</label><select class="select" id="speed"><option>1</option><option>2</option><option>5</option><option>10</option><option>20</option></select>
+    <span class="tclock" id="tclock">—</span>
+  </div>
+  <div class="tbar-row">
+    <div class="track" id="track" title="Click or drag to seek"></div>
+  </div>
+  <div class="tlegend"><span><i style="background:var(--green)"></i>committed</span><span><i style="background:var(--yellow)"></i>restored (rollback)</span><span><i style="background:var(--red);border-radius:1px"></i>fault</span><span><i style="background:var(--orange)"></i>risk starts</span><span><i style="background:#7a8ca0"></i>twin invalid</span><span><i style="background:rgba(142,163,185,.3);border-radius:1px"></i>warm-up</span></div>
+</div>
+<div class="content"><section class="page active" id="page"></section></div>
+</main>
+</div>
+<script type="module" src="assets/js/main.js"></script>
+</body>
+</html>

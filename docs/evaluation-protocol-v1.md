@@ -216,3 +216,14 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
      (`results/campaign/plan_F.csv`, order_seed 20261206). Regret = kết quả của k = 1 trừ kết quả
      tốt nhất trong các k có chuyển quyền (cùng workload, seed), đo bằng `i` và `u_dst` của
      `actual_post`; chỉ mô tả. Hạn chế: hai lần chạy cùng seed không giống hệt nhau.
+- **30/11 (My) — cách tính kịch bản G** (khai báo trước khi chạy, offline, không đổi gì đã
+  triển khai): (1) biên: với α ∈ {0.01, 0.05, 0.10, 0.20}, tính lại m_f trên validation theo
+  đúng quy tắc triển khai (q hữu hạn mẫu của |e| theo từng controller) và biến thể một phía (q của
+  e = U − Û), đánh giá trên test và hot-switch bằng dự báo runtime (cổng OOD bật, bỏ qua
+  `process_memory_rss_mb` như khi chạy): m_f, coverage một phía, false alarm và missed overload
+  của luật [Û + m_f ≥ 1] ∨ [U(t) ≥ 1]; dòng α = 0.05 phải tái tạo đúng m_f đã triển khai
+  (`scripts/analysis/margin_sensitivity.py`). (2) horizon: h ∈ {1, 3, 5}, gắn lại nhãn U(t+h)
+  trong từng chuỗi liên tục của forecast-dataset-v4, fit lại XGBoost với siêu tham số đã chọn
+  (không tìm lại), m_f = q95 hữu hạn mẫu chung của |e| trên validation; báo RMSE / persistence,
+  coverage, false alarm, missed overload (`scripts/analysis/horizon_sensitivity.py`). (3)
+  cooldown: lấy từ ablation `full_no_cooldown` của C. Chỉ mô tả, không kiểm định.

@@ -1,0 +1,404 @@
+{
+  "missing": [],
+  "outcomes": {
+    "oracle_actual_i": {
+      "cells": [
+        {
+          "best_rank": 3,
+          "outcome": "oracle_actual_i",
+          "ranks_with_outcome": 5,
+          "regret": 0.0013747909565465233,
+          "seed": 9801,
+          "values": {
+            "1": 0.15965285311731803,
+            "2": 0.15987678636988634,
+            "3": 0.1582780621607715,
+            "4": 0.1600308246480049,
+            "5": 0.1597452257730551
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 1,
+          "outcome": "oracle_actual_i",
+          "ranks_with_outcome": 5,
+          "regret": 0.0,
+          "seed": 9802,
+          "values": {
+            "1": 0.15881949432767078,
+            "2": 0.1589704866556514,
+            "3": 0.16038795391751703,
+            "4": 0.16008763413278582,
+            "5": 0.15973249615225954
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 5,
+          "outcome": "oracle_actual_i",
+          "ranks_with_outcome": 5,
+          "regret": 0.0003769212509008302,
+          "seed": 9803,
+          "values": {
+            "1": 0.15952010355035057,
+            "2": 0.16005846529743772,
+            "3": 0.1603884552971629,
+            "4": 0.16024966142382496,
+            "5": 0.15914318229944974
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 5,
+          "outcome": "oracle_actual_i",
+          "ranks_with_outcome": 5,
+          "regret": 0.0006470681250808075,
+          "seed": 9801,
+          "values": {
+            "1": 0.12825997486151863,
+            "2": 0.13087080681966606,
+            "3": 0.12845796159269252,
+            "4": 0.12824254516881328,
+            "5": 0.12761290673643783
+          },
+          "workload": "hot_switch"
+        },
+        {
+          "best_rank": 2,
+          "outcome": "oracle_actual_i",
+          "ranks_with_outcome": 5,
+          "regret": 0.0005918707757445185,
+          "seed": 9802,
+          "values": {
+            "1": 0.12833660281667242,
+            "2": 0.1277447320409279,
+            "3": 0.129752195374693,
+            "4": 0.1280421711967356,
+            "5": 0.12797507740317615
+          },
+          "workload": "hot_switch"
+        },
+        {
+          "best_rank": 2,
+          "outcome": "oracle_actual_i",
+          "ranks_with_outcome": 5,
+          "regret": 0.0006499557237849007,
+          "seed": 9803,
+          "values": {
+            "1": 0.1282879910182504,
+            "2": 0.1276380352944655,
+            "3": 0.12772846361389784,
+            "4": 0.12800560568251795,
+            "5": 0.12819542091788128
+          },
+          "workload": "hot_switch"
+        }
+      ],
+      "cells_with_regret": 6,
+      "max_regret": 0.0013747909565465233,
+      "median_regret": 0.000619469450412663,
+      "rank1_best": 1
+    },
+    "oracle_actual_u_dst": {
+      "cells": [
+        {
+          "best_rank": 5,
+          "outcome": "oracle_actual_u_dst",
+          "ranks_with_outcome": 5,
+          "regret": 0.0012540545758993327,
+          "seed": 9801,
+          "values": {
+            "1": 0.6685453429902337,
+            "2": 0.6692398860771573,
+            "3": 0.6699540807537849,
+            "4": 0.6695513240007707,
+            "5": 0.6672912884143344
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 3,
+          "outcome": "oracle_actual_u_dst",
+          "ranks_with_outcome": 5,
+          "regret": 0.0007819137071581883,
+          "seed": 9802,
+          "values": {
+            "1": 0.6700735996974482,
+            "2": 0.6696946485635904,
+            "3": 0.66929168599029,
+            "4": 0.6705387982233002,
+            "5": 0.6720960162212959
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 1,
+          "outcome": "oracle_actual_u_dst",
+          "ranks_with_outcome": 5,
+          "regret": 0.0,
+          "seed": 9803,
+          "values": {
+            "1": 0.6682244606281452,
+            "2": 0.6684712406479683,
+            "3": 0.6698992729037704,
+            "4": 0.6687116624361983,
+            "5": 0.6695866195507989
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 2,
+          "outcome": "oracle_actual_u_dst",
+          "ranks_with_outcome": 5,
+          "regret": 0.000799608297864074,
+          "seed": 9801,
+          "values": {
+            "1": 0.6291574310170723,
+            "2": 0.6283578227192083,
+            "3": 0.6291105715905285,
+            "4": 0.629327357247092,
+            "5": 0.6299792814166875
+          },
+          "workload": "hot_switch"
+        },
+        {
+          "best_rank": 1,
+          "outcome": "oracle_actual_u_dst",
+          "ranks_with_outcome": 5,
+          "regret": 0.0,
+          "seed": 9802,
+          "values": {
+            "1": 0.6289284475846368,
+            "2": 0.6303254495151362,
+            "3": 0.6297379949923672,
+            "4": 0.6294305229560195,
+            "5": 0.6298314066955022
+          },
+          "workload": "hot_switch"
+        },
+        {
+          "best_rank": 5,
+          "outcome": "oracle_actual_u_dst",
+          "ranks_with_outcome": 5,
+          "regret": 0.00027123315965482675,
+          "seed": 9803,
+          "values": {
+            "1": 0.6295589410321926,
+            "2": 0.6299585632828288,
+            "3": 0.6305439744352418,
+            "4": 0.629806915972539,
+            "5": 0.6292877078725377
+          },
+          "workload": "hot_switch"
+        }
+      ],
+      "cells_with_regret": 6,
+      "max_regret": 0.0012540545758993327,
+      "median_regret": 0.0005265734334065075,
+      "rank1_best": 2
+    },
+    "oracle_actual_u_src": {
+      "cells": [
+        {
+          "best_rank": 3,
+          "outcome": "oracle_actual_u_src",
+          "ranks_with_outcome": 5,
+          "regret": 0.001340844149541831,
+          "seed": 9801,
+          "values": {
+            "1": 0.9878510492248698,
+            "2": 0.98899345881693,
+            "3": 0.9865102050753279,
+            "4": 0.9896129732967804,
+            "5": 0.9867817399604446
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 2,
+          "outcome": "oracle_actual_u_src",
+          "ranks_with_outcome": 5,
+          "regret": 7.69664778965673e-05,
+          "seed": 9802,
+          "values": {
+            "1": 0.9877125883527897,
+            "2": 0.9876356218748932,
+            "3": 0.990067593825324,
+            "4": 0.9907140664888718,
+            "5": 0.991561008525815
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 1,
+          "outcome": "oracle_actual_u_src",
+          "ranks_with_outcome": 5,
+          "regret": 0.0,
+          "seed": 9803,
+          "values": {
+            "1": 0.9872646677288464,
+            "2": 0.9885881712428437,
+            "3": 0.9906761834980962,
+            "4": 0.9892109852838482,
+            "5": 0.9878729841496984
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 5,
+          "outcome": "oracle_actual_u_src",
+          "ranks_with_outcome": 5,
+          "regret": 0.0004722858505464833,
+          "seed": 9801,
+          "values": {
+            "1": 0.8856773807401096,
+            "2": 0.8900994363585404,
+            "3": 0.8860264947759136,
+            "4": 0.8858124475847186,
+            "5": 0.8852050948895631
+          },
+          "workload": "hot_switch"
+        },
+        {
+          "best_rank": 4,
+          "outcome": "oracle_actual_u_src",
+          "ranks_with_outcome": 5,
+          "regret": 8.67878684909229e-05,
+          "seed": 9802,
+          "values": {
+            "1": 0.8856016532179817,
+            "2": 0.885814913596992,
+            "3": 0.8892423857417532,
+            "4": 0.8855148653494908,
+            "5": 0.8857815615018545
+          },
+          "workload": "hot_switch"
+        },
+        {
+          "best_rank": 2,
+          "outcome": "oracle_actual_u_src",
+          "ranks_with_outcome": 5,
+          "regret": 0.0009002891969335236,
+          "seed": 9803,
+          "values": {
+            "1": 0.8861349230686933,
+            "2": 0.8852346338717598,
+            "3": 0.8860009016630375,
+            "4": 0.8858181273375749,
+            "5": 0.8856785497083003
+          },
+          "workload": "hot_switch"
+        }
+      ],
+      "cells_with_regret": 6,
+      "max_regret": 0.001340844149541831,
+      "median_regret": 0.0002795368595187031,
+      "rank1_best": 1
+    },
+    "overload_time_s": {
+      "cells": [
+        {
+          "best_rank": 4,
+          "outcome": "overload_time_s",
+          "ranks_with_outcome": 5,
+          "regret": 13.0,
+          "seed": 9801,
+          "values": {
+            "1": 47.0,
+            "2": 37.0,
+            "3": 51.0,
+            "4": 34.0,
+            "5": 39.0
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 1,
+          "outcome": "overload_time_s",
+          "ranks_with_outcome": 5,
+          "regret": 0.0,
+          "seed": 9802,
+          "values": {
+            "1": 33.0,
+            "2": 39.0,
+            "3": 38.0,
+            "4": 39.0,
+            "5": 44.0
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 2,
+          "outcome": "overload_time_s",
+          "ranks_with_outcome": 5,
+          "regret": 10.0,
+          "seed": 9803,
+          "values": {
+            "1": 44.0,
+            "2": 34.0,
+            "3": 39.0,
+            "4": 46.0,
+            "5": 35.0
+          },
+          "workload": "gradual"
+        },
+        {
+          "best_rank": 4,
+          "outcome": "overload_time_s",
+          "ranks_with_outcome": 5,
+          "regret": 7.0,
+          "seed": 9801,
+          "values": {
+            "1": 13.0,
+            "2": 16.0,
+            "3": 8.0,
+            "4": 6.0,
+            "5": 12.0
+          },
+          "workload": "hot_switch"
+        },
+        {
+          "best_rank": 1,
+          "outcome": "overload_time_s",
+          "ranks_with_outcome": 5,
+          "regret": 0.0,
+          "seed": 9802,
+          "values": {
+            "1": 6.0,
+            "2": 14.0,
+            "3": 16.0,
+            "4": 12.0,
+            "5": 7.0
+          },
+          "workload": "hot_switch"
+        },
+        {
+          "best_rank": 2,
+          "outcome": "overload_time_s",
+          "ranks_with_outcome": 5,
+          "regret": 2.0,
+          "seed": 9803,
+          "values": {
+            "1": 9.0,
+            "2": 7.0,
+            "3": 14.0,
+            "4": 15.0,
+            "5": 7.0
+          },
+          "workload": "hot_switch"
+        }
+      ],
+      "cells_with_regret": 6,
+      "max_regret": 13.0,
+      "median_regret": 4.5,
+      "rank1_best": 2
+    }
+  },
+  "statuses": {
+    "full_rank1:COMMITTED": 6,
+    "full_rank2:COMMITTED": 6,
+    "full_rank3:COMMITTED": 6,
+    "full_rank4:COMMITTED": 6,
+    "full_rank5:COMMITTED": 6
+  }
+}
