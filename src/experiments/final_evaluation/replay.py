@@ -98,13 +98,14 @@ def frames(snapshots: Sequence[Mapping[str, Any]], controllers: Sequence[str],
 
 def forecast_series(payloads: Sequence[Mapping[str, Any]], controllers: Sequence[str],
                     start: float) -> dict[str, Any]:
-    cols: dict[str, Any] = {"t": [], "model_version": None}
+    cols: dict[str, Any] = {"t": [], "model_version": None, "horizon_s": None}
     for k in ("u_hat", "margin", "upper", "risk", "ood", "status"):
         cols[k] = {c: [] for c in controllers}
     for p in sorted((p for p in payloads if p.get("created_at")),
                     key=lambda p: _ts(p["created_at"])):
         cols["t"].append(round(_ts(p["created_at"]) - start, 3))
         cols["model_version"] = cols["model_version"] or p.get("model_version")
+        cols["horizon_s"] = cols["horizon_s"] or _num(p.get("horizon_seconds"))
         by_c = {str(x.get("controller_id")): x for x in p.get("controllers") or []}
         for c in controllers:
             x = by_c.get(c) or {}

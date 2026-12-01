@@ -70,7 +70,7 @@ def make_episode(root: Path, eid: str = "D-full-d2-s9801") -> Path:
     snaps = [snapshot(t, "c2" if t >= 42 else "c1", valid=not 43 <= t < 45)
              for t in range(35, 50)]
     (run / "snapshots.jsonl").write_text("\n".join(map(json.dumps, snaps)) + "\n{cut")
-    fc = {"created_at": iso(36), "model_version": "forecast-models-v4",
+    fc = {"created_at": iso(36), "model_version": "forecast-models-v4", "horizon_seconds": 3,
           "controllers": [{"controller_id": "c1", "predicted_utilization": 0.85,
                            "error_margin_utilization": 0.05, "upper_utilization_bound": 0.9,
                            "overload_risk": False, "ood_fallback": False, "status": "OK"}]}
@@ -100,6 +100,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(f["owner"][-1], [1, 1])
         self.assertEqual(obj["forecast"]["u_hat"]["c1"], [0.85])
         self.assertEqual(obj["forecast"]["u_hat"]["c2"], [None])
+        self.assertEqual(obj["forecast"]["horizon_s"], 3.0)
         d = obj["decisions"][1]
         self.assertEqual((d["t"], d["status"], d["timing_ms"]), (41.0, "COMMITTED", 2.0))
         self.assertEqual(d["selected"]["dst"], "c2")

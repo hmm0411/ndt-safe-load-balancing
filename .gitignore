@@ -27,6 +27,8 @@ data/snapshots/*
 # Experiment runs
 data/experiment_runs/*
 !data/experiment_runs/.gitkeep
+# Replay exports downloaded from the VM (scripts/analysis/export_episodes.py); hundreds of MB
+data/replay/
 
 # Capacity benchmark artifacts
 data/benchmarks/*
