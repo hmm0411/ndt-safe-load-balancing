@@ -1,0 +1,293 @@
+{
+  "alpha": 0.05,
+  "baselines": [
+    "static",
+    "threshold"
+  ],
+  "comparisons": {
+    "static": {
+      "dropped_pairs": [],
+      "improvement": {
+        "max": 178.0,
+        "median": 5.0,
+        "min": -1.0,
+        "n": 50
+      },
+      "p_holm": 1.3429414518948638e-06,
+      "per_workload": {
+        "burst": {
+          "full": {
+            "max": 10.0,
+            "median": 9.5,
+            "min": 9.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 2.0,
+            "median": 0.0,
+            "min": -1.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 7,
+          "seeds_won": 2,
+          "static": {
+            "max": 11.0,
+            "median": 10.0,
+            "min": 9.0,
+            "n": 10
+          }
+        },
+        "gradual": {
+          "full": {
+            "max": 16.0,
+            "median": 14.0,
+            "min": 13.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 178.0,
+            "median": 176.0,
+            "min": 174.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 10,
+          "static": {
+            "max": 191.0,
+            "median": 190.0,
+            "min": 189.0,
+            "n": 10
+          }
+        },
+        "hot_switch": {
+          "full": {
+            "max": 7.0,
+            "median": 3.0,
+            "min": 1.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 9.0,
+            "median": 5.0,
+            "min": 1.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 10,
+          "static": {
+            "max": 10.0,
+            "median": 8.5,
+            "min": 6.0,
+            "n": 10
+          }
+        },
+        "oscillating": {
+          "full": {
+            "max": 2.0,
+            "median": 1.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 42.0,
+            "median": 40.0,
+            "min": 34.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 10,
+          "static": {
+            "max": 43.0,
+            "median": 41.0,
+            "min": 35.0,
+            "n": 10
+          }
+        },
+        "stable": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0,
+          "static": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          }
+        }
+      },
+      "significant_holm": true,
+      "test": {
+        "method": "normal",
+        "n_pairs": 50,
+        "n_used": 33,
+        "n_zero": 17,
+        "p_value": 6.714707259474319e-07,
+        "rank_biserial": 0.9928698752228164,
+        "t_minus": 2.0,
+        "t_plus": 559.0
+      }
+    },
+    "threshold": {
+      "dropped_pairs": [],
+      "improvement": {
+        "max": 7.0,
+        "median": 0.0,
+        "min": -6.0,
+        "n": 50
+      },
+      "p_holm": 0.1938545372572552,
+      "per_workload": {
+        "burst": {
+          "full": {
+            "max": 10.0,
+            "median": 9.5,
+            "min": 9.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 1.0,
+            "median": 0.0,
+            "min": -1.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 5,
+          "seeds_won": 3,
+          "threshold": {
+            "max": 10.0,
+            "median": 10.0,
+            "min": 9.0,
+            "n": 10
+          }
+        },
+        "gradual": {
+          "full": {
+            "max": 16.0,
+            "median": 14.0,
+            "min": 13.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 2.0,
+            "median": -2.0,
+            "min": -6.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 1,
+          "seeds_won": 2,
+          "threshold": {
+            "max": 16.0,
+            "median": 12.0,
+            "min": 8.0,
+            "n": 10
+          }
+        },
+        "hot_switch": {
+          "full": {
+            "max": 7.0,
+            "median": 3.0,
+            "min": 1.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 7.0,
+            "median": 4.5,
+            "min": 1.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 10,
+          "threshold": {
+            "max": 9.0,
+            "median": 7.0,
+            "min": 5.0,
+            "n": 10
+          }
+        },
+        "oscillating": {
+          "full": {
+            "max": 2.0,
+            "median": 1.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 1.0,
+            "median": 0.0,
+            "min": -1.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 3,
+          "seeds_won": 3,
+          "threshold": {
+            "max": 2.0,
+            "median": 1.0,
+            "min": 0.0,
+            "n": 10
+          }
+        },
+        "stable": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0,
+          "threshold": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          }
+        }
+      },
+      "significant_holm": false,
+      "test": {
+        "method": "normal",
+        "n_pairs": 50,
+        "n_used": 31,
+        "n_zero": 19,
+        "p_value": 0.1938545372572552,
+        "rank_biserial": 0.2661290322580645,
+        "t_minus": 182.0,
+        "t_plus": 314.0
+      }
+    }
+  },
+  "confirmatory": false,
+  "full": "full",
+  "improvement_sign": "positive = Full better",
+  "lower_is_better": true,
+  "metric": "overload_time_s",
+  "missing": [],
+  "scenario": "B2",
+  "zero_method": "wilcox"
+}

@@ -1,0 +1,293 @@
+{
+  "alpha": 0.05,
+  "baselines": [
+    "static",
+    "threshold"
+  ],
+  "comparisons": {
+    "static": {
+      "dropped_pairs": [],
+      "improvement": {
+        "max": 20.607002593838487,
+        "median": 0.9272260460487364,
+        "min": 0.0,
+        "n": 50
+      },
+      "p_holm": 3.637978807091713e-12,
+      "per_workload": {
+        "burst": {
+          "full": {
+            "max": 1.4129228141719599,
+            "median": 1.2628103160435373,
+            "min": 1.1431717633220124,
+            "n": 10
+          },
+          "improvement": {
+            "max": 1.2353066268106436,
+            "median": 0.9272260460487364,
+            "min": 0.716412000245128,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 10,
+          "static": {
+            "max": 2.4143558705648056,
+            "median": 2.160312777534563,
+            "min": 2.0380856785288755,
+            "n": 10
+          }
+        },
+        "gradual": {
+          "full": {
+            "max": 0.3783350295613044,
+            "median": 0.3112358106451739,
+            "min": 0.30646403299457514,
+            "n": 10
+          },
+          "improvement": {
+            "max": 20.607002593838487,
+            "median": 20.522542036597493,
+            "min": 20.450905282108444,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 10,
+          "static": {
+            "max": 20.9644853979678,
+            "median": 20.850327803182672,
+            "min": 20.76328407325157,
+            "n": 10
+          }
+        },
+        "hot_switch": {
+          "full": {
+            "max": 0.15998886552826597,
+            "median": 0.0541687921009637,
+            "min": 0.0031752860998517374,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.32810326301789194,
+            "median": 0.1922815864401517,
+            "min": 0.04512059391529388,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 10,
+          "static": {
+            "max": 0.3584924538414922,
+            "median": 0.23247189145650593,
+            "min": 0.1853696343431117,
+            "n": 10
+          }
+        },
+        "oscillating": {
+          "full": {
+            "max": 0.06265867386136081,
+            "median": 0.005503422243896994,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 1.4119197192529482,
+            "median": 1.3654503346137465,
+            "min": 1.2563597539561298,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 10,
+          "static": {
+            "max": 1.4220104527758723,
+            "median": 1.36933376781016,
+            "min": 1.3190184278174906,
+            "n": 10
+          }
+        },
+        "stable": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0,
+          "static": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          }
+        }
+      },
+      "significant_holm": true,
+      "test": {
+        "method": "exact",
+        "n_pairs": 50,
+        "n_used": 40,
+        "n_zero": 10,
+        "p_value": 1.8189894035458565e-12,
+        "rank_biserial": 1.0,
+        "t_minus": 0,
+        "t_plus": 820.0
+      }
+    },
+    "threshold": {
+      "dropped_pairs": [],
+      "improvement": {
+        "max": 0.24253961388609802,
+        "median": 0.0,
+        "min": -0.2240242275593627,
+        "n": 50
+      },
+      "p_holm": 0.12399422604721622,
+      "per_workload": {
+        "burst": {
+          "full": {
+            "max": 1.4129228141719599,
+            "median": 1.2628103160435373,
+            "min": 1.1431717633220124,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.08558202822133998,
+            "median": -0.07478805773942976,
+            "min": -0.2240242275593627,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 2,
+          "threshold": {
+            "max": 1.3547960948924467,
+            "median": 1.1643790022327027,
+            "min": 1.035171540481471,
+            "n": 10
+          }
+        },
+        "gradual": {
+          "full": {
+            "max": 0.3783350295613044,
+            "median": 0.3112358106451739,
+            "min": 0.30646403299457514,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.12790324271180564,
+            "median": 0.013023322403382664,
+            "min": -0.0544191092359565,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 7,
+          "threshold": {
+            "max": 0.43799607285902753,
+            "median": 0.3276579681729287,
+            "min": 0.30821149203167986,
+            "n": 10
+          }
+        },
+        "hot_switch": {
+          "full": {
+            "max": 0.15998886552826597,
+            "median": 0.0541687921009637,
+            "min": 0.0031752860998517374,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.24253961388609802,
+            "median": 0.17400251693131807,
+            "min": 0.014931274131024352,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 0,
+          "seeds_won": 10,
+          "threshold": {
+            "max": 0.302140635831057,
+            "median": 0.23233805682976638,
+            "min": 0.13076495504445118,
+            "n": 10
+          }
+        },
+        "oscillating": {
+          "full": {
+            "max": 0.06265867386136081,
+            "median": 0.005503422243896994,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.07069828100113007,
+            "median": 0.0031976812760222684,
+            "min": -0.029419249188748164,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 1,
+          "seeds_won": 5,
+          "threshold": {
+            "max": 0.07069828100113007,
+            "median": 0.013824030298815182,
+            "min": 0.0,
+            "n": 10
+          }
+        },
+        "stable": {
+          "full": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "improvement": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          },
+          "seeds": 10,
+          "seeds_tied": 10,
+          "seeds_won": 0,
+          "threshold": {
+            "max": 0.0,
+            "median": 0.0,
+            "min": 0.0,
+            "n": 10
+          }
+        }
+      },
+      "significant_holm": false,
+      "test": {
+        "method": "exact",
+        "n_pairs": 50,
+        "n_used": 39,
+        "n_zero": 11,
+        "p_value": 0.12399422604721622,
+        "rank_biserial": 0.2846153846153846,
+        "t_minus": 279.0,
+        "t_plus": 501.0
+      }
+    }
+  },
+  "confirmatory": false,
+  "full": "full",
+  "improvement_sign": "positive = Full better",
+  "lower_is_better": true,
+  "metric": "overload_exposure_us",
+  "missing": [],
+  "scenario": "B2",
+  "zero_method": "wilcox"
+}
