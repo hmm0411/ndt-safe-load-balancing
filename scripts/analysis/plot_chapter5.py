@@ -334,11 +334,13 @@ def fig_mu_errors(errors: Sequence[float], m_u: float, out: Path) -> list[Path]:
 def fig_d1_timeline(eps: Sequence[Mapping[str, Any]], controller: str, out: Path) -> list[Path]:
     """U of one controller over time in two episodes (Full vs an ablation), fault shaded,
     executed migrations as vertical lines."""
-    fig, axes = plt.subplots(len(eps), 1, figsize=(7.2, 1.9 * len(eps)), sharex=True)
+    fig, axes = plt.subplots(len(eps), 1, figsize=(7.2, 2.1 * len(eps)), sharex=True)
     for ax, ep in zip(axes, eps):
-        t = ep["frames"]["t"]
+        end = float(ep["episode"].get("duration_s") or ep["frames"]["t"][-1])
+        keep = [i for i, x in enumerate(ep["frames"]["t"]) if 0 <= x <= end]   # workload clock only
+        t = [ep["frames"]["t"][i] for i in keep]
         for cid in ep["controllers"]:
-            u = ep["frames"]["u"][cid]
+            u = [ep["frames"]["u"][cid][i] for i in keep]
             is_c = cid == controller
             ax.plot(t, u, color=ACCENT if is_c else GRAYS[2], linewidth=1.4 if is_c else 0.8,
                     label=f"{cid} (twin view)" if is_c else (
@@ -351,8 +353,9 @@ def fig_d1_timeline(eps: Sequence[Mapping[str, Any]], controller: str, out: Path
             if d.get("status") == "COMMITTED" and d.get("selected"):
                 s = d["selected"]
                 ax.axvline(d["t"], color="black", linewidth=0.6, linestyle="--", zorder=1)
-                ax.text(d["t"] + 1, 1.32, f"{s['switch']} {s['src']}->{s['dst']}", fontsize=6.5,
-                        rotation=90, va="top")
+                ax.text(d["t"] + 1.2, 0.42, f"{s['switch']} {s['src']}->{s['dst']}", fontsize=6.5,
+                        rotation=90, va="bottom", color="#333333",
+                        bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.6, "alpha": 0.8})
         ax.axhline(1.0, color=LOSS, linewidth=0.7, linestyle=":")
         ax.set_ylim(0.4, 1.35)
         ax.set_ylabel("U")
@@ -361,7 +364,11 @@ def fig_d1_timeline(eps: Sequence[Mapping[str, Any]], controller: str, out: Path
         m = str(ep["episode"]["method"])
         ax.set_title(f"{LABELS.get(m, m)}, seed {ep['episode']['seed']}: {what.get(m, '')}", loc="left")
         ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
-    axes[0].legend(fontsize=7.5, loc="upper right")
+    axes[-1].set_xlim(0, end)
+    handles, labels = axes[0].get_legend_handles_labels()
+    handles.append(plt.Line2D([], [], color="black", linewidth=0.6, linestyle="--"))
+    labels.append("committed migration (switch source->target)")
+    fig.legend(handles, labels, ncol=2, loc="upper left", bbox_to_anchor=(0.08, 0.0), fontsize=7.5)
     axes[-1].set_xlabel("time since workload start (s)")
     return save(fig, out, "fig5_D1_timeline")
 
