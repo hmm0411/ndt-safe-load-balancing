@@ -14,8 +14,9 @@ nothing here is a confirmatory result.
    episode, does a candidate pass when DST_UTILIZATION_UNSAFE is its only failed check and
    U_hat_dst + m <= U_safe? Risk of the best one = share of observed errors e >= U_safe -
    U_hat_dst (empirical). Later decisions depend on the first one, so only the first counts.
-3. Cooldown grid: in Full episodes of B, at-risk decisions blocked by COOLDOWN_ACTIVE
-   (candidates failing only the cooldown) that a cooldown of c seconds would have let run.
+3. Cooldown grid: in Full episodes of B, at-risk decisions stopped by the cooldown (status
+   DEFERRED, detail "cooldown <elapsed>/<limit> s", no candidates: the decision service stops
+   before the candidates) that a cooldown of c seconds would have let reach the Safety Gate.
 4. Feedback: how far the adaptive margins moved (m_U per update, m_f per controller over
    the episode) in Full, against ndt_no_feedback.
 
@@ -27,6 +28,8 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
+from collections import Counter
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
@@ -92,11 +95,18 @@ def d7_counterfactual(episodes: Iterable[Mapping[str, Any]], errors: Sequence[fl
         e, wl = ep["episode"], str(ep["episode"]["workload"])
         if not wl.startswith("d7") or e["method"] != "full":
             continue
-        first = next((d for d in ep["decisions"] if d.get("at_risk") and d.get("candidates")), None)
+        live = [d for d in ep["decisions"] if d.get("mode") != "DRY_RUN"]
+        lvl = out[wl]
+        for d in live:
+            if d.get("at_risk"):
+                lvl.setdefault("at_risk_statuses", Counter())[str(d.get("status"))] += 1
+        first = next((d for d in live if d.get("at_risk") and d.get("candidates")), None)
         if first is None:
             continue
-        lvl = out[wl]
         lvl["episodes"] += 1
+        fails = lvl.setdefault("first_decision_failed_checks", Counter())
+        for c in first["candidates"]:
+            fails[" + ".join(sorted(c.get("failed") or [])) or "pass"] += 1
         pool = [c for c in first["candidates"] if c.get("safe") or only_dst_failed(c)]
         for m in margins:
             ok = [c for c in pool if c.get("safe") or float(c["pred_dst"]) + m <= U_SAFE]
@@ -107,15 +117,20 @@ def d7_counterfactual(episodes: Iterable[Mapping[str, Any]], errors: Sequence[fl
                 if errors:
                     row["risk"].append(sum(x >= U_SAFE - best for x in errors) / len(errors))
     for lvl in out.values():
+        for k in ("at_risk_statuses", "first_decision_failed_checks"):
+            lvl[k] = dict(lvl.get(k) or {})
         for row in lvl["by_margin"].values():
             r = row.pop("risk")
             row["mean_risk_of_overload"] = sum(r) / len(r) if r else None
     return dict(sorted(out.items()))
 
 
+COOLDOWN_DETAIL = re.compile(r"cooldown ([0-9.]+)/")
+
+
 def cooldown_grid(episodes: Iterable[Mapping[str, Any]],
                   cooldowns: Sequence[float] = COOLDOWNS) -> dict[str, Any]:
-    """Full, scenario B: at-risk decisions blocked only by the cooldown, per workload."""
+    """Full, scenario B: at-risk decisions stopped by the cooldown, per workload."""
     out: dict[str, Any] = {}
     for ep in episodes:
         e = ep["episode"]
@@ -124,19 +139,18 @@ def cooldown_grid(episodes: Iterable[Mapping[str, Any]],
         w = out.setdefault(str(e["workload"]), {"episodes": 0, "blocked_by_cooldown": 0,
                                                  "unblocked_if": {f"{c:g}": 0 for c in cooldowns}})
         w["episodes"] += 1
-        execs = [d["t"] for d in ep["decisions"] if d.get("status") in ("COMMITTED", "RESTORED", "FAILED")]
         for d in ep["decisions"]:
-            cands = d.get("candidates") or []
-            if not d.get("at_risk") or not cands or d.get("selected"):
+            if d.get("mode") == "DRY_RUN" or not d.get("at_risk"):
                 continue
-            if not any(c.get("failed") == [COOLDOWN] for c in cands):
+            if COOLDOWN not in (d.get("reasons") or {}):
                 continue
-            last = max((t for t in execs if t < d["t"]), default=None)
-            if last is None:
+            m = COOLDOWN_DETAIL.search(str(d.get("detail") or ""))
+            if m is None:
                 continue
+            elapsed = float(m.group(1))
             w["blocked_by_cooldown"] += 1
             for c in cooldowns:
-                if d["t"] - last >= c:
+                if elapsed >= c:
                     w["unblocked_if"][f"{c:g}"] += 1
     return dict(sorted(out.items()))
 
@@ -200,6 +214,10 @@ def report_md(res: Mapping[str, Any]) -> str:
         cells = [f"{v['by_margin'][f'{m:g}']['unlocked']}/{v['episodes']} "
                  f"({f(v['by_margin'][f'{m:g}']['mean_risk_of_overload'], 2)})" for m in MARGINS]
         L.append(f"| {lvl} | " + " | ".join(cells) + " |")
+    L += ["", "Why candidates failed at the first at-risk decision (count of candidates), and the "
+          "status of every at-risk decision after warm-up:", ""]
+    for lvl, v in res["d7"].items():
+        L.append(f"- {lvl}: failed {v.get('first_decision_failed_checks')}; statuses {v.get('at_risk_statuses')}")
     L += ["", "## 3. Full, scenario B: at-risk decisions blocked by the cooldown (deployed 37 s)", "",
           "| workload | episodes | blocked | " + " | ".join(f"unblocked if {c:g} s" for c in COOLDOWNS) + " |",
           "|---" * (len(COOLDOWNS) + 3) + "|"]

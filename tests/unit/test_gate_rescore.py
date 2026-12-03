@@ -54,6 +54,7 @@ class D7Test(unittest.TestCase):
         decisions = [{"t": 30, "at_risk": [], "candidates": []},
                      {"t": 31, "at_risk": ["c1"], "candidates": [cand, other]},
                      {"t": 32, "at_risk": ["c1"], "candidates": [{**cand, "pred_dst": 0.1}]}]
+        decisions.insert(0, {"t": 10, "mode": "DRY_RUN", "at_risk": ["c1"], "candidates": [{**cand, "pred_dst": 0.1}]})
         res = g.d7_counterfactual([ep("D", "full", "d7-u080", decisions)], errors=[-0.05, 0.0, 0.12],
                                   margins=(0.1386, 0.10, 0.0))
         lvl = res["d7-u080"]["by_margin"]
@@ -61,13 +62,17 @@ class D7Test(unittest.TestCase):
         self.assertEqual(lvl["0.1"]["unlocked"], 1)                    # 0.90 + 0.10 <= 1
         self.assertAlmostEqual(lvl["0.1"]["mean_risk_of_overload"], 1 / 3)   # only e = 0.12 >= 1 - 0.90
         self.assertIsNone(lvl["0.1386"]["mean_risk_of_overload"])
+        self.assertEqual(res["d7-u080"]["first_decision_failed_checks"],
+                         {"DST_UTILIZATION_UNSAFE": 1, "COOLDOWN_ACTIVE + DST_UTILIZATION_UNSAFE": 1})
 
 
 class CooldownFeedbackTest(unittest.TestCase):
     def test_cooldown_grid_and_feedback(self) -> None:
-        blocked = {"t": 60, "at_risk": ["c1"], "candidates": [{"failed": ["COOLDOWN_ACTIVE"]}]}
+        blocked = {"t": 60, "at_risk": ["c1"], "status": "DEFERRED", "detail": "cooldown 20.5/37 s",
+                   "reasons": {"COOLDOWN_ACTIVE": 1}}
         eps = [ep("B", "full", "gradual", [committed(40, 0.7, 0.72, value=0.1376), blocked,
-                                           {**blocked, "t": 70}],
+                                           {**blocked, "t": 70, "detail": "cooldown 30.5/37 s"},
+                                           {**blocked, "mode": "DRY_RUN"}],
                   margin={"c1": [0.096, 0.090, None], "c2": [0.096, 0.096]}),
                ep("B", "ndt_no_feedback", "gradual", [committed(40, 0.7, 0.72)])]
         cd = g.cooldown_grid(eps, cooldowns=(37.0, 25.0, 20.0))["gradual"]
