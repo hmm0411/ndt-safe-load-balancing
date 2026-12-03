@@ -1,0 +1,471 @@
+{
+ "cooldown": {
+  "burst": {
+   "blocked_by_cooldown": 14,
+   "episodes": 10,
+   "unblocked_if": {
+    "10": 8,
+    "15": 3,
+    "20": 0,
+    "25": 0,
+    "30": 0,
+    "37": 0
+   }
+  },
+  "gradual": {
+   "blocked_by_cooldown": 448,
+   "episodes": 10,
+   "unblocked_if": {
+    "10": 428,
+    "15": 350,
+    "20": 267,
+    "25": 186,
+    "30": 104,
+    "37": 5
+   }
+  },
+  "hot_switch": {
+   "blocked_by_cooldown": 375,
+   "episodes": 10,
+   "unblocked_if": {
+    "10": 321,
+    "15": 244,
+    "20": 166,
+    "25": 101,
+    "30": 50,
+    "37": 0
+   }
+  },
+  "oscillating": {
+   "blocked_by_cooldown": 135,
+   "episodes": 10,
+   "unblocked_if": {
+    "10": 117,
+    "15": 91,
+    "20": 70,
+    "25": 23,
+    "30": 8,
+    "37": 0
+   }
+  },
+  "stable": {
+   "blocked_by_cooldown": 2,
+   "episodes": 10,
+   "unblocked_if": {
+    "10": 2,
+    "15": 0,
+    "20": 0,
+    "25": 0,
+    "30": 0,
+    "37": 0
+   }
+  }
+ },
+ "d7": {
+  "d7-u050": {
+   "at_risk_statuses": {
+    "COMMITTED": 30,
+    "DEFERRED": 755,
+    "NO_BENEFICIAL_ACTION": 260,
+    "NO_SAFE_ACTION": 68,
+    "SELECTED": 144
+   },
+   "by_margin": {
+    "0": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.04": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.06": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.08": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.1": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.12": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.1386": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    }
+   },
+   "episodes": 10,
+   "first_decision_failed_checks": {
+    "DESTINATION_ALREADY_AT_RISK": 40,
+    "DESTINATION_ALREADY_AT_RISK + DST_UTILIZATION_UNSAFE": 20,
+    "pass": 300
+   }
+  },
+  "d7-u060": {
+   "at_risk_statuses": {
+    "COMMITTED": 30,
+    "DEFERRED": 646,
+    "NO_BENEFICIAL_ACTION": 1,
+    "NO_SAFE_ACTION": 12,
+    "SELECTED": 163
+   },
+   "by_margin": {
+    "0": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.04": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.06": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.08": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.1": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.12": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    },
+    "0.1386": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 10
+    }
+   },
+   "episodes": 10,
+   "first_decision_failed_checks": {
+    "pass": 300
+   }
+  },
+  "d7-u070": {
+   "at_risk_statuses": {
+    "COMMITTED": 31,
+    "DEFERRED": 687,
+    "NO_SAFE_ACTION": 7,
+    "SELECTED": 168
+   },
+   "by_margin": {
+    "0": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 6
+    },
+    "0.04": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 6
+    },
+    "0.06": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 6
+    },
+    "0.08": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 6
+    },
+    "0.1": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 6
+    },
+    "0.12": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 6
+    },
+    "0.1386": {
+     "mean_risk_of_overload": 0.0,
+     "unlocked": 6
+    }
+   },
+   "episodes": 10,
+   "first_decision_failed_checks": {
+    "DESTINATION_ALREADY_AT_RISK": 360,
+    "DESTINATION_ALREADY_AT_RISK + DST_UTILIZATION_UNSAFE": 120,
+    "pass": 180
+   }
+  },
+  "d7-u080": {
+   "at_risk_statuses": {
+    "COMMITTED": 4,
+    "DEFERRED": 78,
+    "NO_BENEFICIAL_ACTION": 95,
+    "NO_SAFE_ACTION": 1388
+   },
+   "by_margin": {
+    "0": {
+     "mean_risk_of_overload": 0.010260676650027731,
+     "unlocked": 3
+    },
+    "0.04": {
+     "mean_risk_of_overload": 0.010260676650027731,
+     "unlocked": 3
+    },
+    "0.06": {
+     "mean_risk_of_overload": 0.010260676650027731,
+     "unlocked": 3
+    },
+    "0.08": {
+     "mean_risk_of_overload": 0.0029118136439267887,
+     "unlocked": 2
+    },
+    "0.1": {
+     "mean_risk_of_overload": null,
+     "unlocked": 0
+    },
+    "0.12": {
+     "mean_risk_of_overload": null,
+     "unlocked": 0
+    },
+    "0.1386": {
+     "mean_risk_of_overload": null,
+     "unlocked": 0
+    }
+   },
+   "episodes": 10,
+   "first_decision_failed_checks": {
+    "DESTINATION_ALREADY_AT_RISK + DST_UTILIZATION_UNSAFE": 860,
+    "DST_UTILIZATION_UNSAFE": 100
+   }
+  },
+  "d7-u090": {
+   "at_risk_statuses": {
+    "NO_SAFE_ACTION": 1510
+   },
+   "by_margin": {
+    "0": {
+     "mean_risk_of_overload": 0.024958402662229616,
+     "unlocked": 1
+    },
+    "0.04": {
+     "mean_risk_of_overload": 0.024958402662229616,
+     "unlocked": 1
+    },
+    "0.06": {
+     "mean_risk_of_overload": 0.024958402662229616,
+     "unlocked": 1
+    },
+    "0.08": {
+     "mean_risk_of_overload": null,
+     "unlocked": 0
+    },
+    "0.1": {
+     "mean_risk_of_overload": null,
+     "unlocked": 0
+    },
+    "0.12": {
+     "mean_risk_of_overload": null,
+     "unlocked": 0
+    },
+    "0.1386": {
+     "mean_risk_of_overload": null,
+     "unlocked": 0
+    }
+   },
+   "episodes": 10,
+   "first_decision_failed_checks": {
+    "DESTINATION_ALREADY_AT_RISK + DST_UTILIZATION_UNSAFE": 720,
+    "DST_UTILIZATION_UNSAFE": 120
+   }
+  }
+ },
+ "episodes": 568,
+ "feedback": {
+  "full": {
+   "episodes": 50,
+   "m_f_span_max": 0.07819999999999999,
+   "m_f_span_median": 0.032,
+   "m_u_first_max": 0.13760323509560712,
+   "m_u_first_median": 0.13760323509560712,
+   "m_u_last_max": 0.13760323509560712,
+   "m_u_last_median": 0.13560323509560712,
+   "m_u_updates": 106
+  },
+  "ndt_no_feedback": {
+   "episodes": 50,
+   "m_f_span_max": 0.0,
+   "m_f_span_median": 0.0,
+   "m_u_first_max": null,
+   "m_u_first_median": null,
+   "m_u_last_max": null,
+   "m_u_last_median": null,
+   "m_u_updates": 0
+  }
+ },
+ "residuals": {
+  "D7": {
+   "coverage_deployed": 1.0,
+   "max": 0.09761512352583535,
+   "mean": -0.021548253213079398,
+   "n": 312,
+   "obs_ge_1": 7,
+   "q50": 0.0003199615704648773,
+   "q90": 0.044923994078227,
+   "q95": 0.06124221260307794,
+   "share_positive": 0.5064102564102564
+  },
+  "all": {
+   "coverage_deployed": 1.0,
+   "max": 0.11196389397746731,
+   "mean": -0.05883061086011577,
+   "n": 1202,
+   "obs_ge_1": 7,
+   "q50": -0.06521861706371568,
+   "q90": 0.02680260554941738,
+   "q95": 0.04687982375732913,
+   "share_positive": 0.2579034941763727
+  },
+  "method forecast_only": {
+   "coverage_deployed": null,
+   "max": 0.08176455415718853,
+   "mean": -0.022285310044801675,
+   "n": 80,
+   "obs_ge_1": 0,
+   "q50": -4.226129075002305e-05,
+   "q90": 0.043399964681481995,
+   "q95": 0.06861273213841346,
+   "share_positive": 0.475
+  },
+  "method full": {
+   "coverage_deployed": 1.0,
+   "max": 0.09525491952400622,
+   "mean": -0.09043960985052205,
+   "n": 201,
+   "obs_ge_1": 0,
+   "q50": -0.09856454282971339,
+   "q90": -0.007005913861148461,
+   "q95": 0.008402302723882316,
+   "share_positive": 0.07462686567164178
+  },
+  "method full_analytical": {
+   "coverage_deployed": 1.0,
+   "max": 0.11196389397746731,
+   "mean": 0.000815339316680469,
+   "n": 103,
+   "obs_ge_1": 0,
+   "q50": -0.0008149015005474158,
+   "q90": 0.06175097167966914,
+   "q95": 0.0830626636646059,
+   "share_positive": 0.49514563106796117
+  },
+  "method full_no_cooldown": {
+   "coverage_deployed": 1.0,
+   "max": 0.10259855678688257,
+   "mean": -0.08752830159513171,
+   "n": 212,
+   "obs_ge_1": 0,
+   "q50": -0.08786094137425138,
+   "q90": -0.0143309280797973,
+   "q95": 0.02050349034287602,
+   "share_positive": 0.0660377358490566
+  },
+  "method full_random_rank": {
+   "coverage_deployed": 1.0,
+   "max": 0.025470074647659713,
+   "mean": -0.09523202549445892,
+   "n": 110,
+   "obs_ge_1": 0,
+   "q50": -0.09915321761255869,
+   "q90": -0.044463548468743674,
+   "q95": 0.0032346853164859635,
+   "share_positive": 0.045454545454545456
+  },
+  "method full_zero_margin": {
+   "coverage_deployed": 1.0,
+   "max": -0.027126266663383802,
+   "mean": -0.10834338848338557,
+   "n": 75,
+   "obs_ge_1": 0,
+   "q50": -0.10363860471783992,
+   "q90": -0.0785318048033884,
+   "q95": -0.05925690797687866,
+   "share_positive": 0.0
+  },
+  "method ndt_no_feedback": {
+   "coverage_deployed": 1.0,
+   "max": 0.02497614198502507,
+   "mean": -0.10414626432483964,
+   "n": 97,
+   "obs_ge_1": 0,
+   "q50": -0.10158753777151863,
+   "q90": -0.06715453133701166,
+   "q95": -0.04864008612186188,
+   "share_positive": 0.010309278350515464
+  },
+  "method threshold": {
+   "coverage_deployed": null,
+   "max": 0.10328726718248005,
+   "mean": -0.011042355869186752,
+   "n": 324,
+   "obs_ge_1": 7,
+   "q50": 0.002975233453406778,
+   "q90": 0.046475536982113375,
+   "q95": 0.06124221260307794,
+   "share_positive": 0.5740740740740741
+  },
+  "workload burst": {
+   "coverage_deployed": 1.0,
+   "max": 0.0067632228399244765,
+   "mean": -0.09943625270529347,
+   "n": 112,
+   "obs_ge_1": 0,
+   "q50": -0.10261639533972367,
+   "q90": -0.004950111908412325,
+   "q95": -0.0008149015005474158,
+   "share_positive": 0.03571428571428571
+  },
+  "workload gradual": {
+   "coverage_deployed": 1.0,
+   "max": 0.11196389397746731,
+   "mean": -0.05626013908212925,
+   "n": 263,
+   "obs_ge_1": 0,
+   "q50": -0.07156657809086064,
+   "q90": 0.03699465373253519,
+   "q95": 0.05367863555405594,
+   "share_positive": 0.2509505703422053
+  },
+  "workload hot_switch": {
+   "coverage_deployed": 1.0,
+   "max": 0.10259855678688257,
+   "mean": -0.0641052784692989,
+   "n": 200,
+   "obs_ge_1": 0,
+   "q50": -0.0760983341039847,
+   "q90": 0.003649153620327583,
+   "q95": 0.024721536015971712,
+   "share_positive": 0.115
+  },
+  "workload oscillating": {
+   "coverage_deployed": 1.0,
+   "max": 0.09384616810176094,
+   "mean": -0.06970566826439363,
+   "n": 245,
+   "obs_ge_1": 0,
+   "q50": -0.09262051876970656,
+   "q90": 0.026525804550165955,
+   "q95": 0.04480384696690298,
+   "share_positive": 0.23265306122448978
+  },
+  "workload stable": {
+   "coverage_deployed": 1.0,
+   "max": 0.03157625098792605,
+   "mean": -0.11655882787356277,
+   "n": 70,
+   "obs_ge_1": 0,
+   "q50": -0.1289131261862041,
+   "q90": -0.009341197938397494,
+   "q95": -4.226129075002305e-05,
+   "share_positive": 0.02857142857142857
+  }
+ }
+}
