@@ -227,3 +227,28 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   (không tìm lại), m_f = q95 hữu hạn mẫu chung của |e| trên validation; báo RMSE / persistence,
   coverage, false alarm, missed overload (`scripts/analysis/horizon_sensitivity.py`). (3)
   cooldown: lấy từ ablation `full_no_cooldown` của C. Chỉ mô tả, không kiểm định.
+- **03/12 (My) — khám phá sau campaign, quyết định không chạy v2** (sau khi đã xem B, C, D; seed
+  9801–9810 nên chỉ là khám phá, không phải kết quả kiểm chứng). Câu hỏi: sửa biên m_U, cooldown
+  hoặc feedback rồi chạy lại trên seed mới có làm Full tốt hơn không. Quy tắc quyết định khai báo
+  trước khi đo cooldown 4C: chỉ chạy v2 nếu một tham số được hiệu chỉnh lại trên dữ liệu không phải
+  seed đánh giá cho ra giá trị khác rõ giá trị đang dùng.
+  `scripts/analysis/gate_rescore.py` trên file replay (`results/sensitivity/gate_rescore.{json,md}`):
+  (1) m_U trong vòng kín, 1202 lần chuyển quyền có U_dst đo được (B, C, D7): sai số trung bình
+  −0.059 (mô hình dự đoán cao hơn thực tế), q95 một phía 0.047, max 0.112; m_U = 0.139 phủ 100%,
+  tức rộng khoảng 3 lần mức cần (có hiệu ứng chọn mẫu: chỉ ứng viên được chọn có kết quả). (2) D7,
+  quyết định có rủi ro đầu tiên của Full: ở mức 0.8 có 860/960 ứng viên bị loại vì
+  `DESTINATION_ALREADY_AT_RISK` (đích có Û + m_f ≥ 1), chỉ 100 bị loại riêng vì m_U; đặt m_U = 0
+  cũng chỉ mở 3/10 episode (mức 0.9: 1/10). Full không chuyển quyền ở 0.8 là do kiểm tra rủi ro của
+  đích, đúng thiết kế, không phải do m_U. (3) feedback: m_U đi từ 0.1376 xuống 0.1356 sau 106 lần
+  cập nhật (γ·α = 0.001 mỗi lần, khoảng 2 lần chuyển quyền mỗi episode); m_f thay đổi tối đa 0.078
+  mỗi controller nhưng M2 không đổi. (4) cooldown: trong B, quyết định có rủi ro bị cooldown 37 s
+  chặn: gradual 448, hot_switch 375, oscillating 135 (10 episode mỗi workload).
+  Cooldown 37 s lấy từ dữ liệu 2C (tuần 13); policy 4C chưa tính lại. Tính lại đúng công thức
+  (P95 hữu hạn mẫu của transaction_s + settle_s trên các lần COMMITTED) trên dữ liệu outcome 4C
+  `migration-outcome-4c-noprobe-v1` (seed 9901–9905, dữ liệu đã huấn luyện post-migration-v2,
+  `scripts/analysis/migration_dataset_report.py`, `results/sensitivity/migration_latency_4c_noprobe.json`):
+  n = 750, transaction P95 2.25 s, settle P95 35.63 s, tổng P95 37.81 s, max 55.26 s. Giá trị
+  đúng cho 4C (38 s) gần như bằng giá trị đang dùng (37 s), nên **không chạy v2**: v1 là kết quả
+  cuối. m_U quá rộng, feedback của m_U gần như không hoạt động và cooldown dài (do settle ≈ 35 s:
+  cần chừng đó để có 5 snapshot hợp lệ sau chuyển quyền) được báo cáo trong phần thảo luận và hướng
+  phát triển.
