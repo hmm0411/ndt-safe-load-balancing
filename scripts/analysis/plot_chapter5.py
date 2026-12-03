@@ -1,0 +1,459 @@
+#!/usr/bin/env python3
+"""Figures of thesis chapter 5, redrawn as bars and lines (03/12).
+
+The per-seed dot plots of campaign_report.py / fault_report.py stay as they are (they show
+every episode); these are the reading figures for the thesis: medians as bars with min-max
+whiskers, paired outcomes as win / tie / loss bars, sweeps as lines. Every number is read
+from the committed results (results/campaign, results/sensitivity); two optional figures
+read the replay files exported from the VM (scripts/analysis/export_episodes.py).
+
+    python3 scripts/analysis/plot_chapter5.py --out results/figures/chapter5
+    python3 scripts/analysis/plot_chapter5.py --out results/figures/chapter5 \\
+        --replay data/replay/replay_4c/index.json         # + the two replay figures
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import sys
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+RES = ROOT / "results"
+WORKLOADS = ("stable", "gradual", "burst", "oscillating", "hot_switch")
+WL_LABEL = {"hot_switch": "hot-switch"}
+LABELS = {"full": "Full", "static": "Static", "threshold": "Threshold",
+          "forecast_only": "Forecast-only", "ndt_no_feedback": "NDT no feedback",
+          "full_analytical": "No learned outcome", "full_zero_margin": "Zero margin",
+          "full_random_rank": "Random ranking", "full_no_cooldown": "No cooldown",
+          "full_no_hard_gate": "No Hard Gate"}
+ACCENT = "#1f4e79"
+GRAYS = ("#4d4d4d", "#7f7f7f", "#a6a6a6", "#cccccc")
+WIN, TIE, LOSS = ACCENT, "#cfcfcf", "#a33a36"
+STYLE = {"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
+         "axes.linewidth": 0.8, "axes.titlesize": 9.5, "legend.frameon": False,
+         "savefig.dpi": 300, "savefig.bbox": "tight"}
+
+
+def read_csv(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def num(cell: Any) -> float | None:
+    try:
+        v = float(cell)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def colors_for(methods: Sequence[str]) -> dict[str, str]:
+    """Full in the accent, the others in grays (darkest first)."""
+    out, k = {}, 0
+    for m in methods:
+        if m == "full":
+            out[m] = ACCENT
+        else:
+            out[m] = GRAYS[min(k, len(GRAYS) - 1)]
+            k += 1
+    return out
+
+
+def save(fig: Any, out: Path, name: str) -> list[Path]:
+    out.mkdir(parents=True, exist_ok=True)
+    paths = [out / f"{name}.pdf", out / f"{name}.png"]
+    for p in paths:
+        fig.savefig(p)
+    plt.close(fig)
+    return paths
+
+
+# ---------------------------------------------------------------- data shaping (pure)
+def summary_cells(rows: Sequence[Mapping[str, str]], metric: str
+                  ) -> dict[tuple[str, str], tuple[float, float, float]]:
+    """(method, workload) -> (median, min, max) of one metric from a summary.csv."""
+    out = {}
+    for r in rows:
+        if r["metric"] == metric:
+            med, lo, hi = num(r["median"]), num(r["min"]), num(r["max"])
+            if med is not None and lo is not None and hi is not None:
+                out[(r["method"], r["workload"])] = (med, lo, hi)
+    return out
+
+
+def win_tie_loss(rows: Sequence[Mapping[str, str]], full: str, other: str,
+                 metric: str = "overload_time_s") -> tuple[int, int, int]:
+    """Pairs (workload, seed): Full lower = win, equal = tie, higher = loss."""
+    by = {(r["method"], r["workload"], r["seed"]): num(r[metric]) for r in rows}
+    win = tie = loss = 0
+    for (m, w, s), v in by.items():
+        if m != full or v is None:
+            continue
+        o = by.get((other, w, s))
+        if o is None:
+            continue
+        if v < o:
+            win += 1
+        elif v == o:
+            tie += 1
+        else:
+            loss += 1
+    return win, tie, loss
+
+
+def d7_levels(rows: Sequence[Mapping[str, str]]) -> dict[str, dict[str, dict[str, float]]]:
+    """level -> method -> {unsafe (sum), unsafe_episodes, m2_med, m2_lo, m2_hi, n}."""
+    acc: dict[str, dict[str, list[Mapping[str, str]]]] = defaultdict(lambda: defaultdict(list))
+    for r in rows:
+        if r["workload"].startswith("d7-") and r["episode_id"].startswith("D-"):
+            acc[r["workload"]][r["method"]].append(r)
+    out: dict[str, dict[str, dict[str, float]]] = {}
+    for lvl, by in sorted(acc.items()):
+        out[lvl] = {}
+        for m, rs in by.items():
+            m2 = sorted(v for v in (num(r["overload_time_s"]) for r in rs) if v is not None)
+            unsafe = [num(r["unsafe_migrations"]) or 0.0 for r in rs]
+            out[lvl][m] = {"unsafe": sum(unsafe), "unsafe_episodes": float(sum(u > 0 for u in unsafe)),
+                           "m2_med": median(m2), "m2_lo": m2[0] if m2 else math.nan,
+                           "m2_hi": m2[-1] if m2 else math.nan, "n": float(len(rs))}
+    return out
+
+
+def median(xs: Sequence[float]) -> float:
+    if not xs:
+        return math.nan
+    s, n = sorted(xs), len(xs)
+    return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
+
+
+def oracle_by_rank(rows: Sequence[Mapping[str, str]], column: str
+                   ) -> dict[str, dict[int, float]]:
+    """workload -> rank -> median over seeds of one column, for full_rank1..5."""
+    acc: dict[str, dict[int, list[float]]] = defaultdict(lambda: defaultdict(list))
+    for r in rows:
+        if r["method"].startswith("full_rank"):
+            v = num(r.get(column))
+            if v is not None:
+                acc[r["workload"]][int(r["method"].removeprefix("full_rank"))].append(v)
+    return {w: {k: median(v) for k, v in sorted(by.items())} for w, by in sorted(acc.items())}
+
+
+# ---------------------------------------------------------------- figures
+def fig_workload_bars(cells: Mapping[tuple[str, str], tuple[float, float, float]],
+                      methods: Sequence[str], ylabel: str, title: str, cap: float | None,
+                      out: Path, name: str) -> list[Path]:
+    """Grouped bars per workload: median, whisker = min-max over seeds; bars above ``cap``
+    are cut at the cap and carry their value."""
+    col = colors_for(methods)
+    fig, ax = plt.subplots(figsize=(7.2, 3.0))
+    width = 0.8 / len(methods)
+    for k, m in enumerate(methods):
+        for i, w in enumerate(WORKLOADS):
+            if (m, w) not in cells:
+                continue
+            med, lo, hi = cells[(m, w)]
+            x = i + (k - (len(methods) - 1) / 2) * width
+            shown = min(med, cap) if cap else med
+            ax.bar(x, shown, width * 0.92, color=col[m], zorder=2,
+                   label=LABELS.get(m, m) if i == 0 else None)
+            if cap and med > cap:
+                ax.text(x, cap * 1.01, f"{med:g}", ha="center", va="bottom", fontsize=7)
+                continue
+            ax.errorbar(x, med, yerr=[[med - lo], [min(hi, cap or hi) - med]], fmt="none",
+                        ecolor="black", elinewidth=0.7, capsize=1.6, zorder=3)
+    ax.set_xticks(range(len(WORKLOADS)), [WL_LABEL.get(w, w) for w in WORKLOADS])
+    ax.set_ylabel(ylabel)
+    if cap:
+        ax.set_ylim(0, cap * 1.12)
+    ax.set_title(title, loc="left")
+    ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
+    ax.legend(ncol=len(methods), loc="upper left", bbox_to_anchor=(0, -0.12), fontsize=8)
+    return save(fig, out, name)
+
+
+def fig_win_tie_loss(rows: Sequence[Mapping[str, str]], others: Sequence[str],
+                     pvals: Mapping[str, str], title: str, out: Path, name: str) -> list[Path]:
+    """Horizontal stacked bars: of the paired (workload, seed) episodes, how often Full had
+    less / equal / more overload time than each other method."""
+    fig, ax = plt.subplots(figsize=(7.2, 0.55 * len(others) + 0.9))
+    for i, o in enumerate(others):
+        w, t, lo = win_tie_loss(rows, "full", o)
+        n = w + t + lo
+        y = len(others) - 1 - i
+        ax.barh(y, w, color=WIN, label="Full better" if i == 0 else None)
+        ax.barh(y, t, left=w, color=TIE, label="tie" if i == 0 else None)
+        ax.barh(y, lo, left=w + t, color=LOSS, label="Full worse" if i == 0 else None)
+        for start, size, c in ((0, w, "white"), (w, t, "black"), (w + t, lo, "white")):
+            if size >= 3:
+                ax.text(start + size / 2, y, str(size), ha="center", va="center", color=c,
+                        fontsize=8)
+        ax.text(n + 0.8, y, pvals.get(o, ""), va="center", fontsize=8)
+    ax.set_yticks(range(len(others)), [f"vs {LABELS.get(o, o)}" for o in reversed(others)])
+    ax.set_xlim(0, 62)
+    ax.set_xlabel("paired episodes (workload x seed)")
+    ax.set_title(title, loc="left")
+    fig.legend(ncol=3, loc="upper left", bbox_to_anchor=(0.12, 0.0), fontsize=8)
+    return save(fig, out, name)
+
+
+def fig_d7(levels: Mapping[str, Mapping[str, Mapping[str, float]]], out: Path) -> list[Path]:
+    """D7: left, unsafe migrations per level; right, overload time per level."""
+    methods = ("full", "threshold")
+    col = {"full": ACCENT, "threshold": GRAYS[1]}
+    names = list(levels)
+    xs = [float(n.removeprefix("d7-u")) / 100 for n in names]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.6, 2.8), gridspec_kw={"wspace": 0.35})
+    width = 0.022
+    for k, m in enumerate(methods):
+        off = (k - 0.5) * width
+        uns = [levels[n].get(m, {}).get("unsafe", 0.0) for n in names]
+        a.bar([x + off for x in xs], uns, width * 0.92, color=col[m], label=LABELS[m], zorder=2)
+        for x, u in zip(xs, uns):
+            a.text(x + off, u + 0.15, f"{u:g}", ha="center", va="bottom", fontsize=7)
+        med = [levels[n].get(m, {}).get("m2_med", math.nan) for n in names]
+        lo = [levels[n].get(m, {}).get("m2_lo", math.nan) for n in names]
+        hi = [levels[n].get(m, {}).get("m2_hi", math.nan) for n in names]
+        b.bar([x + off for x in xs], med, width * 0.92, color=col[m], label=LABELS[m], zorder=2)
+        b.errorbar([x + off for x in xs], med, yerr=[[md - lw for md, lw in zip(med, lo)],
+                                                       [h - md for md, h in zip(med, hi)]],
+                   fmt="none", ecolor="black", elinewidth=0.7, capsize=1.6, zorder=3)
+    for ax in (a, b):
+        ax.set_xticks(xs, [f"{x:.1f}" for x in xs])
+        ax.set_xlabel("destination load level (U of c2-c4)")
+        ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
+    a.set_ylabel("unsafe migrations (sum of 10 seeds)")
+    a.set_title("(a) Unsafe migrations (U_dst after >= 1)", loc="left")
+    b.set_ylabel("overload time M2 (s)")
+    b.set_title("(b) Overload time M2", loc="left")
+    a.legend(loc="upper left", fontsize=8)
+    return save(fig, out, "fig5_D7_safety_vs_cost")
+
+
+def fig_alpha(rows: Sequence[Mapping[str, Any]], out: Path) -> list[Path]:
+    """G: coverage, false alarm and missed overload of the runtime rule against alpha."""
+    rs = sorted((r for r in rows if r["kind"] == "abs"), key=lambda r: r["alpha"])
+    a = [r["alpha"] for r in rs]
+    fig, ax = plt.subplots(figsize=(5.2, 3.0))
+    ax.plot(a, [r["test"]["coverage_one_sided"] for r in rs], "-o", color=ACCENT, ms=4,
+            label="coverage (test)")
+    ax.plot(a, [r["test"]["runtime_rule"]["false_alarm_rate"] for r in rs], "-s", color=GRAYS[0],
+            ms=4, label="false alarm rate (test)")
+    ax.plot(a, [r["test"]["runtime_rule"]["missed_overload_rate"] for r in rs], "-^",
+            color=LOSS, ms=4, label="missed overload rate (test)")
+    ax.plot(a, [r["unseen"]["runtime_rule"]["missed_overload_rate"] for r in rs], "--^",
+            color=LOSS, ms=4, alpha=0.55, label="missed overload rate (hot-switch)")
+    ax.axvline(0.05, color="black", linewidth=0.7, linestyle=":")
+    ax.text(0.052, 0.5, "deployed\nalpha = 0.05", fontsize=7.5, va="center")
+    ax.set_xlabel("alpha of the margin m_f")
+    ax.set_ylabel("rate")
+    ax.set_ylim(0, 1.02)
+    ax.set_xticks(a, [f"{x:g}" for x in a])
+    ax.grid(linewidth=0.4, color="#e3e3e3")
+    ax.legend(fontsize=7.5, loc="upper left", bbox_to_anchor=(1.01, 1))
+    ax.set_title("Margin level: fewer misses cost more false alarms", loc="left")
+    return save(fig, out, "fig5_G_alpha")
+
+
+def fig_horizon(rows: Sequence[Mapping[str, Any]], out: Path) -> list[Path]:
+    """G: false alarm and missed overload (test, hot-switch) per horizon h, as bars."""
+    rs = sorted(rows, key=lambda r: r["h"])
+    series = [("false alarm (test)", GRAYS[0], lambda r: r["test"]["runtime_rule"]["false_alarm_rate"]),
+              ("missed overload (test)", LOSS, lambda r: r["test"]["runtime_rule"]["missed_overload_rate"]),
+              ("missed overload (hot-switch)", GRAYS[2],
+               lambda r: r["unseen"]["runtime_rule"]["missed_overload_rate"])]
+    fig, ax = plt.subplots(figsize=(5.2, 2.9))
+    width = 0.26
+    for k, (label, c, get) in enumerate(series):
+        xs = [i + (k - 1) * width for i in range(len(rs))]
+        vals = [get(r) for r in rs]
+        ax.bar(xs, vals, width * 0.92, color=c, label=label, zorder=2)
+        for x, v in zip(xs, vals):
+            ax.text(x, v + 0.01, f"{v:.2f}", ha="center", va="bottom", fontsize=7)
+    ax.set_xticks(range(len(rs)), [f"h = {r['h']} s" + (" (deployed)" if r["h"] == 3 else "")
+                                   for r in rs])
+    ax.set_ylabel("rate")
+    ax.set_ylim(0, 0.75)
+    ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
+    ax.legend(fontsize=7.5, loc="upper left", bbox_to_anchor=(1.01, 1))
+    ax.set_title("Horizon: longer h warns earlier but errs more", loc="left")
+    return save(fig, out, "fig5_G_horizon")
+
+
+def fig_oracle(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
+    """F: outcome per forced rank (median of seeds), one group of bars per workload."""
+    imb = oracle_by_rank(rows, "oracle_actual_i")
+    m2 = oracle_by_rank(rows, "overload_time_s")
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.2, 2.7))
+    for ax, data, ylabel, title in ((a, imb, "imbalance i after the move", "(a) Post-migration imbalance"),
+                                    (b, m2, "overload time M2 (s)", "(b) Overload time of the episode")):
+        ws = list(data)
+        ranks = sorted({k for by in data.values() for k in by})
+        width = 0.8 / max(1, len(ranks))
+        for j, k in enumerate(ranks):
+            xs = [i + (j - (len(ranks) - 1) / 2) * width for i in range(len(ws))]
+            vals = [data[w].get(k, math.nan) for w in ws]
+            ax.bar(xs, vals, width * 0.92, color=ACCENT if k == 1 else GRAYS[min(j - 1, 3)],
+                   label=f"rank {k}" + (" (Full's choice)" if k == 1 else ""), zorder=2)
+        ax.set_xticks(range(len(ws)), [WL_LABEL.get(w, w) for w in ws])
+        ax.set_ylabel(ylabel)
+        ax.set_title(title, loc="left")
+        ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
+    b.legend(fontsize=7.5, loc="upper left", bbox_to_anchor=(1.01, 1))
+    return save(fig, out, "fig5_F_oracle_ranks")
+
+
+# ---------------------------------------------------------------- replay figures
+def fig_mu_errors(errors: Sequence[float], m_u: float, out: Path) -> list[Path]:
+    """Histogram of e = observed - predicted U_dst of executed migrations, with q95 and m_U."""
+    q = sorted(errors)[min(len(errors), math.ceil((len(errors) + 1) * 0.95)) - 1]
+    fig, ax = plt.subplots(figsize=(5.6, 2.8))
+    ax.hist(errors, bins=30, color=GRAYS[2], edgecolor="white", linewidth=0.4, zorder=2)
+    ax.axvline(0, color="black", linewidth=0.7)
+    ax.axvline(q, color=ACCENT, linewidth=1.4, label=f"95th percentile of e = {q:.3f}")
+    ax.axvline(m_u, color=LOSS, linewidth=1.4, linestyle="--", label=f"deployed margin m_U = {m_u:.3f}")
+    ax.set_xlabel("e = observed - predicted U_dst after the migration")
+    ax.set_ylabel("migrations")
+    ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
+    ax.legend(fontsize=7.5, loc="upper left")
+    ax.set_title(f"m_U covers every observed error (n = {len(errors)}): about 3x wider than needed",
+                 loc="left")
+    return save(fig, out, "fig5_mU_errors")
+
+
+def fig_d1_timeline(eps: Sequence[Mapping[str, Any]], controller: str, out: Path) -> list[Path]:
+    """U of one controller over time in two episodes (Full vs an ablation), fault shaded,
+    executed migrations as vertical lines."""
+    fig, axes = plt.subplots(len(eps), 1, figsize=(7.2, 1.9 * len(eps)), sharex=True)
+    for ax, ep in zip(axes, eps):
+        t = ep["frames"]["t"]
+        for cid in ep["controllers"]:
+            u = ep["frames"]["u"][cid]
+            is_c = cid == controller
+            ax.plot(t, u, color=ACCENT if is_c else GRAYS[2], linewidth=1.4 if is_c else 0.8,
+                    label=f"{cid} (twin view)" if is_c else (
+                        "other controllers" if cid == next(c for c in ep["controllers"] if c != controller)
+                        else None), zorder=3 if is_c else 2)
+        f = (ep.get("faults") or {}).get("spec") or {}
+        if f.get("window"):
+            ax.axvspan(*f["window"], color="#f2d7d5", zorder=0, label="fault window (telemetry frozen)")
+        for d in ep["decisions"]:
+            if d.get("status") == "COMMITTED" and d.get("selected"):
+                s = d["selected"]
+                ax.axvline(d["t"], color="black", linewidth=0.6, linestyle="--", zorder=1)
+                ax.text(d["t"] + 1, 1.32, f"{s['switch']} {s['src']}->{s['dst']}", fontsize=6.5,
+                        rotation=90, va="top")
+        ax.axhline(1.0, color=LOSS, linewidth=0.7, linestyle=":")
+        ax.set_ylim(0.4, 1.35)
+        ax.set_ylabel("U")
+        ax.set_title(f"{LABELS.get(ep['episode']['method'], ep['episode']['method'])} "
+                     f"({ep['episode']['id']})", loc="left")
+        ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
+    axes[0].legend(fontsize=7.5, loc="upper right")
+    axes[-1].set_xlabel("time since workload start (s)")
+    return save(fig, out, "fig5_D1_timeline")
+
+
+def replay_figures(index: Path, out: Path, d1_ids: Sequence[str], m_u: float) -> list[Path]:
+    idx = json.loads(index.read_text(encoding="utf-8"))
+    errors: list[float] = []
+    chosen: dict[str, dict[str, Any]] = {}
+    for e in idx["episodes"]:
+        wl = str(e["workload"])
+        if e["id"] in d1_ids or e["scenario"] in ("B", "C") or wl.startswith("d7"):
+            ep = json.loads((index.parent / e["path"]).read_text(encoding="utf-8"))
+            if e["id"] in d1_ids:
+                chosen[e["id"]] = ep
+            if e["scenario"] in ("B", "C") or wl.startswith("d7"):
+                for d in ep["decisions"]:
+                    sel, post = d.get("selected") or {}, d.get("actual_post") or {}
+                    if d.get("status") == "COMMITTED" and sel.get("pred_dst") is not None \
+                            and post.get("u_dst") is not None:
+                        errors.append(float(post["u_dst"]) - float(sel["pred_dst"]))
+    paths: list[Path] = []
+    if errors:
+        paths += fig_mu_errors(errors, m_u, out)
+    if len(chosen) == len(d1_ids):
+        paths += fig_d1_timeline([chosen[i] for i in d1_ids], "c2", out)
+    return paths
+
+
+def p_labels(stats_path: Path, holm: bool) -> dict[str, str]:
+    """``p_Holm = ...`` for the confirmatory comparisons (B), the unadjusted ``p = ...`` for
+    descriptive ones (B2, C), as the reports print them."""
+    comp = json.loads(stats_path.read_text(encoding="utf-8"))["comparisons"]
+    out = {}
+    for m, c in comp.items():
+        p = c.get("p_holm") if holm else (c.get("test") or {}).get("p_value")
+        if p is not None:
+            out[m] = f"{'p_Holm' if holm else 'p'} = {p:.2g}"
+    return out
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    ap.add_argument("--out", type=Path, default=RES / "figures/chapter5")
+    ap.add_argument("--replay", type=Path, help="replay index.json (optional, from the VM export)")
+    ap.add_argument("--d1", nargs=2, default=["D-full-d1-s9802", "DA-full_no_hard_gate-d1-s9802"])
+    ap.add_argument("--m-u", type=float, default=0.1386)
+    args = ap.parse_args(argv)
+    plt.style.use(STYLE)
+    paths: list[Path] = []
+    camp = RES / "campaign"
+    b_methods = ["full", "threshold", "forecast_only", "ndt_no_feedback", "static"]
+    b_sum = read_csv(camp / "B/summary.csv")
+    paths += fig_workload_bars(summary_cells(b_sum, "overload_time_s"), b_methods,
+                               "overload time M2 (s)", "Scenario B (4C40S): overload time per workload",
+                               50, args.out, "fig5_B_overload_by_workload")
+    paths += fig_workload_bars(summary_cells(b_sum, "overload_exposure_us"), b_methods,
+                               "overload exposure (U-s above 1)",
+                               "Scenario B (4C40S): how severe the overload was", 3, args.out,
+                               "fig5_B_exposure_by_workload")
+    b_eps = read_csv(camp / "episodes_B.csv")
+    paths += fig_win_tie_loss(b_eps, ["static", "forecast_only", "threshold", "ndt_no_feedback"],
+                              p_labels(camp / "B/stats_overload_time_s.json", True),
+                              "Scenario B: Full against each baseline, overload time, 50 pairs",
+                              args.out, "fig5_B_win_tie_loss")
+    b2_methods = ["full", "threshold", "static"]
+    paths += fig_workload_bars(summary_cells(read_csv(camp / "B2/summary.csv"), "overload_time_s"),
+                               b2_methods, "overload time M2 (s)",
+                               "Scenario B2 (2C20S): overload time per workload", 50, args.out,
+                               "fig5_B2_overload_by_workload")
+    paths += fig_win_tie_loss(read_csv(camp / "episodes_B2.csv"), ["static", "threshold"],
+                              p_labels(camp / "B2/stats_overload_time_s.json", False),
+                              "Scenario B2: Full against each baseline, 50 pairs (descriptive)",
+                              args.out, "fig5_B2_win_tie_loss")
+    c_methods = ["full", "full_analytical", "full_zero_margin", "full_random_rank", "full_no_cooldown"]
+    c_sum = read_csv(camp / "C/summary.csv") + b_sum
+    paths += fig_workload_bars(summary_cells(c_sum, "overload_time_s"), c_methods,
+                               "overload time M2 (s)", "Scenario C: ablations of Full, overload time",
+                               25, args.out, "fig5_C_overload_by_workload")
+    paths += fig_win_tie_loss(read_csv(camp / "episodes_C.csv") + b_eps, c_methods[1:],
+                              p_labels(camp / "C/stats_overload_time_s.json", False),
+                              "Scenario C: Full against each ablation, 50 pairs (descriptive)",
+                              args.out, "fig5_C_win_tie_loss")
+    paths += fig_d7(d7_levels(read_csv(camp / "episodes_D.csv")), args.out)
+    sens = RES / "sensitivity"
+    paths += fig_alpha(json.loads((sens / "margin_alpha.json").read_text())["rows"], args.out)
+    paths += fig_horizon(json.loads((sens / "horizon.json").read_text())["rows"], args.out)
+    paths += fig_oracle(read_csv(camp / "episodes_F.csv"), args.out)
+    if args.replay:
+        paths += replay_figures(args.replay, args.out, args.d1, args.m_u)
+    for p in paths:
+        if p.suffix == ".png":
+            print(p.relative_to(ROOT) if p.is_relative_to(ROOT) else p)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
