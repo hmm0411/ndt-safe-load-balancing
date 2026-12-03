@@ -168,6 +168,29 @@ def plan_fault_ablations(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
             for i, (m, w, seed) in enumerate(cells)]
 
 
+def plan_fault_extension(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
+    """Plan DX (03/12): D1-D6 with Full and every DA cell, on ``extension.seeds`` only.
+
+    Same faults, methods and ids as plans D and DA (D-... and DA-...), so the extension and
+    the first 3 seeds form one 10-seed table; the seeds must be new (disjoint from
+    ``faults.seeds``). D7 already has 10 seeds and is not repeated."""
+    ext = cfg["extension"]
+    seeds = [int(s) for s in ext["seeds"]]
+    if not seeds or len(set(seeds)) != len(seeds):
+        raise ValueError("faults.extension.seeds must be non-empty and unique")
+    reused = sorted(set(seeds) & {int(s) for s in cfg["seeds"]})
+    if reused:
+        raise ValueError(f"faults.extension.seeds repeat seeds of plan D/DA: {reused}")
+    cells = [("D", "full", s, seed) for s in SCENARIOS for seed in seeds]
+    for item in cfg["ablations"]["cells"]:
+        for scenario in item["scenarios"]:
+            workload_name(str(scenario))  # validates
+            cells += [("DA", str(item["method"]), str(scenario), seed) for seed in seeds]
+    random.Random(int(ext["order_seed"])).shuffle(cells)
+    return [PlannedEpisode(i + 1, f"{p}-{m}-{w}-s{seed}", m, w, seed)
+            for i, (p, m, w, seed) in enumerate(cells)]
+
+
 def _belief(record: Mapping[str, Any], cid: str, start: float) -> dict[str, Any]:
     twin = {str(c.get("controller_id")): c.get("utilization")
             for c in (record.get("twin_state") or {}).get("controllers") or []}

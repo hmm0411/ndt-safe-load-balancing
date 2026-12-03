@@ -61,6 +61,12 @@ faults:
       - {method: full_no_hard_gate, scenarios: [d1, d2]}
       - {method: full, scenarios: [d6v]}
       - {method: full_no_verification, scenarios: [d6v]}
+  # Plan DX (03/12, My), after D and DA (protocol "Thay doi"): D1-D6 with Full and the 4 DA
+  # cells on the 7 remaining evaluation seeds, so every fault result has 10 seeds like D7.
+  # Same faults, methods and episode ids (D-..., DA-...); 6 x 7 + 4 x 7 = 70 episodes.
+  extension:
+    seeds: [9804, 9805, 9806, 9807, 9808, 9809, 9810]
+    order_seed: 20261207
 # Oracle F (protocol 4.F, added 29/11): one-shot Full forced to the k-th beneficial safe
 # candidate of its first selection, k = 1..5, on the two workloads with migrations in B.
 # Regret = outcome of rank 1 minus the best of the 5 (same workload and seed). 30 episodes.

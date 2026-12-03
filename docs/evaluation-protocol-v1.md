@@ -252,3 +252,14 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   cuối. m_U quá rộng, feedback của m_U gần như không hoạt động và cooldown dài (do settle ≈ 35 s:
   cần chừng đó để có 5 snapshot hợp lệ sau chuyển quyền) được báo cáo trong phần thảo luận và hướng
   phát triển.
+- **03/12 (My) — mở rộng kịch bản lỗi lên 10 seed (plan DX)**, khai báo trước khi chạy, sau khi
+  đã xem D và DA. Lý do: D1–D6 và DA chỉ có 3 seed (9801–9803) trong khi D7 có 10; ablation bỏ
+  Hard Gate cho kết quả trung tính ở mức thời gian quá tải nên 3 seed không đủ để mô tả. Không đổi
+  gì khác: cùng lỗi, cùng tham số `faults`, cùng phương pháp, cùng id (`D-...`, `DA-...`); chỉ thêm
+  7 seed đánh giá còn lại 9804–9810 (`faults.extension`, order_seed 20261207). D1–D6 × Full và
+  4 ô DA × 7 seed = 70 episode (`results/campaign/plan_DX.csv`). Kết quả 3 seed đầu giữ nguyên
+  (`results/campaign/D/`); bảng 10 seed ghi riêng (`episodes_D10.csv`, `episodes_DA10.csv`,
+  `results/campaign/D10/`). Báo cáo: số episode đạt hành vi đúng trên 10 cho D1–D6; DA mô tả theo
+  seed như trước (số lần chuyển quyền trong cửa sổ lỗi, số lần sang c2, thời gian quá tải của c2
+  sau lỗi; D6v trạng thái giao dịch và owner), không kiểm định. Không thêm seed nào nữa dù kết quả
+  ra sao.

@@ -33,6 +33,7 @@ from src.experiments.final_evaluation.faults import (  # noqa: E402
     controller_after,
     fault_spec,
     plan_fault_ablations,
+    plan_fault_extension,
     plan_fault_episodes,
 )
 from src.experiments.final_evaluation.oracle import oracle_row  # noqa: E402
@@ -67,6 +68,11 @@ def cmd_plan(args: argparse.Namespace) -> int:
         plan = plan_fault_ablations(cfg["faults"])
         write_csv(args.out, [vars(e) for e in plan])
         print(f"{len(plan)} fault-ablation episodes -> {args.out}")
+        return 0
+    if args.scenario == "DX":  # 03/12: D1-D6 and DA on 7 more seeds (protocol "Thay doi")
+        plan = plan_fault_extension(cfg["faults"])
+        write_csv(args.out, [vars(e) for e in plan])
+        print(f"{len(plan)} fault-extension episodes (D1-D6 Full + DA cells) -> {args.out}")
         return 0
     if args.scenario == "F":  # oracle (added 29/11): its own methods, workloads and seeds
         o = cfg["oracle"]

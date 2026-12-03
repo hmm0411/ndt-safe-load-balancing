@@ -56,6 +56,22 @@ class PlanTest(unittest.TestCase):
             self.assertEqual([r["episode_id"] for r in csv.DictReader(handle)],
                              [e.episode_id for e in plan])
 
+    def test_extension_plan_dx(self) -> None:
+        plan = F.plan_fault_extension(CFG)
+        self.assertEqual(len(plan), 70)
+        self.assertEqual({e.seed for e in plan}, set(range(9804, 9811)))
+        by = Counter((e.episode_id.split("-")[0], e.method, e.workload) for e in plan)
+        self.assertEqual(by[("D", "full", "d4")], 7)
+        self.assertEqual(by[("DA", "full", "d6v")], 7)
+        self.assertEqual(by[("DA", "full_no_hard_gate", "d2")], 7)
+        self.assertEqual(sum(by.values()), 6 * 7 + 4 * 7)
+        with (ROOT / "results/campaign/plan_DX.csv").open(encoding="utf-8") as handle:
+            self.assertEqual([r["episode_id"] for r in csv.DictReader(handle)],
+                             [e.episode_id for e in plan])
+        bad = {**CFG, "extension": {"seeds": [9803, 9804], "order_seed": 1}}
+        with self.assertRaises(ValueError):
+            F.plan_fault_extension(bad)
+
     def test_specs(self) -> None:
         d1 = F.fault_spec("d1", CFG)
         self.assertEqual((d1.window, d1.grace_s, d1.dst_level, d1.c1_level),
