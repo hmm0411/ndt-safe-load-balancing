@@ -48,7 +48,8 @@ class CommittedResultsTest(unittest.TestCase):
             pngs = sorted(p.name for p in Path(tmp).glob("*.png"))
         self.assertIn("fig5_B_win_tie_loss.png", pngs)
         self.assertIn("fig5_D7_safety_vs_cost.png", pngs)
-        self.assertEqual(len(pngs), 11)
+        self.assertEqual(len(pngs), 16)
+        self.assertIn("fig5_forecast_coverage.png", pngs)
 
 
 if __name__ == "__main__":
