@@ -217,6 +217,35 @@ def _t(value: Any, start: float) -> float:
     return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp() - start
 
 
+def gate_recovery(spec: FaultSpec, records: Iterable[Mapping[str, Any]],
+                  start: float) -> dict[str, Any]:
+    """D1-D3, descriptive (04/12, after DX; not a pass criterion): when the Hard Gate let
+    decisions through again after the fault, and every executed migration with its time.
+
+    The twinning rate (``twin_quality`` in configs/telemetry.yaml: 60 s window, >= 0.95)
+    keeps snapshots invalid for about one window after the fault ends. ``gate_reopened_s``
+    is the first decision after the fault whose status is not INVALID_SNAPSHOT (an ablation
+    without the Hard Gate has none, so it reopens at its first decision)."""
+    if spec.scenario not in ("d1", "d2", "d3") or spec.window is None:
+        raise ValueError(f"gate_recovery is for d1-d3, got {spec.scenario!r}")
+    begin, end = spec.window
+    timed = sorted(((_t(r["decided_at"], start), r) for r in records), key=lambda x: x[0])
+    invalid = [t for t, r in timed if r.get("status") == "INVALID_SNAPSHOT"]
+    reopened = next((t for t, r in timed
+                     if t > end and r.get("status") != "INVALID_SNAPSHOT"), None)
+    return {
+        "fault_start_s": begin,
+        "fault_end_s": end,
+        "invalid_decisions": len(invalid),
+        "last_invalid_s": round(invalid[-1], 1) if invalid else None,
+        "gate_reopened_s": None if reopened is None else round(reopened, 1),
+        "gate_closed_after_fault_s": None if reopened is None else round(reopened - end, 1),
+        "executed": [{"t": round(t, 1), "status": r.get("status"),
+                      "target": (r.get("selected") or {}).get("target_controller")}
+                     for t, r in timed if r.get("status") in EXECUTED],
+    }
+
+
 def check_episode(spec: FaultSpec, events: Sequence[Mapping[str, Any]],
                   records: Iterable[Mapping[str, Any]], start: float) -> dict[str, Any]:
     """Expected behaviour of Full under the fault; ``events`` = the runner's faults.jsonl."""

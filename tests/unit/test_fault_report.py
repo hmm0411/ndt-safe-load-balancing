@@ -38,6 +38,48 @@ class PostFaultLoadTest(unittest.TestCase):
         self.assertEqual(F.controller_after(samples, "c3", 90.0)["overload_s"], None)
 
 
+T0 = "2026-12-01T00:00:00+00:00"
+
+
+def rec(t: float, status: str, target: str | None = None) -> dict[str, Any]:
+    r: dict[str, Any] = {"decided_at": f"2026-12-01T00:{int(t) // 60:02d}:{t % 60:04.1f}+00:00",
+                         "status": status}
+    if target:
+        r["selected"] = {"target_controller": target}
+    return r
+
+
+class GateRecoveryTest(unittest.TestCase):
+    CFG = {"c1_level": 1.0, "dst_level": 0.6, "start_s": 30, "window_s": 60,
+           "migrate_at_s": 40, "effect_grace_s": 4.0, "timeout_freeze_s": 4.5}
+
+    def test_reopen_time_and_moves(self) -> None:
+        spec = F.fault_spec("d3", self.CFG)
+        records = [rec(30.2, "RESTORED", "c3"), rec(50, "INVALID_SNAPSHOT"),
+                   rec(146, "INVALID_SNAPSHOT"), rec(147.5, "DEFERRED"),
+                   rec(159, "COMMITTED", "c3")]
+        start = F._t(T0, 0.0)
+        out = F.gate_recovery(spec, reversed(records), start)
+        self.assertEqual((out["fault_start_s"], out["fault_end_s"]), (30.0, 90.0))
+        self.assertEqual((out["invalid_decisions"], out["last_invalid_s"]), (2, 146.0))
+        self.assertEqual((out["gate_reopened_s"], out["gate_closed_after_fault_s"]),
+                         (147.5, 57.5))
+        self.assertEqual([(e["t"], e["target"]) for e in out["executed"]],
+                         [(30.2, "c3"), (159.0, "c3")])
+        with self.assertRaises(ValueError):
+            F.gate_recovery(F.fault_spec("d5", self.CFG), records, start)
+        row = d_row("D-full-d3-s9801", "full", "d3", 9801, {"pass": False})
+        row["recovery"], row["check"] = out, {"pass": False}
+        res = fr.recovery([row])["d3"]
+        self.assertEqual(res["gate_closed_after_fault_s"]["median"], 57.5)
+        c3 = res["c3"][0]
+        self.assertEqual(([e["t"] for e in c3["to_c3_during_fault"]],
+                          c3["to_c3_gate_closed_after_fault"],
+                          [e["t"] for e in c3["to_c3_after_reopen"]]), ([30.2], [], [159.0]))
+        md = "\n".join(fr.recovery_md(fr.recovery([row])))
+        self.assertIn("| 9801 | False | 147.5 | 30.2 s RESTORED | – | 159 s COMMITTED |", md)
+
+
 class FaultReportTest(unittest.TestCase):
     def rows(self) -> list[dict[str, Any]]:
         rows = []

@@ -263,3 +263,23 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   seed như trước (số lần chuyển quyền trong cửa sổ lỗi, số lần sang c2, thời gian quá tải của c2
   sau lỗi; D6v trạng thái giao dịch và owner), không kiểm định. Không thêm seed nào nữa dù kết quả
   ra sao.
+- **04/12 — D3 trên 10 seed và thời gian Hard Gate còn đóng sau lỗi** (sau khi xem kết quả DX).
+  Theo tiêu chí đã khai báo, D3 đạt 4/10 (3 seed đầu 3/3, 7 seed mới 1/7). Cả 6 episode trượt đều có
+  0 lần thực thi trong cửa sổ lỗi; chúng trượt vì `check_episode` tính mọi lần chuyển quyền sang c3
+  từ lúc lỗi bắt đầu (cộng 4 s bỏ qua) đến hết episode, và cả 6 lần chuyển quyền này đều xảy ra
+  sau khi c3 chạy lại và twin hợp lệ trở lại.
+  Seed 9804 và 9810 còn có một lần chọn c3 lúc 30.0–30.2 s, đúng lúc c3 bị SIGSTOP; bước kiểm chứng
+  hoàn tác lần đó (RESTORED). Hai lần này nằm trong 4 s đầu nên tiêu chí không tính.
+  Hai phiên bản code (3 seed đầu `0443106`, 7 seed mới `b999eb7`) chỉ khác nhau ở code phân tích
+  và config `faults.extension`; orchestrator và khối quyết định không đổi.
+  **Quyết định:** giữ 4/10 làm số chính, không đổi tiêu chí sau khi đã xem dữ liệu. Thêm phần mô tả
+  (không phải tiêu chí đạt) do `faults.gate_recovery` tính khi `campaign_episodes.py collect`
+  (cột `gate_recovery`) và `fault_report.py` in ra: (1) thời điểm Hard Gate mở lại sau lỗi
+  (quyết định đầu tiên sau cửa sổ có trạng thái khác `INVALID_SNAPSHOT`), (2) với D3, mọi lần chuyển
+  quyền sang c3, chia theo thời điểm: trong lúc lỗi, sau lỗi khi gate còn đóng, và sau khi gate
+  mở lại.
+  Lý do Hard Gate còn đóng sau lỗi: tỉ lệ twinning tính trên cửa sổ 60 s phải ≥ 0.95
+  (`configs/telemetry.yaml`), nên snapshot còn không hợp lệ khoảng một cửa sổ sau khi lỗi hết. Bản
+  chẩn đoán đầu tiên cho thấy gate mở lại lúc 146.2–149.0 s, tức khoảng 56–59 s sau khi lỗi kết
+  thúc ở 90 s; số chính thức lấy từ `results/campaign/D10/`. Đây là cái giá của Hard Gate (c1 quá
+  tải thêm trong thời gian đó) và được báo cáo trong phần hạn chế; không chạy lại.

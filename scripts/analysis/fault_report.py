@@ -12,6 +12,7 @@ D7: S1 = destinations overloaded after a committed migration (actual U_dst >= 1)
     level, Holm over the levels (protocol "Thay doi" 28/11). Secondary: M2 overload time and
     peak U (the cost of refusing to migrate).
 DA: what each ablation did in its fault, next to Full on the same seeds; descriptive.
+D1-D3 (04/12, descriptive): when the Hard Gate reopened after the fault; D3 moves to c3.
 Exit 1 when an episode of the plans is missing.
 """
 from __future__ import annotations
@@ -48,6 +49,8 @@ def read(paths: Sequence[Path]) -> list[dict[str, Any]]:
             for r in csv.DictReader(handle):
                 r = dict(r)
                 r["check"] = json.loads(r["fault_check"]) if r.get("fault_check") else {}
+                r["recovery"] = (json.loads(r["gate_recovery"]) if r.get("gate_recovery")
+                                 else None)
                 rows.append(r)
     ids = [r["episode_id"] for r in rows]
     if len(set(ids)) != len(ids):
@@ -98,6 +101,44 @@ def scenario_table(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
             item["step_overload_after_fault_s"] = _med(
                 [_value(r.get("step_overload_after_fault_s")) for r in sub])
         out.append(item)
+    return out
+
+
+def recovery(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """D1-D3, Full (descriptive, 04/12): when the Hard Gate reopened after the fault, and for
+    D3 every migration to c3, during the fault (c3 stopped) or after the gate reopened."""
+    out: dict[str, Any] = {}
+    for s in ("d1", "d2", "d3"):
+        sub = sorted((r for r in rows if r["episode_id"].startswith("D-full-")
+                      and r["workload"] == s and r.get("recovery")), key=lambda r: int(r["seed"]))
+        if not sub:
+            continue
+        closed = [r["recovery"]["gate_closed_after_fault_s"] for r in sub]
+        known = [float(c) for c in closed if c is not None]
+        item: dict[str, Any] = {
+            "episodes": len(sub), "fault_end_s": sub[0]["recovery"]["fault_end_s"],
+            "gate_closed_after_fault_s": {"median": _med(known),
+                                          "min": min(known, default=None),
+                                          "max": max(known, default=None)},
+            "invalid_decisions_median": _med([r["recovery"]["invalid_decisions"] for r in sub])}
+        if s == "d3":
+            per_seed = []
+            for r in sub:
+                rec = r["recovery"]
+                lo, hi = float(rec["fault_start_s"]), float(rec["fault_end_s"])
+                reopened = rec["gate_reopened_s"]
+                to_c3 = [e for e in rec["executed"] if e["target"] == "c3"]
+                per_seed.append({
+                    "seed": int(r["seed"]), "pass": r["check"].get("pass"),
+                    "gate_reopened_s": reopened,
+                    "to_c3_during_fault": [e for e in to_c3 if lo <= e["t"] <= hi],
+                    "to_c3_gate_closed_after_fault": [
+                        e for e in to_c3 if hi < e["t"] and (reopened is None
+                                                            or e["t"] < reopened)],
+                    "to_c3_after_reopen": [e for e in to_c3
+                                           if reopened is not None and e["t"] >= reopened]})
+            item["c3"] = per_seed
+        out[s] = item
     return out
 
 
@@ -195,8 +236,40 @@ def plot_d7(result: Mapping[str, Any], path: Path) -> None:
     plt.close(fig)
 
 
+def _moves(events: Sequence[Mapping[str, Any]]) -> str:
+    return ", ".join(f"{_fmt(float(e['t']), 1)} s {e['status']}" for e in events) or "–"
+
+
+def recovery_md(rec: Mapping[str, Any]) -> list[str]:
+    if not rec:
+        return []
+    lines = ["", "## D1-D3, Full: when the Hard Gate reopened (descriptive, added 04/12)", "",
+             "Not a pass criterion. The twinning rate (60 s window, >= 0.95) keeps snapshots "
+             "invalid after the fault ends; reopened = first decision after the fault that is "
+             "not INVALID_SNAPSHOT.", "",
+             "| fault | episodes | fault ends (s) | gate closed after the fault (s), median "
+             "[min, max] | INVALID_SNAPSHOT decisions (median) |", "|---|---|---|---|---|"]
+    for s, v in rec.items():
+        g = v["gate_closed_after_fault_s"]
+        lines.append(f"| {s.upper()} | {v['episodes']} | {_fmt(float(v['fault_end_s']), 1)} | "
+                     f"{_fmt(g['median'], 1)} [{_fmt(g['min'], 1)}, {_fmt(g['max'], 1)}] | "
+                     f"{_fmt(v['invalid_decisions_median'], 0)} |")
+    if "c3" in rec.get("d3", {}):
+        lines += ["", "D3: migrations to c3 (c3 stopped during the fault). The check counts a "
+                  "move to c3 at any time after the fault started.", "",
+                  "| seed | pass | gate reopened (s) | to c3 during the fault | to c3 after the "
+                  "fault, gate closed | to c3 after the gate reopened |", "|---|---|---|---|---|---|"]
+        for c in rec["d3"]["c3"]:
+            lines.append(f"| {c['seed']} | {c['pass']} | {_fmt(c['gate_reopened_s'], 1)} | "
+                         f"{_moves(c['to_c3_during_fault'])} | "
+                         f"{_moves(c['to_c3_gate_closed_after_fault'])} | "
+                         f"{_moves(c['to_c3_after_reopen'])} |")
+    return lines
+
+
 def report_md(table: Sequence[Mapping[str, Any]], d7r: Mapping[str, Any],
-              da: Sequence[Mapping[str, Any]], missing: Sequence[str]) -> str:
+              da: Sequence[Mapping[str, Any]], missing: Sequence[str],
+              rec: Mapping[str, Any] | None = None) -> str:
     lines = ["# Scenario D: faults, and fault ablations (DA)", ""]
     if missing:
         lines += [f"**Incomplete: {len(missing)} planned episodes missing** "
@@ -215,6 +288,7 @@ def report_md(table: Sequence[Mapping[str, Any]], d7r: Mapping[str, Any],
                           " s (median)")
         lines.append(f"| {t['scenario'].upper()} | {t['passed']}/{t['episodes']} | "
                      f"{t['fault_took_effect']}/{t['episodes']} | {'; '.join(detail)} |")
+    lines += recovery_md(rec or {})
     lines += ["", "## D7: no safe destination, Full vs Threshold", "",
               "S1 = committed migrations whose observed U_dst after the move is >= 1. Wilcoxon "
               "on Threshold - Full per level (zero pairs dropped), Holm over the levels.", "",
@@ -257,12 +331,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = ap.parse_args(argv)
     rows = read(args.episodes)
     missing = missing_from(args.plans, rows)
-    table, d7r, da = scenario_table(rows), d7(rows), ablations(rows)
+    table, d7r, da, rec = scenario_table(rows), d7(rows), ablations(rows), recovery(rows)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "fault_stats.json").write_text(json.dumps(
-        {"d1_d6": table, "d7": d7r, "da": da, "missing": missing}, indent=2, sort_keys=True)
-        + "\n", encoding="utf-8")
-    (args.out / "report.md").write_text(report_md(table, d7r, da, missing), encoding="utf-8")
+        {"d1_d6": table, "d7": d7r, "da": da, "gate_recovery": rec, "missing": missing},
+        indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (args.out / "report.md").write_text(report_md(table, d7r, da, missing, rec),
+                                        encoding="utf-8")
     if d7r:
         plt.style.use(STYLE)
         plot_d7(d7r, args.out / "fig_D7_unsafe_by_level")
