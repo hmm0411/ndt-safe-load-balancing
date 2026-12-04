@@ -5,6 +5,7 @@ import csv
 import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -42,8 +43,9 @@ T0 = "2026-12-01T00:00:00+00:00"
 
 
 def rec(t: float, status: str, target: str | None = None) -> dict[str, Any]:
-    r: dict[str, Any] = {"decided_at": f"2026-12-01T00:{int(t) // 60:02d}:{t % 60:04.1f}+00:00",
-                         "status": status}
+    # isoformat() pads fractions to 6 digits: Python 3.10 rejects "00:02:39.0"
+    when = datetime.fromisoformat(T0) + timedelta(seconds=t)
+    r: dict[str, Any] = {"decided_at": when.isoformat(), "status": status}
     if target:
         r["selected"] = {"target_controller": target}
     return r
