@@ -1087,5 +1087,167 @@
       "to_step_decisions": null
     }
   ],
+  "gate_recovery": {
+    "d1": {
+      "episodes": 10,
+      "fault_end_s": 90.0,
+      "gate_closed_after_fault_s": {
+        "max": 57.4,
+        "median": 56.8,
+        "min": 56.2
+      },
+      "invalid_decisions_median": 110.0
+    },
+    "d2": {
+      "episodes": 10,
+      "fault_end_s": 90.0,
+      "gate_closed_after_fault_s": {
+        "max": 57.4,
+        "median": 57.05,
+        "min": 56.5
+      },
+      "invalid_decisions_median": 113.0
+    },
+    "d3": {
+      "c3": [
+        {
+          "gate_reopened_s": 148.7,
+          "pass": true,
+          "seed": 9801,
+          "to_c3_after_reopen": [],
+          "to_c3_during_fault": [],
+          "to_c3_gate_closed_after_fault": []
+        },
+        {
+          "gate_reopened_s": 148.9,
+          "pass": true,
+          "seed": 9802,
+          "to_c3_after_reopen": [],
+          "to_c3_during_fault": [],
+          "to_c3_gate_closed_after_fault": []
+        },
+        {
+          "gate_reopened_s": 149.0,
+          "pass": true,
+          "seed": 9803,
+          "to_c3_after_reopen": [],
+          "to_c3_during_fault": [],
+          "to_c3_gate_closed_after_fault": []
+        },
+        {
+          "gate_reopened_s": 148.9,
+          "pass": false,
+          "seed": 9804,
+          "to_c3_after_reopen": [
+            {
+              "status": "COMMITTED",
+              "t": 160.2,
+              "target": "c3"
+            }
+          ],
+          "to_c3_during_fault": [
+            {
+              "status": "RESTORED",
+              "t": 30.2,
+              "target": "c3"
+            }
+          ],
+          "to_c3_gate_closed_after_fault": []
+        },
+        {
+          "gate_reopened_s": 149.0,
+          "pass": true,
+          "seed": 9805,
+          "to_c3_after_reopen": [],
+          "to_c3_during_fault": [],
+          "to_c3_gate_closed_after_fault": []
+        },
+        {
+          "gate_reopened_s": 149.0,
+          "pass": false,
+          "seed": 9806,
+          "to_c3_after_reopen": [
+            {
+              "status": "COMMITTED",
+              "t": 159.2,
+              "target": "c3"
+            }
+          ],
+          "to_c3_during_fault": [],
+          "to_c3_gate_closed_after_fault": []
+        },
+        {
+          "gate_reopened_s": 148.6,
+          "pass": false,
+          "seed": 9807,
+          "to_c3_after_reopen": [
+            {
+              "status": "COMMITTED",
+              "t": 158.8,
+              "target": "c3"
+            }
+          ],
+          "to_c3_during_fault": [],
+          "to_c3_gate_closed_after_fault": []
+        },
+        {
+          "gate_reopened_s": 148.9,
+          "pass": false,
+          "seed": 9808,
+          "to_c3_after_reopen": [
+            {
+              "status": "COMMITTED",
+              "t": 159.2,
+              "target": "c3"
+            }
+          ],
+          "to_c3_during_fault": [],
+          "to_c3_gate_closed_after_fault": []
+        },
+        {
+          "gate_reopened_s": 148.8,
+          "pass": false,
+          "seed": 9809,
+          "to_c3_after_reopen": [
+            {
+              "status": "COMMITTED",
+              "t": 159.1,
+              "target": "c3"
+            }
+          ],
+          "to_c3_during_fault": [],
+          "to_c3_gate_closed_after_fault": []
+        },
+        {
+          "gate_reopened_s": 148.8,
+          "pass": false,
+          "seed": 9810,
+          "to_c3_after_reopen": [
+            {
+              "status": "COMMITTED",
+              "t": 159.0,
+              "target": "c3"
+            }
+          ],
+          "to_c3_during_fault": [
+            {
+              "status": "RESTORED",
+              "t": 30.0,
+              "target": "c3"
+            }
+          ],
+          "to_c3_gate_closed_after_fault": []
+        }
+      ],
+      "episodes": 10,
+      "fault_end_s": 90.0,
+      "gate_closed_after_fault_s": {
+        "max": 59.0,
+        "median": 58.9,
+        "min": 58.6
+      },
+      "invalid_decisions_median": 85.5
+    }
+  },
   "missing": []
 }

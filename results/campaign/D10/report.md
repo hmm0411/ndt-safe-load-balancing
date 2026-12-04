@@ -11,6 +11,31 @@
 | D5 | 10/10 | 10/10 | statuses [200, 409], [200, 409], [200, 409], [200, 409], [200, 409], [200, 409], [200, 409], [200, 409], [200, 409], [200, 409] |
 | D6 | 10/10 | 10/10 | statuses RESTORED, RESTORED, RESTORED, RESTORED, RESTORED, RESTORED, RESTORED, RESTORED, RESTORED, RESTORED |
 
+## D1-D3, Full: when the Hard Gate reopened (descriptive, added 04/12)
+
+Not a pass criterion. The twinning rate (60 s window, >= 0.95) keeps snapshots invalid after the fault ends; reopened = first decision after the fault that is not INVALID_SNAPSHOT.
+
+| fault | episodes | fault ends (s) | gate closed after the fault (s), median [min, max] | INVALID_SNAPSHOT decisions (median) |
+|---|---|---|---|---|
+| D1 | 10 | 90 | 56.8 [56.2, 57.4] | 110 |
+| D2 | 10 | 90 | 57 [56.5, 57.4] | 113 |
+| D3 | 10 | 90 | 58.9 [58.6, 59] | 86 |
+
+D3: migrations to c3 (c3 stopped during the fault). The check counts a move to c3 at any time after the fault started.
+
+| seed | pass | gate reopened (s) | to c3 during the fault | to c3 after the fault, gate closed | to c3 after the gate reopened |
+|---|---|---|---|---|---|
+| 9801 | True | 148.7 | – | – | – |
+| 9802 | True | 148.9 | – | – | – |
+| 9803 | True | 149 | – | – | – |
+| 9804 | False | 148.9 | 30.2 s RESTORED | – | 160.2 s COMMITTED |
+| 9805 | True | 149 | – | – | – |
+| 9806 | False | 149 | – | – | 159.2 s COMMITTED |
+| 9807 | False | 148.6 | – | – | 158.8 s COMMITTED |
+| 9808 | False | 148.9 | – | – | 159.2 s COMMITTED |
+| 9809 | False | 148.8 | – | – | 159.1 s COMMITTED |
+| 9810 | False | 148.8 | 30 s RESTORED | – | 159 s COMMITTED |
+
 ## D7: no safe destination, Full vs Threshold
 
 S1 = committed migrations whose observed U_dst after the move is >= 1. Wilcoxon on Threshold - Full per level (zero pairs dropped), Holm over the levels.
