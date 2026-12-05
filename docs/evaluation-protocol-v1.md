@@ -367,3 +367,12 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   1.02 / 0.99 / 0.91 / 0.83 / 0.72 ms (U 0-0.5 / 0.5-0.8 / 0.8-1 / 1-1.2 / >= 1.2). Kết luận không
   đổi. Horizon không đổi (4C 3.197 s, 2C 3.060 s, h = 4). Ba hình mới trong
   `results/figures/chapter5/`: `fig5_horizon_budget`, `fig5_r95_proxy`, `fig5_seed_stability`.
+- **05/12 — Sao lưu dữ liệu gốc** (gitignore, nguồn của mọi số liệu trong `results/`) lên
+  `gs://kltn-ndt-backup-2026/experiment_runs-2026-12-05/` (ASIA-SOUTHEAST1, STANDARD), dạng
+  `tar` nén `zstd -6`, mỗi bản kèm `manifest_<tên>.txt` (danh sách file). Số file trong bản nén đọc lại
+  từ bucket khớp với manifest:
+  - `campaign_4c.tar.zst` (từ `~/w15-day5/data/experiment_runs/campaign_4c`, 24 GB): 162255 file, 2.29 GB nén;
+  - `campaign_2c.tar.zst` (`~/w15-day5/data/experiment_runs/campaign_2c`, 1.8 GB): 33851 file, 0.20 GB;
+  - `w15-day34_experiment_runs.tar.zst` (`~/w15-day34/data/experiment_runs`, 7.8 GB, gồm
+    `migration-outcome-4c-noprobe-v1`): 262930 file, 0.69 GB.
+  Khôi phục: `gsutil cat <file>.tar.zst | zstd -dc | tar -xf - -C <thư mục đích>`.
