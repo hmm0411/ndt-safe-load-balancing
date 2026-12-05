@@ -492,6 +492,106 @@ def fig_decision_time(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path
     return save(fig, out, "fig5_decision_time")
 
 
+# ------------------------------------------------- 05/12 analyses (results/sensitivity)
+def horizon_budget(fid: Mapping[str, Any]) -> tuple[float, float, float, int]:
+    """(collection, decision, transaction) P95 in seconds and h, from runtime_fidelity_*.json."""
+    h = fid["horizon"]
+    return (h["collection_p95_ms"] / 1000.0, h["decision_p95_ms"] / 1000.0,
+            h["transaction_p95_ms"] / 1000.0, int(h["horizon"]["horizon_steps"]))
+
+
+def fig_horizon_budget(fids: Mapping[str, Mapping[str, Any]], deployed_h: int,
+                       out: Path) -> list[Path]:
+    """Lead time a forecast must cover (P95 parts, stacked) against the deployed horizon."""
+    names = list(fids)
+    parts = [horizon_budget(fids[n]) for n in names]
+    fig, ax = plt.subplots(figsize=(6.4, 1.2 + 0.45 * len(names)))
+    labels = ("collection", "decision", "transaction")
+    colors = (GRAYS[1], LOSS, ACCENT)
+    for i, p in enumerate(parts):
+        left = 0.0
+        for k in range(3):
+            ax.barh(i, p[k], 0.5, left=left, color=colors[k], label=labels[k] if i == 0 else None,
+                    zorder=2)
+            left += p[k]
+        ax.text(left + 0.04, i, f"{left:.2f} s -> h = {p[3]}", va="center", fontsize=7.5)
+    ax.axvline(deployed_h, color="black", linewidth=0.8, linestyle="--", zorder=3)
+    ax.text(deployed_h - 0.04, (len(names) - 1) / 2, f"deployed h = {deployed_h} s", ha="right",
+            va="center", fontsize=7.5)
+    ax.set_yticks(range(len(names)), names)
+    ax.set_xlim(0, deployed_h + 1.6)
+    ax.set_xlabel("time (s), P95 of each part")
+    ax.set_title("Lead time a forecast must cover before a migration takes effect", loc="left")
+    ax.grid(axis="x", linewidth=0.4, color="#e3e3e3", zorder=0)
+    ax.legend(ncol=3, fontsize=7.5, loc="upper left", bbox_to_anchor=(0, -0.32))
+    return save(fig, out, "fig5_horizon_budget")
+
+
+def fig_r95_proxy(fids: Mapping[str, Mapping[str, Any]], out: Path) -> list[Path]:
+    """Controller response_p95_ms (median per U bin) per configuration, with its P95."""
+    names = list(fids)
+    bins = fids[names[0]]["r95_proxy"]["by_u_bin"]
+    cats = [f"{b['u_from']:g}-{b['u_to']:g}" if b["u_to"] is not None else f">= {b['u_from']:g}"
+            for b in bins]
+    fig, ax = plt.subplots(figsize=(6.4, 2.8))
+    width = 0.8 / len(names)
+    for k, n in enumerate(names):
+        rows = fids[n]["r95_proxy"]["by_u_bin"]
+        xs = [i + (k - (len(names) - 1) / 2) * width for i in range(len(rows))]
+        med = [r["median_ms"] or 0.0 for r in rows]
+        hi = [max(0.0, (r["p95_ms"] or 0.0) - (r["median_ms"] or 0.0)) for r in rows]
+        rho = fids[n]["r95_proxy"]["spearman_u_vs_response_p95"]
+        ax.bar(xs, med, width * 0.9, yerr=[[0.0] * len(rows), hi], capsize=2,
+               color=ACCENT if k == 0 else GRAYS[1], error_kw={"linewidth": 0.7},
+               label=f"{n} (Spearman rho = {rho:.2f})", zorder=2)
+    ax.set_xticks(range(len(cats)), cats)
+    ax.set_xlabel("controller utilization U")
+    ax.set_ylabel("response_p95_ms (ms)")
+    ax.set_ylim(0, 1.5)
+    ax.set_title("Controller response time does not grow with utilization (bar = median, "
+                 "whisker = P95)", loc="left")
+    ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
+    ax.legend(fontsize=7.5, loc="upper left", bbox_to_anchor=(0, -0.2), ncol=2)
+    return save(fig, out, "fig5_r95_proxy")
+
+
+def seed_ranges(stab: Mapping[str, Any], model: str) -> dict[str, tuple[float, float, float]]:
+    """Per test workload and hot-switch: (deployed seed 42, min, max) of the RMSE ratio."""
+    rows = stab["per_seed"][model]
+    first = next(r for r in rows if r["seed"] == 42)["metrics"]
+    out = {w: (first["test_by_workload"][w], stab["summary"][model]["test_by_workload"][w]["min"],
+               stab["summary"][model]["test_by_workload"][w]["max"])
+           for w in first["test_by_workload"]}
+    s = stab["summary"][model]["unseen"]
+    out["hot-switch"] = (first["unseen"]["ratio"], s["min"], s["max"])
+    return out
+
+
+def fig_seed_stability(stab: Mapping[str, Any], out: Path) -> list[Path]:
+    """RMSE / persistence of RF and XGBoost refitted with 5 random_state values."""
+    models = [("xgboost", ACCENT, "XGBoost (deployed)"), ("random_forest", GRAYS[1], "Random forest")]
+    data = {m: seed_ranges(stab, m) for m, _, _ in models}
+    cats = [w for w in WORKLOADS if w in data["xgboost"]] + ["hot-switch"]
+    fig, ax = plt.subplots(figsize=(6.6, 2.9))
+    width = 0.36
+    for k, (m, c, label) in enumerate(models):
+        xs = [i + (k - 0.5) * width for i in range(len(cats))]
+        vals = [data[m][w][0] for w in cats]
+        err = [[data[m][w][0] - data[m][w][1] for w in cats],
+               [data[m][w][2] - data[m][w][0] for w in cats]]
+        ax.bar(xs, vals, width * 0.92, yerr=err, capsize=2, color=c, label=label,
+               error_kw={"linewidth": 0.7}, zorder=2)
+    ax.axhline(1.0, color="black", linewidth=0.8, linestyle="--", zorder=3)
+    ax.axvspan(len(cats) - 1.5, len(cats) - 0.5, color="#f2f2f2", zorder=0)
+    ax.set_xticks(range(len(cats)), [c + (" (unseen)" if c == "hot-switch" else "") for c in cats])
+    ax.set_ylabel("RMSE / RMSE of persistence")
+    ax.set_title(f"Forecast error across {len(stab['meta']['seeds'])} random seeds "
+                 "(bar = deployed seed, whisker = min-max)", loc="left")
+    ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
+    ax.legend(fontsize=7.5, loc="upper left")
+    return save(fig, out, "fig5_seed_stability")
+
+
 def p_labels(stats_path: Path, holm: bool) -> dict[str, str]:
     """``p_Holm = ...`` for the confirmatory comparisons (B), the unadjusted ``p = ...`` for
     descriptive ones (B2, C), as the reports print them."""
@@ -561,6 +661,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     paths += fig_outcome_models(json.loads((odir / "test_metrics.json").read_text()),
                                 json.loads((odir / "uncertainty_margin.json").read_text()), args.out)
     paths += fig_decision_time(b_eps, args.out)
+    fids = {"4 controllers": json.loads((sens / "runtime_fidelity_4c.json").read_text()),
+            "2 controllers": json.loads((sens / "runtime_fidelity_2c.json").read_text())}
+    paths += fig_horizon_budget(fids, int(fids["4 controllers"]["meta"]["provisional_h"]), args.out)
+    paths += fig_r95_proxy(fids, args.out)
+    paths += fig_seed_stability(json.loads((sens / "forecast_seed_stability_4c.json").read_text()),
+                                args.out)
     if args.replay:
         paths += replay_figures(args.replay, args.out, args.d1, args.m_u)
     for p in paths:

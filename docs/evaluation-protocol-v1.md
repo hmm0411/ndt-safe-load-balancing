@@ -362,3 +362,8 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   `duration_s` (dọn dẹp): 4C 1047/2581, 2C 184/372 không hợp lệ. Vậy các snapshot lỗi ở cuối episode
   là do dọn dẹp, không phải lỗi của twin khi hệ thống còn chạy. Snapshot lỗi duy nhất trong cửa sổ post
   chưa được xem riêng.
+- **05/12 — Đính chính số R95 sau khi cắt cửa sổ** (commit `3bd07ba`): Spearman rho(U,
+  `response_p95_ms`) = -0.37 (4C, 319028 mẫu) và -0.51 (2C, 49958 mẫu); trung vị theo khoảng U ở 4C:
+  1.02 / 0.99 / 0.91 / 0.83 / 0.72 ms (U 0-0.5 / 0.5-0.8 / 0.8-1 / 1-1.2 / >= 1.2). Kết luận không
+  đổi. Horizon không đổi (4C 3.197 s, 2C 3.060 s, h = 4). Ba hình mới trong
+  `results/figures/chapter5/`: `fig5_horizon_budget`, `fig5_r95_proxy`, `fig5_seed_stability`.

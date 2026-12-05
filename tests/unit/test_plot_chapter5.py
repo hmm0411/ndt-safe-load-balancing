@@ -41,6 +41,22 @@ class ShapingTest(unittest.TestCase):
         self.assertEqual(orc, {"gradual": {1: 40.0, 2: 30.0}})
 
 
+class AnalysesTest(unittest.TestCase):
+    def test_horizon_budget_and_seed_ranges(self) -> None:
+        fid = {"horizon": {"collection_p95_ms": 1000.0, "decision_p95_ms": 10.0,
+                           "transaction_p95_ms": 2200.0, "horizon": {"horizon_steps": 4}}}
+        self.assertEqual(pc.horizon_budget(fid), (1.0, 0.01, 2.2, 4))
+
+        def seed(s: int, burst: float, unseen: float) -> dict[str, object]:
+            return {"seed": s, "metrics": {"test_by_workload": {"burst": burst},
+                                           "unseen": {"ratio": unseen}}}
+        stab = {"per_seed": {"random_forest": [seed(1, 0.6, 1.4), seed(42, 0.5, 1.5)]},
+                "summary": {"random_forest": {"test_by_workload": {"burst": {"min": 0.5, "max": 0.6}},
+                                              "unseen": {"min": 1.4, "max": 1.5}}}}
+        self.assertEqual(pc.seed_ranges(stab, "random_forest"),
+                         {"burst": (0.5, 0.5, 0.6), "hot-switch": (1.5, 1.4, 1.5)})
+
+
 class CommittedResultsTest(unittest.TestCase):
     def test_figures_from_the_committed_results(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -48,8 +64,10 @@ class CommittedResultsTest(unittest.TestCase):
             pngs = sorted(p.name for p in Path(tmp).glob("*.png"))
         self.assertIn("fig5_B_win_tie_loss.png", pngs)
         self.assertIn("fig5_D7_safety_vs_cost.png", pngs)
-        self.assertEqual(len(pngs), 16)
+        self.assertEqual(len(pngs), 19)
         self.assertIn("fig5_forecast_coverage.png", pngs)
+        for name in ("fig5_horizon_budget", "fig5_r95_proxy", "fig5_seed_stability"):
+            self.assertIn(f"{name}.png", pngs)
 
 
 if __name__ == "__main__":
