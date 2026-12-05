@@ -331,3 +331,20 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   làm R95; củng cố `response_p95_max_ms = null` của policy v1.
   (4) Seed 42 tái tạo đúng RMSE test đã đóng băng; XGBoost giống hệt ở 5 seed; RF test ratio
   0.5656-0.5735; XGBoost có validation thấp hơn RF ở mọi seed nên việc chọn mô hình không đổi.
+- **05/12 — Nguyên nhân gốc: vì sao Hard Gate gần như không chặn ở run sạch** (chẩn đoán bằng script
+  tạm trên VM, 50 episode B mỗi phương pháp; số chép ở đây).
+  Snapshot không hợp lệ sau warm-up của B-full (305) gồm: 200 trong lúc giao dịch chuyển quyền
+  (từ 0.5 s trước quyết định tới 1 s sau giao dịch; xung đột `role_mismatch`) và 105 sau quyết định
+  cuối cùng của episode (giai đoạn dọn dẹp; xung đột `role_state_missing`); 0 trong 40 s sau giao dịch
+  và 0 ở thời điểm khác. B-threshold: 196 + 108, cùng phân bố. B-static: 108, toàn bộ sau quyết định
+  cuối cùng. Trước khi hết warm-up còn khoảng 570 snapshot không hợp lệ mỗi phương pháp (chủ yếu
+  `role_state_missing`, lúc role chưa được khởi tạo), đã bị loại khỏi phân tích.
+  Cơ chế: `DecisionService._decide` giữ `self._lock` suốt `_run_decision`, kể cả lúc executor chạy
+  giao dịch; mọi yêu cầu quyết định tới trong lúc đó phải chờ và khi được chạy thì twin đã hợp lệ.
+  Khớp với số liệu: 106 khoảng trống > 1.5 s giữa hai quyết định liên tiếp của B-full trùng với giao
+  dịch (106 lần COMMITTED), 13 khoảng trống không trùng giao dịch.
+  Hệ quả: (a) ở run sạch, twin chỉ không hợp lệ trong lúc chuyển quyền và lúc dọn dẹp, không bao giờ
+  trong lúc vòng quyết định có thể chạy; (b) Hard Gate không có việc để làm ở run sạch, tác dụng của
+  nó chỉ thể hiện khi có lỗi (D1-D3, DA). `runtime_fidelity.py` từ nay bỏ snapshot sau quyết định
+  cuối cùng hơn 1 s và tách snapshot không hợp lệ theo thời điểm; kết quả chạy lại thay cho số 97.5%
+  và 98.4% ở trên.

@@ -27,6 +27,8 @@ def snap(t: float, valid: bool = True, fresh: bool = True, consistent: bool = Tr
                              "response_p95_ms": 0.7}],
             "quality": {"valid": valid, "fresh": fresh, "complete": True,
                         "consistent": consistent, "consistency_score": score,
+                        "conflicts": [] if consistent else ["role_mismatch:s1:c1:x",
+                                                            "role_mismatch:s2:c1:x"],
                         "max_data_age_ms": 900.0}}
 
 
@@ -62,23 +64,25 @@ class EpisodeTest(unittest.TestCase):
         snaps = [snap(10), snap(31), snap(32, valid=False, consistent=False, score=0.95),
                  snap(33, valid=False, fresh=False),
                  snap(34, valid=False, fresh=False, consistent=False), snap(35),
-                 snap(90, valid=False)]
+                 snap(50, valid=False, consistent=False), snap(90, valid=False)]
         rows = rf.snapshot_rows(snaps, T0.timestamp(), 30.0, CAP)
-        self.assertEqual(len(rows), 6)                                  # warm-up dropped
+        self.assertEqual(len(rows), 7)                                  # warm-up dropped
+        self.assertEqual(rows[1]["conflicts"], ["role_mismatch"])
         self.assertEqual(rows[0]["pairs"], [(0.5, 0.8), (0.2, 0.7)])    # U = pps / c_safe
         self.assertEqual(rows[1]["reasons"], ["inconsistent"])
         self.assertEqual(rows[2]["reasons"], ["stale"])
         self.assertEqual(rows[3]["reasons"], ["stale", "inconsistent"])
         self.assertEqual(rows[-1]["reasons"], ["other"])
         windows = rf.executed_windows([record(31.5, "COMMITTED", 4.0, 2.0),
-                                       record(50, "NO_SAFE_ACTION", 4.0)],
-                                      T0.timestamp(), 40.0)
-        self.assertEqual(windows, [(31.5, 73.5)])
-        fid = rf.episode_fidelity(rows, windows)
-        self.assertEqual((fid["snapshots"], fid["invalid"], fid["invalid_after_migration"],
-                          fid["longest_invalid_run"]), (6, 4, 3, 3))
-        self.assertEqual(fid["reasons"], {"stale": 2, "incomplete": 0, "inconsistent": 2,
+                                       record(50, "NO_SAFE_ACTION", 4.0)], T0.timestamp())
+        self.assertEqual(windows, [(31.5, 33.5)])
+        fid = rf.episode_fidelity(rows, windows, 40.0)
+        self.assertEqual((fid["snapshots"], fid["invalid"], fid["invalid_during_transaction"],
+                          fid["invalid_after_migration"], fid["invalid_other"],
+                          fid["longest_invalid_run"]), (7, 5, 3, 1, 1, 3))
+        self.assertEqual(fid["reasons"], {"stale": 2, "incomplete": 0, "inconsistent": 3,
                                           "other": 1})
+        self.assertEqual(fid["conflicts"], {"role_mismatch": 3})
         self.assertEqual(fid["consistency_min"], 0.95)
 
     def test_decision_times_skip_warmup_and_dry_run(self) -> None:
@@ -106,13 +110,17 @@ class CliTest(unittest.TestCase):
                                     ("B-static-burst-s1", "static", 1.2)):
                 run = runs / eid
                 (run / "decisions/d1").mkdir(parents=True)
+                (run / "decisions/d2").mkdir(parents=True)
                 (run / "meta.json").write_text(json.dumps(
                     {"episode_id": eid, "method": method, "workload": "burst", "seed": 1,
                      "workload_started_at": iso(0), "status": "OK"}))
                 (run / "snapshots.jsonl").write_text("\n".join(
-                    json.dumps(snap(t, pps1=400 + 10 * t, rt1=rt)) for t in range(30, 60)))
+                    json.dumps(snap(t, valid=t != 58, pps1=400 + 10 * t, rt1=rt))
+                    for t in range(30, 60)))                       # 58 = teardown, dropped
                 (run / "decisions/d1/record.json").write_text(
                     json.dumps(record(40, "COMMITTED", 8.0, 2.0)))
+                (run / "decisions/d2/record.json").write_text(
+                    json.dumps(record(50, "NO_RISK", 3.0)))
             (runs / "C-x").mkdir()                                     # not a clean prefix
             out = Path(tmp) / "o/fid.json"
             self.assertEqual(rf.main(["--runs", str(runs), "--prefix", "B-",
@@ -120,6 +128,7 @@ class CliTest(unittest.TestCase):
             data = json.loads(out.read_text())
             self.assertEqual(data["fidelity"]["all"]["episodes"], 2)
             self.assertEqual(data["fidelity"]["all"]["valid_share"], 1.0)
+            self.assertEqual(data["fidelity"]["all"]["snapshots"], 44)    # 30..51 s, twice
             self.assertEqual(data["horizon_decision_method"], "full")
             self.assertEqual(data["horizon"]["horizon"]["horizon_steps"], 3)
             proxy = data["r95_proxy"]["episode_p95_median_by_method_workload"]

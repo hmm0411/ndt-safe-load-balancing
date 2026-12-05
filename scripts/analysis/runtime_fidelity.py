@@ -9,16 +9,17 @@ Declared 05/12 (docs/evaluation-protocol-v1.md) before running; descriptive, no 
 1. Twin fidelity: after the warm-up, the share of valid snapshots as stored by the runner
    (``NetworkSnapshot.quality``: fresh, complete, consistent; the twinning rate is applied
    later by the twin and is not stored, so the Hard Gate itself is read from the decisions:
-   share of INVALID_SNAPSHOT), why the others failed (one snapshot can fail several), the role
-   consistency score, the data age, and how many fall within ``--transient-s`` after an
-   executed migration. (Revised 05/12 after the first run: the declared definition assumed
-   twin-state fields that the stored snapshots do not have.)
+   share of INVALID_SNAPSHOT), why the others failed (one snapshot can fail several), the
+   conflict kinds, the role consistency score, the data age, and when the invalid ones happen
+   (during a migration's transaction, within ``--transient-s`` after it, other). Snapshots
+   more than 1 s after the episode's last decision are dropped: they belong to the teardown.
+   (Revised twice on 05/12 after running: the declared definition assumed twin-state fields
+   that the stored snapshots do not have, then teardown snapshots were found in the window.)
 2. Horizon: pooled P95 of the collection latency recorded with each decision, decision time
    (summed stage timings of EXECUTE decisions, method ``full``) and transaction time, fed to
    ``estimate_horizon`` (src/twin/forecasting/horizon.py) with the sampling step.
 3. R95 proxy: the controllers' own ``response_p95_ms`` against U = processed Packet-In rate
-   / c_safe of the campaign config (binned
-   medians and a Spearman rank correlation), and per method x workload the median over
+   / c_safe of the campaign config (binned medians and a Spearman rank correlation), and per method x workload the median over
    episodes of each episode's P95 of the busiest controller's value.
 Writes <out>.json and <out>.md.
 """
@@ -45,6 +46,7 @@ from src.twin.forecasting.horizon import RuntimeLatency, estimate_horizon  # noq
 EXECUTED = ("COMMITTED", "RESTORED", "FAILED")
 U_BINS = (0.0, 0.5, 0.8, 1.0, 1.2)
 REASONS = ("stale", "incomplete", "inconsistent", "other")
+TX_PAD = (0.5, 1.0)   # seconds before the decision / after the transaction ends
 
 
 def pct(values: Iterable[float], q: float) -> float | None:
@@ -92,40 +94,51 @@ def snapshot_rows(snapshots: Iterable[Mapping[str, Any]], start: float, warmup_s
                 pairs.append((pps / float(cap), rt))
         rows.append({"t": t, "valid": valid, "reasons": reasons if not valid else [],
                      "consistency": _num(q.get("consistency_score")),
+                     "conflicts": sorted({str(c).split(":")[0] for c in q.get("conflicts") or []}),
                      "age_ms": _num(q.get("max_data_age_ms")), "pairs": pairs})
     return sorted(rows, key=lambda r: r["t"])
 
 
-def executed_windows(records: Iterable[Mapping[str, Any]], start: float,
-                     transient_s: float) -> list[tuple[float, float]]:
-    """[decided, decided + transaction + transient_s] per executed migration."""
+def executed_windows(records: Iterable[Mapping[str, Any]],
+                     start: float) -> list[tuple[float, float]]:
+    """[decided, decided + transaction duration] per executed migration."""
     out = []
     for r in records:
         tx = r.get("transaction")
         if r.get("status") not in EXECUTED or not isinstance(tx, Mapping):
             continue
         t0 = cp._time(r["decided_at"]) - start
-        out.append((t0, t0 + (_num(tx.get("duration_s")) or 0.0) + transient_s))
+        out.append((t0, t0 + (_num(tx.get("duration_s")) or 0.0)))
     return out
 
 
-def episode_fidelity(rows: Sequence[Mapping[str, Any]],
-                     windows: Sequence[tuple[float, float]]) -> dict[str, Any]:
+def episode_fidelity(rows: Sequence[Mapping[str, Any]], windows: Sequence[tuple[float, float]],
+                     transient_s: float) -> dict[str, Any]:
+    """Invalid snapshots split by when they happen: during a transaction (from 0.5 s before
+    the decision to 1 s after the transaction ends, TX_PAD), within ``transient_s`` after it,
+    or at any other time."""
     reasons = {k: 0 for k in REASONS}
-    longest = run = after = 0
+    conflicts: dict[str, int] = defaultdict(int)
+    longest = run = during = after = 0
     for r in rows:
         if r["valid"]:
             run = 0
             continue
         run += 1
         longest = max(longest, run)
-        after += any(a <= r["t"] <= b for a, b in windows)
+        if any(a - TX_PAD[0] <= r["t"] <= b + TX_PAD[1] for a, b in windows):
+            during += 1
+        elif any(b + TX_PAD[1] < r["t"] <= b + transient_s for _, b in windows):
+            after += 1
         for k in r["reasons"]:
             reasons[k] += 1
+        for k in r["conflicts"]:
+            conflicts[k] += 1
     invalid = sum(not r["valid"] for r in rows)
     scores = [r["consistency"] for r in rows if r["consistency"] is not None]
-    return {"snapshots": len(rows), "invalid": invalid, "invalid_after_migration": after,
-            "longest_invalid_run": longest, "reasons": reasons,
+    return {"snapshots": len(rows), "invalid": invalid, "invalid_during_transaction": during,
+            "invalid_after_migration": after, "invalid_other": invalid - during - after,
+            "longest_invalid_run": longest, "reasons": reasons, "conflicts": dict(conflicts),
             "consistency_min": min(scores, default=None),
             "consistency_mean": sum(scores) / len(scores) if scores else None}
 
@@ -224,6 +237,11 @@ def summarize(episodes: Sequence[Mapping[str, Any]], step_s: float) -> dict[str,
         n = sum(e["fidelity"]["snapshots"] for e in group)
         inv = sum(e["fidelity"]["invalid"] for e in group)
         after = sum(e["fidelity"]["invalid_after_migration"] for e in group)
+        during = sum(e["fidelity"]["invalid_during_transaction"] for e in group)
+        conflicts: dict[str, int] = defaultdict(int)
+        for e in group:
+            for k, v in e["fidelity"]["conflicts"].items():
+                conflicts[k] += v
         reasons = {k: sum(e["fidelity"]["reasons"][k] for e in group) for k in REASONS}
         mins = [e["fidelity"]["consistency_min"] for e in group
                 if e["fidelity"]["consistency_min"] is not None]
@@ -232,7 +250,9 @@ def summarize(episodes: Sequence[Mapping[str, Any]], step_s: float) -> dict[str,
         decisions = sum(e["decisions"] for e in group)
         blocked = sum(e["invalid_decisions"] for e in group)
         return {"episodes": len(group), "snapshots": n, "valid_share": (n - inv) / n if n else None,
-                "invalid": inv, "invalid_after_migration": after, "reasons": reasons,
+                "invalid": inv, "invalid_during_transaction": during,
+                "invalid_after_migration": after, "invalid_other": inv - during - after,
+                "reasons": reasons, "conflicts": dict(sorted(conflicts.items())),
                 "episodes_with_invalid": sum(e["fidelity"]["invalid"] > 0 for e in group),
                 "longest_invalid_run_max": max((e["fidelity"]["longest_invalid_run"]
                                                 for e in group), default=None),
@@ -277,25 +297,30 @@ def report_md(s: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
     a = s["fidelity"]["all"]
     lines = ["# Clean episodes: twin fidelity, runtime horizon, R95 proxy", "",
              f"Runs: {meta['runs']} (prefixes {', '.join(meta['prefixes'])}), "
-             f"{a['episodes']} episodes, warm-up {meta['warmup_s']} s dropped.", "",
+             f"{a['episodes']} episodes; window = after the {meta['warmup_s']} s warm-up "
+             "and up to 1 s after the episode's last decision (later snapshots belong to the "
+             "teardown).", "",
              "## 1. Twin fidelity", "",
              "Snapshot columns read the stored NetworkSnapshot quality (fresh, complete, "
-             "consistent; reasons can overlap). Invalid within "
-             f"{meta['transient_s']} s after an executed migration's transaction = 'after "
-             "migration'. The Hard Gate (which also needs twinning rate >= 0.95) is read from "
-             "the decisions: INVALID_SNAPSHOT / all decisions after the warm-up.", "",
-             "| method | episodes | snapshots | valid share | invalid (after migration) | "
-             "episodes with invalid | longest invalid run (snapshots) | stale | incomplete | "
-             "inconsistent | other | min role consistency | role consistency (median of "
-             "episode means) | decisions | INVALID_SNAPSHOT (share) |",
+             "consistent; reasons can overlap). Invalid snapshots are split into: during a "
+             "transaction (0.5 s before the decision to 1 s after the transaction), within "
+             f"{meta['transient_s']} s after one, other. The Hard Gate (which also needs "
+             "twinning rate >= 0.95) is read from the decisions: INVALID_SNAPSHOT / all "
+             "decisions in the window.", "",
+             "| method | episodes | snapshots | valid share | invalid: during tx / after tx / "
+             "other | episodes with invalid | longest invalid run | stale | incomplete | "
+             "inconsistent | conflict kinds | min role consistency | role consistency "
+             "(median of episode means) | decisions | INVALID_SNAPSHOT (share) |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, g in [*s["fidelity"]["by_method"].items(), ("all", a)]:
         r = g["reasons"]
         lines.append(f"| {name} | {g['episodes']} | {g['snapshots']} | {_f(g['valid_share'], 4)}"
-                     f" | {g['invalid']} ({g['invalid_after_migration']}) | "
+                     f" | {g['invalid']}: {g['invalid_during_transaction']} / "
+                     f"{g['invalid_after_migration']} / {g['invalid_other']} | "
                      f"{g['episodes_with_invalid']} | {_f(g['longest_invalid_run_max'])} | "
                      f"{r['stale']} | {r['incomplete']} | {r['inconsistent']} | "
-                     f"{r['other']} | {_f(g['consistency_min'])} | "
+                     + (", ".join(f"{k} {v}" for k, v in g["conflicts"].items()) or "-")
+                     + f" | {_f(g['consistency_min'])} | "
                      f"{_f(g['consistency_mean_median'], 4)} | {g['decisions']} | "
                      f"{g['invalid_snapshot_decisions']} ({_f(g['invalid_snapshot_share'], 4)})"
                      " |")
@@ -342,14 +367,19 @@ def load_episode(run: Path, warmup_s: float, capacity: Mapping[str, float],
     start = cp._time(meta["workload_started_at"])
     records = [json.loads(p.read_text(encoding="utf-8"))
                for p in sorted(run.glob("decisions/*/record.json"))]
-    rows = snapshot_rows(cp.read_jsonl(run / "snapshots.jsonl"), start, warmup_s, capacity)
+    decided = [cp._time(r["decided_at"]) - start for r in records]
+    if not decided:
+        raise ValueError("no decision record")
+    cut = max(decided) + 1.0          # later snapshots belong to the teardown (05/12)
+    rows = [r for r in snapshot_rows(cp.read_jsonl(run / "snapshots.jsonl"), start, warmup_s,
+                                     capacity) if r["t"] <= cut]
     if not rows:
         raise ValueError("no snapshot after the warm-up")
     d = decision_times(records, start, warmup_s)
     busiest = [max(b for _, b in r["pairs"]) for r in rows if r["pairs"]]
     return {"episode_id": meta["episode_id"], "method": meta["method"],
             "workload": meta["workload"], "seed": meta["seed"],
-            "fidelity": episode_fidelity(rows, executed_windows(records, start, transient_s)),
+            "fidelity": episode_fidelity(rows, executed_windows(records, start), transient_s),
             **d, "age_ms": [r["age_ms"] for r in rows if r["age_ms"] is not None],
             "pairs": [p for r in rows for p in r["pairs"]],
             "rt_episode_p95_ms": pct(busiest, 0.95)}
