@@ -314,3 +314,20 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   - U = processed Packet-In rate / c_safe trong file capacity của config chiến dịch.
   Phần (4) không đổi. Kết quả của lần chạy đầu có thể bỏ, vì các cột đó rỗng; số dùng cho báo cáo là
   của lần chạy lại.
+- **05/12 — Kết quả các phân tích (1)-(4)** (`results/sensitivity/runtime_fidelity_{4c,2c}.md`,
+  `forecast_seed_stability_4c.md`; chẩn đoán thêm bằng script tạm trên VM, số chép ở đây).
+  (1) Snapshot hợp lệ 97.5% (4C, 480 episode) và 98.4% (2C, 150 episode); toàn bộ snapshot không
+  hợp lệ là do role không nhất quán (0 do dữ liệu cũ, 0 do thiếu dữ liệu); 60% (4C) và 65% (2C)
+  rơi vào 40 s sau một lần chuyển quyền; Static 99.0%. Quyết định `INVALID_SNAPSHOT`: 1/75516 (4C),
+  0/24227 (2C). Chẩn đoán trên 50 episode B-full: cả 9230 quyết định dùng twin hợp lệ; độ trễ từ lúc
+  tạo twin tới lúc quyết định P50 0.49 s, P95 0.94 s, tối đa 1.0 s; sau mỗi snapshot không hợp lệ,
+  quyết định kế tiếp luôn dùng một twin mới hơn và hợp lệ. Cơ chế khiến vòng quyết định không bao giờ
+  gặp đúng snapshot không hợp lệ chưa được xác định; không ảnh hưởng tới kết luận, vì Hard Gate được
+  kiểm chứng riêng ở D1-D3 và DA.
+  (2) Horizon đo được: 4C 0.9995 + 0.0106 + 2.1869 = 3.197 s, 2C 3.060 s, nên h = 4 bước; đang dùng
+  h = 3. Theo khai báo: ghi nhận là hạn chế, không huấn luyện lại. Độ trễ thu thập P95 gần 1 s chủ yếu
+  do chu kỳ poll 1 s (`ingested_at - observed_at`).
+  (3) `response_p95_ms` quanh 1 ms ở mọi mức U, Spearman -0.29 (4C) và -0.50 (2C): không dùng được
+  làm R95; củng cố `response_p95_max_ms = null` của policy v1.
+  (4) Seed 42 tái tạo đúng RMSE test đã đóng băng; XGBoost giống hệt ở 5 seed; RF test ratio
+  0.5656-0.5735; XGBoost có validation thấp hơn RF ở mọi seed nên việc chọn mô hình không đổi.
