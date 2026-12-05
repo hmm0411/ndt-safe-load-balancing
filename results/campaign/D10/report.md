@@ -38,15 +38,15 @@ D3: migrations to c3 (c3 stopped during the fault). The check counts a move to c
 
 ## D7: no safe destination, Full vs Threshold
 
-S1 = committed migrations whose observed U_dst after the move is >= 1. Wilcoxon on Threshold - Full per level (zero pairs dropped), Holm over the levels.
+S1 = committed migrations whose observed U_dst after the move is >= 1; committed = all committed migrations (the denominator). Wilcoxon on Threshold - Full per level, zero pairs dropped: p exact = permutation distribution with mid-ranks, p normal = normal approximation used before 06/12. Holm over all 5 declared levels, a level with every pair tied counted as p = 1.
 
-| level | S1 Full | S1 Threshold | episodes unsafe F / T | seeds Full safer, tied | p | p (Holm) | M2 F / T (s) | peak U F / T |
-|---|---|---|---|---|---|---|---|---|
-| 0.50 | 0 | 0 | 0 / 0 | 0, 10 of 10 | – | – | 42.5 / 42 | 1.3 / 1.3 |
-| 0.60 | 0 | 0 | 0 / 0 | 0, 10 of 10 | – | – | 41 / 41.5 | 1.29 / 1.3 |
-| 0.70 | 0 | 0 | 0 / 0 | 0, 10 of 10 | – | – | 42.5 / 43 | 1.28 / 1.32 |
-| 0.80 | 0 | 0 | 0 / 0 | 0, 10 of 10 | – | – | 211 / 49 | 1.42 / 1.3 |
-| 0.90 | 0 | 7 | 0 / 6 | 6, 4 of 10 | 0.0263 | 0.0263 | 211 / 68.5 | 1.4 / 1.28 |
+| level | S1 Full | S1 Threshold | committed F / T | episodes unsafe F / T | seeds Full safer, tied | p exact | p normal | p (Holm, 5 levels) | M2 F / T (s) | peak U F / T |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.50 | 0 | 0 | 30 / 40 | 0 / 0 | 0, 10 of 10 | – | – | 1 | 42.5 / 42 | 1.3 / 1.3 |
+| 0.60 | 0 | 0 | 30 / 43 | 0 / 0 | 0, 10 of 10 | – | – | 1 | 41 / 41.5 | 1.29 / 1.3 |
+| 0.70 | 0 | 0 | 31 / 50 | 0 / 0 | 0, 10 of 10 | – | – | 1 | 42.5 / 43 | 1.28 / 1.32 |
+| 0.80 | 0 | 0 | 4 / 50 | 0 / 0 | 0, 10 of 10 | – | – | 1 | 211 / 49 | 1.42 / 1.3 |
+| 0.90 | 0 | 7 | 0 / 34 | 0 / 6 | 6, 4 of 10 | 0.0312 | 0.0263 | 0.1562 | 211 / 68.5 | 1.4 / 1.28 |
 
 ## DA: fault ablations (descriptive)
 

@@ -376,3 +376,13 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   - `w15-day34_experiment_runs.tar.zst` (`~/w15-day34/data/experiment_runs`, 7.8 GB, gồm
     `migration-outcome-4c-noprobe-v1`): 262930 file, 0.69 GB.
   Khôi phục: `gsutil cat <file>.tar.zst | zstd -dc | tar -xf - -C <thư mục đích>`.
+- **06/12 — Đính chính kiểm định D7** (sau khi rà soát lại; không đổi dữ liệu). Khai báo 28/11 là
+  Wilcoxon bỏ cặp hòa và Holm qua 5 mức. Báo cáo trước đó có hai sai lệch: (a) `holm()` bỏ các mức không
+  kiểm định được (mọi cặp hòa) ra khỏi họ, nên ở mức 0.9 chỉ còn 1 phép so sánh; (b) do có cặp hòa về
+  |d|, p dùng xấp xỉ chuẩn (0.0263), nhỏ hơn p chính xác nhỏ nhất có thể với 6 cặp khác 0 (2/2^6).
+  Sửa: thêm `stats.exact_signed_rank_p` (phân phối hoán vị với mid-rank) và đưa đủ 5 mức vào họ Holm,
+  mức toàn cặp hòa nhận p = 1. Kết quả mức 0.9: p chính xác 0.0312, p Holm (5 mức) 0.156, tức **không
+  có ý nghĩa thống kê** theo kế hoạch đã khai báo. Phần mô tả giữ nguyên: Threshold có 7 chuyển quyền
+  không an toàn trên 34 lần COMMITTED (6/10 episode), Full 0 trên 0 lần COMMITTED (Full từ chối mọi
+  chuyển quyền ở mức này), Full an toàn hơn ở 6/10 seed, hòa 4. Cột `committed` (mẫu số) được thêm vào
+  bảng D7. `results/campaign/D10/` sinh lại; phần D1-D6 và DA không đổi.

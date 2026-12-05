@@ -123,5 +123,17 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(data["metric"], "m2")
 
 
+
+class ExactSignedRankTest(unittest.TestCase):
+    def test_ties_use_the_permutation_distribution(self) -> None:
+        # D7 level 0.9: six non-zero differences (five 1s, one 2), all in favour of Full
+        self.assertAlmostEqual(stats.exact_signed_rank_p([0, 1, 0, 2, 1, 0, 1, 0, 1, 1]) or 0, 2 / 64)
+        self.assertIsNone(stats.exact_signed_rank_p([0, 0, 0]))
+        # without ties it equals the exact test already used by wilcoxon_signed_rank
+        d = [1.0, -2.0, 3.0, 4.0, 5.0, 6.0]
+        self.assertAlmostEqual(stats.exact_signed_rank_p(d) or 0, stats.wilcoxon_signed_rank(d).p_value or 0)
+        self.assertEqual(stats.exact_signed_rank_p([1.0, -1.0]), 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()

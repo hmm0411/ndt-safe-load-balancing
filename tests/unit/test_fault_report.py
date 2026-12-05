@@ -122,7 +122,9 @@ class FaultReportTest(unittest.TestCase):
             self.assertEqual(hi["seeds_full_safer"], 10)
             self.assertLess(hi["test"]["p_value"], 0.01)
             self.assertIsNone(stats["d7"]["d7-u050"]["test"]["p_value"])   # all tied
-            self.assertEqual(hi["p_holm"], hi["test"]["p_value"])          # one testable level
+            self.assertAlmostEqual(hi["p_exact"], 2 / 2 ** 10)               # all 10 favour Full
+            self.assertAlmostEqual(hi["p_holm"], 2 * hi["p_exact"])          # 2 levels in family
+            self.assertEqual(hi["p_holm_tested_only"], hi["test"]["p_value"])
             da = stats["da"][0]
             self.assertEqual((da["executed_to_c2_in_window"],
                               da["full_reference"]["executed_in_window"]), (1, 0))
