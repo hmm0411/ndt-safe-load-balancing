@@ -227,3 +227,152 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   (không tìm lại), m_f = q95 hữu hạn mẫu chung của |e| trên validation; báo RMSE / persistence,
   coverage, false alarm, missed overload (`scripts/analysis/horizon_sensitivity.py`). (3)
   cooldown: lấy từ ablation `full_no_cooldown` của C. Chỉ mô tả, không kiểm định.
+- **03/12 (My) — khám phá sau campaign, quyết định không chạy v2** (sau khi đã xem B, C, D; seed
+  9801–9810 nên chỉ là khám phá, không phải kết quả kiểm chứng). Câu hỏi: sửa biên m_U, cooldown
+  hoặc feedback rồi chạy lại trên seed mới có làm Full tốt hơn không. Quy tắc quyết định khai báo
+  trước khi đo cooldown 4C: chỉ chạy v2 nếu một tham số được hiệu chỉnh lại trên dữ liệu không phải
+  seed đánh giá cho ra giá trị khác rõ giá trị đang dùng.
+  `scripts/analysis/gate_rescore.py` trên file replay (`results/sensitivity/gate_rescore.{json,md}`):
+  (1) m_U trong vòng kín, 1202 lần chuyển quyền có U_dst đo được (B, C, D7): sai số trung bình
+  −0.059 (mô hình dự đoán cao hơn thực tế), q95 một phía 0.047, max 0.112; m_U = 0.139 phủ 100%,
+  tức rộng khoảng 3 lần mức cần (có hiệu ứng chọn mẫu: chỉ ứng viên được chọn có kết quả). (2) D7,
+  quyết định có rủi ro đầu tiên của Full: ở mức 0.8 có 860/960 ứng viên bị loại vì
+  `DESTINATION_ALREADY_AT_RISK` (đích có Û + m_f ≥ 1), chỉ 100 bị loại riêng vì m_U; đặt m_U = 0
+  cũng chỉ mở 3/10 episode (mức 0.9: 1/10). Full không chuyển quyền ở 0.8 là do kiểm tra rủi ro của
+  đích, đúng thiết kế, không phải do m_U. (3) feedback: m_U đi từ 0.1376 xuống 0.1356 sau 106 lần
+  cập nhật (γ·α = 0.001 mỗi lần, khoảng 2 lần chuyển quyền mỗi episode); m_f thay đổi tối đa 0.078
+  mỗi controller nhưng M2 không đổi. (4) cooldown: trong B, quyết định có rủi ro bị cooldown 37 s
+  chặn: gradual 448, hot_switch 375, oscillating 135 (10 episode mỗi workload).
+  Cooldown 37 s lấy từ dữ liệu 2C (tuần 13); policy 4C chưa tính lại. Tính lại đúng công thức
+  (P95 hữu hạn mẫu của transaction_s + settle_s trên các lần COMMITTED) trên dữ liệu outcome 4C
+  `migration-outcome-4c-noprobe-v1` (seed 9901–9905, dữ liệu đã huấn luyện post-migration-v2,
+  `scripts/analysis/migration_dataset_report.py`, `results/sensitivity/migration_latency_4c_noprobe.json`):
+  n = 750, transaction P95 2.25 s, settle P95 35.63 s, tổng P95 37.81 s, max 55.26 s. Giá trị
+  đúng cho 4C (38 s) gần như bằng giá trị đang dùng (37 s), nên **không chạy v2**: v1 là kết quả
+  cuối. m_U quá rộng, feedback của m_U gần như không hoạt động và cooldown dài (do settle ≈ 35 s:
+  cần chừng đó để có 5 snapshot hợp lệ sau chuyển quyền) được báo cáo trong phần thảo luận và hướng
+  phát triển.
+- **03/12 (My) — mở rộng kịch bản lỗi lên 10 seed (plan DX)**, khai báo trước khi chạy, sau khi
+  đã xem D và DA. Lý do: D1–D6 và DA chỉ có 3 seed (9801–9803) trong khi D7 có 10; ablation bỏ
+  Hard Gate cho kết quả trung tính ở mức thời gian quá tải nên 3 seed không đủ để mô tả. Không đổi
+  gì khác: cùng lỗi, cùng tham số `faults`, cùng phương pháp, cùng id (`D-...`, `DA-...`); chỉ thêm
+  7 seed đánh giá còn lại 9804–9810 (`faults.extension`, order_seed 20261207). D1–D6 × Full và
+  4 ô DA × 7 seed = 70 episode (`results/campaign/plan_DX.csv`). Kết quả 3 seed đầu giữ nguyên
+  (`results/campaign/D/`); bảng 10 seed ghi riêng (`episodes_D10.csv`, `episodes_DA10.csv`,
+  `results/campaign/D10/`). Báo cáo: số episode đạt hành vi đúng trên 10 cho D1–D6; DA mô tả theo
+  seed như trước (số lần chuyển quyền trong cửa sổ lỗi, số lần sang c2, thời gian quá tải của c2
+  sau lỗi; D6v trạng thái giao dịch và owner), không kiểm định. Không thêm seed nào nữa dù kết quả
+  ra sao.
+- **04/12 — D3 trên 10 seed và thời gian Hard Gate còn đóng sau lỗi** (sau khi xem kết quả DX).
+  Theo tiêu chí đã khai báo, D3 đạt 4/10 (3 seed đầu 3/3, 7 seed mới 1/7). Cả 6 episode trượt đều có
+  0 lần thực thi trong cửa sổ lỗi; chúng trượt vì `check_episode` tính mọi lần chuyển quyền sang c3
+  từ lúc lỗi bắt đầu (cộng 4 s bỏ qua) đến hết episode, và cả 6 lần chuyển quyền này đều xảy ra
+  sau khi c3 chạy lại và twin hợp lệ trở lại.
+  Seed 9804 và 9810 còn có một lần chọn c3 lúc 30.0–30.2 s, đúng lúc c3 bị SIGSTOP; bước kiểm chứng
+  hoàn tác lần đó (RESTORED). Hai lần này nằm trong 4 s đầu nên tiêu chí không tính.
+  Hai phiên bản code (3 seed đầu `0443106`, 7 seed mới `b999eb7`) chỉ khác nhau ở code phân tích
+  và config `faults.extension`; orchestrator và khối quyết định không đổi.
+  **Quyết định:** giữ 4/10 làm số chính, không đổi tiêu chí sau khi đã xem dữ liệu. Thêm phần mô tả
+  (không phải tiêu chí đạt) do `faults.gate_recovery` tính khi `campaign_episodes.py collect`
+  (cột `gate_recovery`) và `fault_report.py` in ra: (1) thời điểm Hard Gate mở lại sau lỗi
+  (quyết định đầu tiên sau cửa sổ có trạng thái khác `INVALID_SNAPSHOT`), (2) với D3, mọi lần chuyển
+  quyền sang c3, chia theo thời điểm: trong lúc lỗi, sau lỗi khi gate còn đóng, và sau khi gate
+  mở lại.
+  Lý do Hard Gate còn đóng sau lỗi: tỉ lệ twinning tính trên cửa sổ 60 s phải ≥ 0.95
+  (`configs/telemetry.yaml`), nên snapshot còn không hợp lệ khoảng một cửa sổ sau khi lỗi hết. Bản
+  chẩn đoán đầu tiên cho thấy gate mở lại lúc 146.2–149.0 s, tức khoảng 56–59 s sau khi lỗi kết
+  thúc ở 90 s; số chính thức lấy từ `results/campaign/D10/`. Đây là cái giá của Hard Gate (c1 quá
+  tải thêm trong thời gian đó) và được báo cáo trong phần hạn chế; không chạy lại.
+- **05/12 — Ba phân tích mô tả trên dữ liệu đã có, khai báo trước khi chạy** (không chạy thêm
+  episode, không có kiểm định).
+  (1) `scripts/analysis/runtime_fidelity.py` trên các episode sạch: 4C `B-`, `C-`, `F-`
+  (`campaign_4c`), 2C `B2-` (`campaign_2c`, config `campaign_2c_v1.yaml`); bỏ warm-up 30 s.
+  Độ trung thực của twin = tỉ lệ snapshot qua Hard Gate, lý do không hợp lệ (stale: tuổi
+  > `freshness_max_age_ms`; incomplete; inconsistent; twinning rate < 0.95; other), số snapshot
+  không hợp lệ nằm trong 40 s sau giao dịch của một lần chuyển quyền (lớn hơn settle P95
+  35.6 s), chuỗi không hợp lệ dài nhất, và số quyết định `INVALID_SNAPSHOT`.
+  (2) Horizon đo được = `estimate_horizon` với P95 gộp (nearest rank) của: độ trễ thu thập của
+  snapshot (lớn nhất qua các controller), thời gian quyết định (tổng `timings_ms` của các quyết
+  định EXECUTE thuộc phương pháp `full`), thời gian giao dịch (mọi lần chuyển quyền đã thực
+  thi); bước 1 s. Thêm một dòng độ nhạy dùng tuổi của twin thay cho độ trễ thu thập. Nếu h đo
+  được khác 3 thì chỉ ghi lại và báo cáo, không tự huấn luyện lại mô hình.
+  (3) Chỉ số thay cho R95: `response_p95_ms` của controller theo U (trung vị và P95 theo khoảng
+  U 0–0.5–0.8–1.0–1.2–∞, hệ số Spearman), và theo phương pháp × workload là trung vị qua episode
+  của P95 trong episode của controller có giá trị lớn nhất.
+  (4) `scripts/analysis/forecast_seed_stability.py`: huấn luyện lại RF và XGBoost với đúng siêu
+  tham số đã chọn của `forecast-models-v4` (không chọn lại), `random_state` ∈ {42, 1, 2, 3, 4};
+  seed 42 phải tái tạo đúng RMSE test đã đóng băng. Báo cáo tỉ số RMSE so với persistence trên
+  validation, test (cả theo workload) và hot-switch, độ chênh giữa các seed, và số seed RF có
+  RMSE test thấp hơn XGBoost. Không lưu mô hình, không đổi mô hình triển khai.
+- **05/12 (sau lần chạy đầu) — sửa định nghĩa (1)-(3) cho khớp với dữ liệu đã lưu.** Lần chạy đầu
+  (commit `b767cc7`) cho thấy `snapshots.jsonl` lưu `NetworkSnapshot` (cờ fresh, complete,
+  consistent, `consistency_score`, `max_data_age_ms`), không có các trường của TwinState
+  (twinning rate, quality score, `collection_latency_ms`, `utilization`). Vì vậy:
+  - lý do snapshot không hợp lệ đọc từ cờ fresh/complete/consistent;
+  - Hard Gate (cần thêm twinning rate ≥ 0.95) được đo bằng tỉ lệ quyết định `INVALID_SNAPSHOT`;
+  - độ trễ thu thập lấy từ `collection_latency_ms` ghi trong mỗi bản ghi quyết định;
+  - U = processed Packet-In rate / c_safe trong file capacity của config chiến dịch.
+  Phần (4) không đổi. Kết quả của lần chạy đầu có thể bỏ, vì các cột đó rỗng; số dùng cho báo cáo là
+  của lần chạy lại.
+- **05/12 — Kết quả các phân tích (1)-(4)** (`results/sensitivity/runtime_fidelity_{4c,2c}.md`,
+  `forecast_seed_stability_4c.md`; chẩn đoán thêm bằng script tạm trên VM, số chép ở đây).
+  (1) Snapshot hợp lệ 97.5% (4C, 480 episode) và 98.4% (2C, 150 episode); toàn bộ snapshot không
+  hợp lệ là do role không nhất quán (0 do dữ liệu cũ, 0 do thiếu dữ liệu); 60% (4C) và 65% (2C)
+  rơi vào 40 s sau một lần chuyển quyền; Static 99.0%. Quyết định `INVALID_SNAPSHOT`: 1/75516 (4C),
+  0/24227 (2C). Chẩn đoán trên 50 episode B-full: cả 9230 quyết định dùng twin hợp lệ; độ trễ từ lúc
+  tạo twin tới lúc quyết định P50 0.49 s, P95 0.94 s, tối đa 1.0 s; sau mỗi snapshot không hợp lệ,
+  quyết định kế tiếp luôn dùng một twin mới hơn và hợp lệ. Cơ chế khiến vòng quyết định không bao giờ
+  gặp đúng snapshot không hợp lệ chưa được xác định; không ảnh hưởng tới kết luận, vì Hard Gate được
+  kiểm chứng riêng ở D1-D3 và DA.
+  (2) Horizon đo được: 4C 0.9995 + 0.0106 + 2.1869 = 3.197 s, 2C 3.060 s, nên h = 4 bước; đang dùng
+  h = 3. Theo khai báo: ghi nhận là hạn chế, không huấn luyện lại. Độ trễ thu thập P95 gần 1 s chủ yếu
+  do chu kỳ poll 1 s (`ingested_at - observed_at`).
+  (3) `response_p95_ms` quanh 1 ms ở mọi mức U, Spearman -0.29 (4C) và -0.50 (2C): không dùng được
+  làm R95; củng cố `response_p95_max_ms = null` của policy v1.
+  (4) Seed 42 tái tạo đúng RMSE test đã đóng băng; XGBoost giống hệt ở 5 seed; RF test ratio
+  0.5656-0.5735; XGBoost có validation thấp hơn RF ở mọi seed nên việc chọn mô hình không đổi.
+- **05/12 — Nguyên nhân gốc: vì sao Hard Gate gần như không chặn ở run sạch** (chẩn đoán bằng script
+  tạm trên VM, 50 episode B mỗi phương pháp; số chép ở đây).
+  Snapshot không hợp lệ sau warm-up của B-full (305) gồm: 200 trong lúc giao dịch chuyển quyền
+  (từ 0.5 s trước quyết định tới 1 s sau giao dịch; xung đột `role_mismatch`) và 105 sau quyết định
+  cuối cùng của episode (giai đoạn dọn dẹp; xung đột `role_state_missing`); 0 trong 40 s sau giao dịch
+  và 0 ở thời điểm khác. B-threshold: 196 + 108, cùng phân bố. B-static: 108, toàn bộ sau quyết định
+  cuối cùng. Trước khi hết warm-up còn khoảng 570 snapshot không hợp lệ mỗi phương pháp (chủ yếu
+  `role_state_missing`, lúc role chưa được khởi tạo), đã bị loại khỏi phân tích.
+  Cơ chế: `DecisionService._decide` giữ `self._lock` suốt `_run_decision`, kể cả lúc executor chạy
+  giao dịch; mọi yêu cầu quyết định tới trong lúc đó phải chờ và khi được chạy thì twin đã hợp lệ.
+  Khớp với số liệu: 106 khoảng trống > 1.5 s giữa hai quyết định liên tiếp của B-full trùng với giao
+  dịch (106 lần COMMITTED), 13 khoảng trống không trùng giao dịch.
+  Hệ quả: (a) ở run sạch, twin chỉ không hợp lệ trong lúc chuyển quyền và lúc dọn dẹp, không bao giờ
+  trong lúc vòng quyết định có thể chạy; (b) Hard Gate không có việc để làm ở run sạch, tác dụng của
+  nó chỉ thể hiện khi có lỗi (D1-D3, DA). `runtime_fidelity.py` từ nay bỏ snapshot sau quyết định
+  cuối cùng hơn 1 s và tách snapshot không hợp lệ theo thời điểm; kết quả chạy lại thay cho số 97.5%
+  và 98.4% ở trên.
+- **05/12 — Độ trung thực của twin, số cuối** (`results/sensitivity/runtime_fidelity_{4c,2c}.md`,
+  commit `19c4b8a`). Cửa sổ = từ hết warm-up tới 1 s sau quyết định cuối của episode. 4C: snapshot
+  hợp lệ 98.07% (79757 snapshot, 480 episode), 2C: 98.64% (24979, 150 episode); toàn bộ snapshot
+  không hợp lệ nằm trong lúc giao dịch chuyển quyền (4C 1542/1542, 2C 339/339), đều là
+  `role_mismatch`; 0 sau giao dịch, 0 ở thời điểm khác; chuỗi dài nhất 3 snapshot. Static: 100%.
+  Ngoài lúc giao dịch, 100% snapshot hợp lệ. Quyết định `INVALID_SNAPSHOT`: 1/75516 (4C), 0/24227 (2C).
+  Đính chính mục trước: phần sau quyết định cuối không chỉ là dọn dẹp; vòng quyết định dừng ở 195 s
+  theo thiết kế (30 s warm-up + 165 s execute + 45 s post), rồi mới tới dọn dẹp. Script từ nay đếm
+  riêng phần đuôi: post window và sau khi hết `duration_s`.
+- **05/12 — Phần đuôi** (commit `3bd07ba`). Cửa sổ post (sau quyết định cuối tới hết `duration_s`,
+  workload vẫn chạy): 4C 1 snapshot không hợp lệ trên 21058 (B-threshold), 2C 0 trên 6520. Sau khi hết
+  `duration_s` (dọn dẹp): 4C 1047/2581, 2C 184/372 không hợp lệ. Vậy các snapshot lỗi ở cuối episode
+  là do dọn dẹp, không phải lỗi của twin khi hệ thống còn chạy. Snapshot lỗi duy nhất trong cửa sổ post
+  chưa được xem riêng.
+- **05/12 — Đính chính số R95 sau khi cắt cửa sổ** (commit `3bd07ba`): Spearman rho(U,
+  `response_p95_ms`) = -0.37 (4C, 319028 mẫu) và -0.51 (2C, 49958 mẫu); trung vị theo khoảng U ở 4C:
+  1.02 / 0.99 / 0.91 / 0.83 / 0.72 ms (U 0-0.5 / 0.5-0.8 / 0.8-1 / 1-1.2 / >= 1.2). Kết luận không
+  đổi. Horizon không đổi (4C 3.197 s, 2C 3.060 s, h = 4). Ba hình mới trong
+  `results/figures/chapter5/`: `fig5_horizon_budget`, `fig5_r95_proxy`, `fig5_seed_stability`.
+- **05/12 — Sao lưu dữ liệu gốc** (gitignore, nguồn của mọi số liệu trong `results/`) lên
+  `gs://kltn-ndt-backup-2026/experiment_runs-2026-12-05/` (ASIA-SOUTHEAST1, STANDARD), dạng
+  `tar` nén `zstd -6`, mỗi bản kèm `manifest_<tên>.txt` (danh sách file). Số file trong bản nén đọc lại
+  từ bucket khớp với manifest:
+  - `campaign_4c.tar.zst` (từ `~/w15-day5/data/experiment_runs/campaign_4c`, 24 GB): 162255 file, 2.29 GB nén;
+  - `campaign_2c.tar.zst` (`~/w15-day5/data/experiment_runs/campaign_2c`, 1.8 GB): 33851 file, 0.20 GB;
+  - `w15-day34_experiment_runs.tar.zst` (`~/w15-day34/data/experiment_runs`, 7.8 GB, gồm
+    `migration-outcome-4c-noprobe-v1`): 262930 file, 0.69 GB.
+  Khôi phục: `gsutil cat <file>.tar.zst | zstd -dc | tar -xf - -C <thư mục đích>`.

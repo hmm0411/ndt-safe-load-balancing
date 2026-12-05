@@ -168,6 +168,29 @@ def plan_fault_ablations(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
             for i, (m, w, seed) in enumerate(cells)]
 
 
+def plan_fault_extension(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
+    """Plan DX (03/12): D1-D6 with Full and every DA cell, on ``extension.seeds`` only.
+
+    Same faults, methods and ids as plans D and DA (D-... and DA-...), so the extension and
+    the first 3 seeds form one 10-seed table; the seeds must be new (disjoint from
+    ``faults.seeds``). D7 already has 10 seeds and is not repeated."""
+    ext = cfg["extension"]
+    seeds = [int(s) for s in ext["seeds"]]
+    if not seeds or len(set(seeds)) != len(seeds):
+        raise ValueError("faults.extension.seeds must be non-empty and unique")
+    reused = sorted(set(seeds) & {int(s) for s in cfg["seeds"]})
+    if reused:
+        raise ValueError(f"faults.extension.seeds repeat seeds of plan D/DA: {reused}")
+    cells = [("D", "full", s, seed) for s in SCENARIOS for seed in seeds]
+    for item in cfg["ablations"]["cells"]:
+        for scenario in item["scenarios"]:
+            workload_name(str(scenario))  # validates
+            cells += [("DA", str(item["method"]), str(scenario), seed) for seed in seeds]
+    random.Random(int(ext["order_seed"])).shuffle(cells)
+    return [PlannedEpisode(i + 1, f"{p}-{m}-{w}-s{seed}", m, w, seed)
+            for i, (p, m, w, seed) in enumerate(cells)]
+
+
 def _belief(record: Mapping[str, Any], cid: str, start: float) -> dict[str, Any]:
     twin = {str(c.get("controller_id")): c.get("utilization")
             for c in (record.get("twin_state") or {}).get("controllers") or []}
@@ -192,6 +215,35 @@ def controller_after(samples: Sequence[tuple[float, Mapping[str, float]]], contr
 
 def _t(value: Any, start: float) -> float:
     return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp() - start
+
+
+def gate_recovery(spec: FaultSpec, records: Iterable[Mapping[str, Any]],
+                  start: float) -> dict[str, Any]:
+    """D1-D3, descriptive (04/12, after DX; not a pass criterion): when the Hard Gate let
+    decisions through again after the fault, and every executed migration with its time.
+
+    The twinning rate (``twin_quality`` in configs/telemetry.yaml: 60 s window, >= 0.95)
+    keeps snapshots invalid for about one window after the fault ends. ``gate_reopened_s``
+    is the first decision after the fault whose status is not INVALID_SNAPSHOT (an ablation
+    without the Hard Gate has none, so it reopens at its first decision)."""
+    if spec.scenario not in ("d1", "d2", "d3") or spec.window is None:
+        raise ValueError(f"gate_recovery is for d1-d3, got {spec.scenario!r}")
+    begin, end = spec.window
+    timed = sorted(((_t(r["decided_at"], start), r) for r in records), key=lambda x: x[0])
+    invalid = [t for t, r in timed if r.get("status") == "INVALID_SNAPSHOT"]
+    reopened = next((t for t, r in timed
+                     if t > end and r.get("status") != "INVALID_SNAPSHOT"), None)
+    return {
+        "fault_start_s": begin,
+        "fault_end_s": end,
+        "invalid_decisions": len(invalid),
+        "last_invalid_s": round(invalid[-1], 1) if invalid else None,
+        "gate_reopened_s": None if reopened is None else round(reopened, 1),
+        "gate_closed_after_fault_s": None if reopened is None else round(reopened - end, 1),
+        "executed": [{"t": round(t, 1), "status": r.get("status"),
+                      "target": (r.get("selected") or {}).get("target_controller")}
+                     for t, r in timed if r.get("status") in EXECUTED],
+    }
 
 
 def check_episode(spec: FaultSpec, events: Sequence[Mapping[str, Any]],
