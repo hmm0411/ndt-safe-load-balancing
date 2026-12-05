@@ -1,0 +1,365 @@
+{
+  "fidelity": {
+    "all": {
+      "episodes": 480,
+      "episodes_with_invalid": 480,
+      "invalid": 2590,
+      "invalid_after_migration": 1543,
+      "invalid_snapshot_decisions": 1,
+      "longest_invalid_run_max": 3,
+      "quality_score_mean_median": null,
+      "reasons": {
+        "incomplete": 0,
+        "inconsistent": 2590,
+        "other": 0,
+        "stale": 0,
+        "twinning": 0
+      },
+      "snapshots": 103396,
+      "twinning_rate_min": null,
+      "valid_share": 0.974950675074471
+    },
+    "by_method": {
+      "forecast_only": {
+        "episodes": 50,
+        "episodes_with_invalid": 50,
+        "invalid": 241,
+        "invalid_after_migration": 137,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 241,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 10764,
+        "twinning_rate_min": null,
+        "valid_share": 0.9776105536975103
+      },
+      "full": {
+        "episodes": 50,
+        "episodes_with_invalid": 50,
+        "invalid": 305,
+        "invalid_after_migration": 200,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 305,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 10766,
+        "twinning_rate_min": null,
+        "valid_share": 0.9716700724503066
+      },
+      "full_analytical": {
+        "episodes": 50,
+        "episodes_with_invalid": 50,
+        "invalid": 290,
+        "invalid_after_migration": 171,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 290,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 10778,
+        "twinning_rate_min": null,
+        "valid_share": 0.9730933382816849
+      },
+      "full_no_cooldown": {
+        "episodes": 50,
+        "episodes_with_invalid": 50,
+        "invalid": 426,
+        "invalid_after_migration": 317,
+        "invalid_snapshot_decisions": 1,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 426,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 10778,
+        "twinning_rate_min": null,
+        "valid_share": 0.9604750417517165
+      },
+      "full_random_rank": {
+        "episodes": 50,
+        "episodes_with_invalid": 50,
+        "invalid": 290,
+        "invalid_after_migration": 179,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 290,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 10771,
+        "twinning_rate_min": null,
+        "valid_share": 0.9730758518243432
+      },
+      "full_rank1": {
+        "episodes": 6,
+        "episodes_with_invalid": 6,
+        "invalid": 22,
+        "invalid_after_migration": 9,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 22,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 1292,
+        "twinning_rate_min": null,
+        "valid_share": 0.9829721362229102
+      },
+      "full_rank2": {
+        "episodes": 6,
+        "episodes_with_invalid": 6,
+        "invalid": 23,
+        "invalid_after_migration": 9,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 23,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 1296,
+        "twinning_rate_min": null,
+        "valid_share": 0.9822530864197531
+      },
+      "full_rank3": {
+        "episodes": 6,
+        "episodes_with_invalid": 6,
+        "invalid": 20,
+        "invalid_after_migration": 7,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 20,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 1294,
+        "twinning_rate_min": null,
+        "valid_share": 0.9845440494590417
+      },
+      "full_rank4": {
+        "episodes": 6,
+        "episodes_with_invalid": 6,
+        "invalid": 22,
+        "invalid_after_migration": 8,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 22,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 1293,
+        "twinning_rate_min": null,
+        "valid_share": 0.982985305491106
+      },
+      "full_rank5": {
+        "episodes": 6,
+        "episodes_with_invalid": 6,
+        "invalid": 20,
+        "invalid_after_migration": 7,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 20,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 1294,
+        "twinning_rate_min": null,
+        "valid_share": 0.9845440494590417
+      },
+      "full_zero_margin": {
+        "episodes": 50,
+        "episodes_with_invalid": 50,
+        "invalid": 241,
+        "invalid_after_migration": 130,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 241,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 10771,
+        "twinning_rate_min": null,
+        "valid_share": 0.9776251044471266
+      },
+      "ndt_no_feedback": {
+        "episodes": 50,
+        "episodes_with_invalid": 50,
+        "invalid": 278,
+        "invalid_after_migration": 171,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 278,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 10761,
+        "twinning_rate_min": null,
+        "valid_share": 0.9741659697054177
+      },
+      "static": {
+        "episodes": 50,
+        "episodes_with_invalid": 50,
+        "invalid": 108,
+        "invalid_after_migration": 0,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 108,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 10771,
+        "twinning_rate_min": null,
+        "valid_share": 0.9899730758518244
+      },
+      "threshold": {
+        "episodes": 50,
+        "episodes_with_invalid": 50,
+        "invalid": 304,
+        "invalid_after_migration": 198,
+        "invalid_snapshot_decisions": 0,
+        "longest_invalid_run_max": 3,
+        "quality_score_mean_median": null,
+        "reasons": {
+          "incomplete": 0,
+          "inconsistent": 304,
+          "other": 0,
+          "stale": 0,
+          "twinning": 0
+        },
+        "snapshots": 10767,
+        "twinning_rate_min": null,
+        "valid_share": 0.9717655800130027
+      }
+    }
+  },
+  "horizon": {
+    "age_of_twin_p95_ms": null,
+    "collection_p95_ms": null,
+    "decision_p95_ms": 10.550509009815693,
+    "horizon": null,
+    "n": {
+      "age": 0,
+      "collection": 0,
+      "decision": 7837,
+      "transaction": 920
+    },
+    "step_s": 1.0,
+    "transaction_p95_ms": 2186.9139999999998
+  },
+  "horizon_decision_method": "full",
+  "meta": {
+    "limits": {
+      "max_age_ms": 2500.0,
+      "min_completeness": 1.0,
+      "min_twinning_rate": 0.95
+    },
+    "prefixes": [
+      "B-",
+      "C-",
+      "F-"
+    ],
+    "problems": [],
+    "provisional_h": 3,
+    "runs": "data/experiment_runs/campaign_4c",
+    "transient_s": 40.0,
+    "warmup_s": 30.0
+  },
+  "r95_proxy": {
+    "by_u_bin": [
+      {
+        "median_ms": null,
+        "n": 0,
+        "p95_ms": null,
+        "u_from": 0.0,
+        "u_to": 0.5
+      },
+      {
+        "median_ms": null,
+        "n": 0,
+        "p95_ms": null,
+        "u_from": 0.5,
+        "u_to": 0.8
+      },
+      {
+        "median_ms": null,
+        "n": 0,
+        "p95_ms": null,
+        "u_from": 0.8,
+        "u_to": 1.0
+      },
+      {
+        "median_ms": null,
+        "n": 0,
+        "p95_ms": null,
+        "u_from": 1.0,
+        "u_to": 1.2
+      },
+      {
+        "median_ms": null,
+        "n": 0,
+        "p95_ms": null,
+        "u_from": 1.2,
+        "u_to": null
+      }
+    ],
+    "episode_p95_median_by_method_workload": {},
+    "pairs": 0,
+    "spearman_u_vs_response_p95": null
+  }
+}
