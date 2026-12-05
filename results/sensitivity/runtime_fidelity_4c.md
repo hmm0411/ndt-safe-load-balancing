@@ -1,28 +1,28 @@
 # Clean episodes: twin fidelity, runtime horizon, R95 proxy
 
-Runs: data/experiment_runs/campaign_4c (prefixes B-, C-, F-), 480 episodes, warm-up 30.0 s dropped.
+Runs: data/experiment_runs/campaign_4c (prefixes B-, C-, F-), 480 episodes; window = after the 30.0 s warm-up and up to 1 s after the episode's last decision (later snapshots belong to the teardown).
 
 ## 1. Twin fidelity
 
-Snapshot columns read the stored NetworkSnapshot quality (fresh, complete, consistent; reasons can overlap). Invalid within 40.0 s after an executed migration's transaction = 'after migration'. The Hard Gate (which also needs twinning rate >= 0.95) is read from the decisions: INVALID_SNAPSHOT / all decisions after the warm-up.
+Snapshot columns read the stored NetworkSnapshot quality (fresh, complete, consistent; reasons can overlap). Invalid snapshots are split into: during a transaction (0.5 s before the decision to 1 s after the transaction), within 40.0 s after one, other. The Hard Gate (which also needs twinning rate >= 0.95) is read from the decisions: INVALID_SNAPSHOT / all decisions in the window.
 
-| method | episodes | snapshots | valid share | invalid (after migration) | episodes with invalid | longest invalid run (snapshots) | stale | incomplete | inconsistent | other | min role consistency | role consistency (median of episode means) | decisions | INVALID_SNAPSHOT (share) |
+| method | episodes | snapshots | valid share | invalid: during tx / after tx / other | episodes with invalid | longest invalid run | stale | incomplete | inconsistent | conflict kinds | min role consistency | role consistency (median of episode means) | decisions | INVALID_SNAPSHOT (share) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| forecast_only | 50 | 10764 | 0.9776 | 241 (137) | 50 | 3 | 0 | 0 | 241 | 0 | 0.000 | 0.9948 | 7904 | 0 (0.0000) |
-| full | 50 | 10766 | 0.9717 | 305 (200) | 50 | 3 | 0 | 0 | 305 | 0 | 0.000 | 0.9943 | 7837 | 0 (0.0000) |
-| full_analytical | 50 | 10778 | 0.9731 | 290 (171) | 50 | 3 | 0 | 0 | 290 | 0 | 0.000 | 0.9930 | 7848 | 0 (0.0000) |
-| full_no_cooldown | 50 | 10778 | 0.9605 | 426 (317) | 50 | 3 | 0 | 0 | 426 | 0 | 0.000 | 0.9935 | 7652 | 1 (0.0001) |
-| full_random_rank | 50 | 10771 | 0.9731 | 290 (179) | 50 | 3 | 0 | 0 | 290 | 0 | 0.000 | 0.9937 | 7829 | 0 (0.0000) |
-| full_rank1 | 6 | 1292 | 0.9830 | 22 (9) | 6 | 3 | 0 | 0 | 22 | 0 | 0.000 | 0.9958 | 954 | 0 (0.0000) |
-| full_rank2 | 6 | 1296 | 0.9823 | 23 (9) | 6 | 3 | 0 | 0 | 23 | 0 | 0.000 | 0.9931 | 953 | 0 (0.0000) |
-| full_rank3 | 6 | 1294 | 0.9845 | 20 (7) | 6 | 3 | 0 | 0 | 20 | 0 | 0.000 | 0.9953 | 952 | 0 (0.0000) |
-| full_rank4 | 6 | 1293 | 0.9830 | 22 (8) | 6 | 3 | 0 | 0 | 22 | 0 | 0.000 | 0.9941 | 953 | 0 (0.0000) |
-| full_rank5 | 6 | 1294 | 0.9845 | 20 (7) | 6 | 3 | 0 | 0 | 20 | 0 | 0.000 | 0.9932 | 954 | 0 (0.0000) |
-| full_zero_margin | 50 | 10771 | 0.9776 | 241 (130) | 50 | 3 | 0 | 0 | 241 | 0 | 0.000 | 0.9941 | 7919 | 0 (0.0000) |
-| ndt_no_feedback | 50 | 10761 | 0.9742 | 278 (171) | 50 | 3 | 0 | 0 | 278 | 0 | 0.000 | 0.9945 | 7861 | 0 (0.0000) |
-| static | 50 | 10771 | 0.9900 | 108 (0) | 50 | 3 | 0 | 0 | 108 | 0 | 0.000 | 0.9942 | 8045 | 0 (0.0000) |
-| threshold | 50 | 10767 | 0.9718 | 304 (198) | 50 | 3 | 0 | 0 | 304 | 0 | 0.000 | 0.9945 | 7855 | 0 (0.0000) |
-| all | 480 | 103396 | 0.9750 | 2590 (1543) | 480 | 3 | 0 | 0 | 2590 | 0 | 0.000 | 0.9942 | 75516 | 1 (0.0000) |
+| forecast_only | 50 | 8312 | 0.9835 | 137: 137 / 0 / 0 | 39 | 3 | 0 | 0 | 137 | role_mismatch 137 | 0.988 | 0.9999 | 7904 | 0 (0.0000) |
+| full | 50 | 8303 | 0.9759 | 200: 200 / 0 / 0 | 47 | 3 | 0 | 0 | 200 | role_mismatch 200 | 0.988 | 0.9997 | 7837 | 0 (0.0000) |
+| full_analytical | 50 | 8310 | 0.9794 | 171: 171 / 0 / 0 | 42 | 3 | 0 | 0 | 171 | role_mismatch 171 | 0.988 | 0.9997 | 7848 | 0 (0.0000) |
+| full_no_cooldown | 50 | 8311 | 0.9619 | 317: 317 / 0 / 0 | 48 | 3 | 0 | 0 | 317 | role_mismatch 317 | 0.988 | 0.9995 | 7652 | 1 (0.0001) |
+| full_random_rank | 50 | 8303 | 0.9784 | 179: 179 / 0 / 0 | 48 | 3 | 0 | 0 | 179 | role_mismatch 179 | 0.988 | 0.9997 | 7829 | 0 (0.0000) |
+| full_rank1 | 6 | 998 | 0.9910 | 9: 9 / 0 / 0 | 6 | 2 | 0 | 0 | 9 | role_mismatch 9 | 0.988 | 0.9999 | 954 | 0 (0.0000) |
+| full_rank2 | 6 | 999 | 0.9910 | 9: 9 / 0 / 0 | 6 | 2 | 0 | 0 | 9 | role_mismatch 9 | 0.988 | 0.9999 | 953 | 0 (0.0000) |
+| full_rank3 | 6 | 997 | 0.9930 | 7: 7 / 0 / 0 | 6 | 2 | 0 | 0 | 7 | role_mismatch 7 | 0.988 | 0.9999 | 952 | 0 (0.0000) |
+| full_rank4 | 6 | 997 | 0.9920 | 8: 8 / 0 / 0 | 6 | 2 | 0 | 0 | 8 | role_mismatch 8 | 0.988 | 0.9999 | 953 | 0 (0.0000) |
+| full_rank5 | 6 | 997 | 0.9930 | 7: 7 / 0 / 0 | 6 | 2 | 0 | 0 | 7 | role_mismatch 7 | 0.988 | 0.9999 | 954 | 0 (0.0000) |
+| full_zero_margin | 50 | 8313 | 0.9844 | 130: 130 / 0 / 0 | 42 | 3 | 0 | 0 | 130 | role_mismatch 130 | 0.988 | 0.9998 | 7919 | 0 (0.0000) |
+| ndt_no_feedback | 50 | 8304 | 0.9794 | 171: 171 / 0 / 0 | 46 | 3 | 0 | 0 | 171 | role_mismatch 171 | 0.988 | 0.9998 | 7861 | 0 (0.0000) |
+| static | 50 | 8305 | 1.0000 | 0: 0 / 0 / 0 | 0 | 0 | 0 | 0 | 0 | - | 1.000 | 1.0000 | 8045 | 0 (0.0000) |
+| threshold | 50 | 8308 | 0.9763 | 197: 197 / 0 / 0 | 41 | 3 | 0 | 0 | 197 | role_mismatch 197 | 0.988 | 0.9997 | 7855 | 0 (0.0000) |
+| all | 480 | 79757 | 0.9807 | 1542: 1542 / 0 / 0 | 383 | 3 | 0 | 0 | 1542 | role_mismatch 1542 | 0.988 | 0.9998 | 75516 | 1 (0.0000) |
 
 ## 2. Forecast horizon from measured latencies (estimate_horizon)
 
@@ -31,39 +31,39 @@ Pooled P95 (nearest rank). Decision time: EXECUTE decisions of method `full`; tr
 | quantity | n | P95 (ms) |
 |---|---|---|
 | collection latency recorded with each decision | 75516 | 999.5 |
-| data age of the snapshot (max_data_age_ms) | 103396 | 1052.3 |
+| data age of the snapshot (max_data_age_ms) | 79757 | 1056.2 |
 | decision time | 7837 | 10.55 |
 | transaction time | 920 | 2186.9 |
 
-Required lead time (collection + decision + transaction): 3.197 s -> h = 4 steps of 1.0 s. With the data age instead of the collection latency: 3.250 s -> h = 4. Deployed (provisional): 3 steps.
+Required lead time (collection + decision + transaction): 3.197 s -> h = 4 steps of 1.0 s. With the data age instead of the collection latency: 3.254 s -> h = 4. Deployed (provisional): 3 steps.
 
 ## 3. R95 proxy: controller response_p95_ms against utilization
 
-413584 controller samples; Spearman rho(U, response_p95_ms) = -0.290.
+319028 controller samples; Spearman rho(U, response_p95_ms) = -0.367.
 
 | U from | U to | n | median (ms) | P95 (ms) |
 |---|---|---|---|---|
-| 0.0 | 0.500 | 13917 | 0.884 | 1.099 |
-| 0.5 | 0.800 | 356720 | 0.985 | 1.100 |
-| 0.8 | 1.000 | 36655 | 0.906 | 1.018 |
-| 1.0 | 1.200 | 5744 | 0.827 | 0.988 |
-| 1.2 | – | 548 | 0.719 | 0.817 |
+| 0.0 | 0.500 | 3614 | 1.024 | 1.128 |
+| 0.5 | 0.800 | 278371 | 0.985 | 1.102 |
+| 0.8 | 1.000 | 31477 | 0.906 | 1.018 |
+| 1.0 | 1.200 | 5027 | 0.827 | 0.997 |
+| 1.2 | – | 539 | 0.719 | 0.823 |
 
 Median over episodes of the episode P95 of the busiest controller's response_p95_ms (ms):
 
 | method | burst | gradual | hot_switch | oscillating | stable |
 |---|---|---|---|---|---|
-| forecast_only | 1.078 | 1.065 | 1.101 | 1.084 | 1.088 |
-| full | 1.083 | 1.040 | 1.080 | 1.082 | 1.069 |
-| full_analytical | 1.113 | 1.098 | 1.117 | 1.120 | 1.094 |
-| full_no_cooldown | 1.099 | 1.069 | 1.108 | 1.101 | 1.151 |
-| full_random_rank | 1.109 | 1.068 | 1.122 | 1.117 | 1.098 |
-| full_rank1 | – | 1.184 | 1.077 | – | – |
-| full_rank2 | – | 1.107 | 1.305 | – | – |
-| full_rank3 | – | 1.145 | 1.085 | – | – |
-| full_rank4 | – | 1.311 | 1.089 | – | – |
-| full_rank5 | – | 1.182 | 1.096 | – | – |
-| full_zero_margin | 1.086 | 1.113 | 1.125 | 1.108 | 1.101 |
-| ndt_no_feedback | 1.087 | 1.053 | 1.071 | 1.086 | 1.077 |
-| static | 1.073 | 1.032 | 1.093 | 1.080 | 1.058 |
-| threshold | 1.059 | 1.044 | 1.083 | 1.079 | 1.064 |
+| forecast_only | 1.075 | 1.057 | 1.082 | 1.080 | 1.091 |
+| full | 1.086 | 1.039 | 1.084 | 1.076 | 1.064 |
+| full_analytical | 1.112 | 1.098 | 1.107 | 1.109 | 1.085 |
+| full_no_cooldown | 1.098 | 1.067 | 1.100 | 1.094 | 1.140 |
+| full_random_rank | 1.081 | 1.071 | 1.121 | 1.104 | 1.084 |
+| full_rank1 | – | 1.202 | 1.089 | – | – |
+| full_rank2 | – | 1.102 | 1.241 | – | – |
+| full_rank3 | – | 1.151 | 1.082 | – | – |
+| full_rank4 | – | 1.320 | 1.091 | – | – |
+| full_rank5 | – | 1.180 | 1.068 | – | – |
+| full_zero_margin | 1.085 | 1.115 | 1.113 | 1.108 | 1.099 |
+| ndt_no_feedback | 1.070 | 1.057 | 1.058 | 1.080 | 1.081 |
+| static | 1.055 | 1.029 | 1.089 | 1.071 | 1.061 |
+| threshold | 1.051 | 1.033 | 1.086 | 1.070 | 1.069 |
