@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from src.schemas.snapshot import (
     NetworkSnapshot,
 )
@@ -49,6 +51,26 @@ class TwinQualityAssessor:
         self.twinning_rate_provider = (
             twinning_rate_provider
         )
+
+        # Recovery Gate v2 (06/12, docs/evaluation-protocol-v1.md): None = v1, the twin is
+        # valid only while the twinning rate is >= min_twinning_rate. An integer k = the
+        # twin is valid after k valid snapshots in a row (streak_provider), so it reopens
+        # k snapshots after a fault instead of about one twinning window; the rate is still
+        # computed and reported. The forecaster's history buffer adds its own wait (it
+        # needs a contiguous run of valid samples), which v2 does not shorten.
+        self.recovery_streak: int | None = None
+        self.streak_provider: Callable[[], int] | None = None
+
+    def configure_recovery(self, streak: int | None,
+                           streak_provider: Callable[[], int] | None = None) -> None:
+        """None = v1 (twinning rate); k >= 1 = k valid snapshots in a row (v2)."""
+        if streak is not None:
+            if isinstance(streak, bool) or not isinstance(streak, int) or streak < 1:
+                raise ValueError("recovery streak must be an integer >= 1")
+            if streak_provider is None:
+                raise ValueError("a recovery streak needs a streak_provider")
+        self.recovery_streak = streak
+        self.streak_provider = streak_provider
 
     def _age_of_twin_ms(
         self,
@@ -174,13 +196,17 @@ class TwinQualityAssessor:
             snapshot.quality.consistent
         )
 
+        if self.recovery_streak is None or self.streak_provider is None:
+            recovered = twinning_rate >= self.min_twinning_rate
+        else:
+            recovered = int(self.streak_provider()) >= self.recovery_streak
+
         valid = (
             snapshot.quality.valid
             and age <= self.max_age_ms
             and completeness
             >= self.min_completeness_ratio
-            and twinning_rate
-            >= self.min_twinning_rate
+            and recovered
         )
 
         consistency_score = float(

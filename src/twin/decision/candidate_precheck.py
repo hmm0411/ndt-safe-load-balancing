@@ -39,6 +39,8 @@ class PrecheckContext:
     # None = not configured in the policy: the check is skipped and reported.
     cooldown_seconds: float | None
     now: datetime
+    # State-aware cooldown (v2, 06/12): switches moved too recently to move again.
+    cooling_switches: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -114,6 +116,8 @@ def precheck_candidate(
         last = ctx.last_migration_finished_at
         if last is not None and (ctx.now - last).total_seconds() < ctx.cooldown_seconds:
             reasons.append(COOLDOWN_ACTIVE)
+    if switch in ctx.cooling_switches and COOLDOWN_ACTIVE not in reasons:
+        reasons.append(COOLDOWN_ACTIVE)
 
     return PrecheckResult(
         candidate_id=candidate.candidate_id,

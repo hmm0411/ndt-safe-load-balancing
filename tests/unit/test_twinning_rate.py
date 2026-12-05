@@ -24,6 +24,17 @@ class TwinningRateTrackerTests(unittest.TestCase):
 
         self.assertEqual(tracker.rate(self.now), 0.9)
 
+    def test_streak_counts_valid_snapshots_in_a_row(self):
+        tracker = TwinningRateTracker(window_seconds=60)
+        for ok in (True, True, False, True):
+            tracker.record(ok, self.now)
+        self.assertEqual(tracker.consecutive_successes(), 1)
+        tracker.skip()  # a migration transient neither extends nor breaks it
+        tracker.record(True, self.now)
+        self.assertEqual(tracker.consecutive_successes(), 2)
+        tracker.reset()
+        self.assertEqual(tracker.consecutive_successes(), 0)
+
     def test_empty_tracker_has_zero_rate(self):
         tracker = TwinningRateTracker(window_seconds=60)
 

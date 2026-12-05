@@ -133,6 +133,9 @@ if not decision_method.hard_gate and forecast_service.forecaster is not None:
     forecast_service.forecaster.accept_invalid = True  # ablation full_no_hard_gate
 if not decision_method.hard_gate:  # the outcome model's own validity check too (30/11)
     outcome_service.predictor.accept_invalid = True
+# Recovery Gate v2 (06/12): valid again after k valid snapshots in a row (None = v1).
+quality_assessor.configure_recovery(decision_method.recovery_streak,
+                                    twinning_tracker.consecutive_successes)
 decision_service = DecisionService(
     store, forecast_service.payload, outcome_service.predictor, transaction_manager,
     method=decision_method,
