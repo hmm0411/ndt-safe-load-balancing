@@ -283,3 +283,24 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   chẩn đoán đầu tiên cho thấy gate mở lại lúc 146.2–149.0 s, tức khoảng 56–59 s sau khi lỗi kết
   thúc ở 90 s; số chính thức lấy từ `results/campaign/D10/`. Đây là cái giá của Hard Gate (c1 quá
   tải thêm trong thời gian đó) và được báo cáo trong phần hạn chế; không chạy lại.
+- **05/12 — Ba phân tích mô tả trên dữ liệu đã có, khai báo trước khi chạy** (không chạy thêm
+  episode, không có kiểm định).
+  (1) `scripts/analysis/runtime_fidelity.py` trên các episode sạch: 4C `B-`, `C-`, `F-`
+  (`campaign_4c`), 2C `B2-` (`campaign_2c`, config `campaign_2c_v1.yaml`); bỏ warm-up 30 s.
+  Độ trung thực của twin = tỉ lệ snapshot qua Hard Gate, lý do không hợp lệ (stale: tuổi
+  > `freshness_max_age_ms`; incomplete; inconsistent; twinning rate < 0.95; other), số snapshot
+  không hợp lệ nằm trong 40 s sau giao dịch của một lần chuyển quyền (lớn hơn settle P95
+  35.6 s), chuỗi không hợp lệ dài nhất, và số quyết định `INVALID_SNAPSHOT`.
+  (2) Horizon đo được = `estimate_horizon` với P95 gộp (nearest rank) của: độ trễ thu thập của
+  snapshot (lớn nhất qua các controller), thời gian quyết định (tổng `timings_ms` của các quyết
+  định EXECUTE thuộc phương pháp `full`), thời gian giao dịch (mọi lần chuyển quyền đã thực
+  thi); bước 1 s. Thêm một dòng độ nhạy dùng tuổi của twin thay cho độ trễ thu thập. Nếu h đo
+  được khác 3 thì chỉ ghi lại và báo cáo, không tự huấn luyện lại mô hình.
+  (3) Chỉ số thay cho R95: `response_p95_ms` của controller theo U (trung vị và P95 theo khoảng
+  U 0–0.5–0.8–1.0–1.2–∞, hệ số Spearman), và theo phương pháp × workload là trung vị qua episode
+  của P95 trong episode của controller có giá trị lớn nhất.
+  (4) `scripts/analysis/forecast_seed_stability.py`: huấn luyện lại RF và XGBoost với đúng siêu
+  tham số đã chọn của `forecast-models-v4` (không chọn lại), `random_state` ∈ {42, 1, 2, 3, 4};
+  seed 42 phải tái tạo đúng RMSE test đã đóng băng. Báo cáo tỉ số RMSE so với persistence trên
+  validation, test (cả theo workload) và hot-switch, độ chênh giữa các seed, và số seed RF có
+  RMSE test thấp hơn XGBoost. Không lưu mô hình, không đổi mô hình triển khai.
