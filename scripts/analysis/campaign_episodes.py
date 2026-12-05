@@ -29,6 +29,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.experiments.final_evaluation import campaign as cp  # noqa: E402
+from src.experiments.final_evaluation import v2  # noqa: E402
 from src.experiments.final_evaluation.faults import (  # noqa: E402
     controller_after,
     fault_spec,
@@ -75,6 +76,20 @@ def cmd_plan(args: argparse.Namespace) -> int:
         write_csv(args.out, [vars(e) for e in plan])
         print(f"{len(plan)} fault-extension episodes (D1-D6 Full + DA cells) -> {args.out}")
         return 0
+    if args.scenario in ("VP", "V", "VG"):  # v2 (06/12, protocol entry "v2")
+        if args.scenario == "VP":
+            plan = v2.plan_pilot(cfg)
+        elif args.scenario == "V":
+            if not args.recovery_method:
+                raise SystemExit("plan V needs --recovery-method (full_rkK from the pilot, "
+                                 "or none)")
+            method = None if args.recovery_method == "none" else args.recovery_method
+            plan = v2.plan_main(cfg, method)
+        else:
+            plan = v2.plan_gate(cfg)
+        write_csv(args.out, [vars(e) for e in plan])
+        print(f"{len(plan)} v2 episodes (plan {args.scenario}) -> {args.out}")
+        return 0
     if args.scenario == "F":  # oracle (added 29/11): its own methods, workloads and seeds
         o = cfg["oracle"]
         plan = cp.plan_episodes(o["methods"], o["workloads"], o["seeds"], int(o["order_seed"]),
@@ -112,6 +127,14 @@ def cmd_collect(args: argparse.Namespace) -> int:
             start = cp._time(meta["workload_started_at"])
             row = cp.episode_row(ep, snapshots, records, capacity, start,
                                  float(cfg["warmup_s"]))
+            executed = [r for r in records if r.get("status") in cp.EXECUTED]
+            # v2 (06/12): executions on a snapshot the twin marked invalid (must be 0 with
+            # the Hard Gate) and outcome windows another migration interrupted
+            row["executed_on_invalid"] = sum(
+                ((r.get("twin_state") or {}).get("quality") or {}).get("valid") is False
+                for r in executed)
+            row["confounded_windows"] = sum(
+                bool((r.get("actual_post") or {}).get("confounded")) for r in executed)
             if meta.get("fault_check") is not None:  # D episodes
                 row["fault_pass"] = meta["fault_check"].get("pass")
                 row["fault_check"] = json.dumps(meta["fault_check"], sort_keys=True)
@@ -146,6 +169,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p = sub.add_parser("plan")
     p.add_argument("--scenario", required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--recovery-method", help="plan V: full_rkK chosen by the pilot, or none")
     c = sub.add_parser("collect")
     c.add_argument("--runs", type=Path, required=True)
     c.add_argument("--out", type=Path, required=True)

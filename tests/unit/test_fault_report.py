@@ -58,7 +58,7 @@ class GateRecoveryTest(unittest.TestCase):
     def test_reopen_time_and_moves(self) -> None:
         spec = F.fault_spec("d3", self.CFG)
         records = [rec(30.2, "RESTORED", "c3"), rec(50, "INVALID_SNAPSHOT"),
-                   rec(146, "INVALID_SNAPSHOT"), rec(147.5, "DEFERRED"),
+                   rec(146, "INVALID_SNAPSHOT"), rec(147.5, "NOT_READY"), rec(150, "DEFERRED"),
                    rec(159, "COMMITTED", "c3")]
         start = F._t(T0, 0.0)
         out = F.gate_recovery(spec, reversed(records), start)
@@ -66,6 +66,7 @@ class GateRecoveryTest(unittest.TestCase):
         self.assertEqual((out["invalid_decisions"], out["last_invalid_s"]), (2, 146.0))
         self.assertEqual((out["gate_reopened_s"], out["gate_closed_after_fault_s"]),
                          (147.5, 57.5))
+        self.assertEqual((out["decision_ready_s"], out["ready_after_fault_s"]), (150.0, 60.0))
         self.assertEqual([(e["t"], e["target"]) for e in out["executed"]],
                          [(30.2, "c3"), (159.0, "c3")])
         with self.assertRaises(ValueError):

@@ -217,6 +217,11 @@ def _t(value: Any, start: float) -> float:
     return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp() - start
 
 
+# Statuses of a decision that never reached the trigger: the twin or its forecast was not
+# usable (KILL_SWITCH never happens in a campaign; kept so it is never counted as ready).
+NOT_DECIDING = ("INVALID_SNAPSHOT", "NOT_READY", "KILL_SWITCH")
+
+
 def gate_recovery(spec: FaultSpec, records: Iterable[Mapping[str, Any]],
                   start: float) -> dict[str, Any]:
     """D1-D3, descriptive (04/12, after DX; not a pass criterion): when the Hard Gate let
@@ -233,6 +238,10 @@ def gate_recovery(spec: FaultSpec, records: Iterable[Mapping[str, Any]],
     invalid = [t for t, r in timed if r.get("status") == "INVALID_SNAPSHOT"]
     reopened = next((t for t, r in timed
                      if t > end and r.get("status") != "INVALID_SNAPSHOT"), None)
+    # v2 primary (declared 06/12): the first decision after the fault that got past the
+    # Hard Gate AND had a forecast (the history buffer refills only on valid snapshots)
+    ready = next((t for t, r in timed
+                  if t > end and r.get("status") not in NOT_DECIDING), None)
     return {
         "fault_start_s": begin,
         "fault_end_s": end,
@@ -240,6 +249,8 @@ def gate_recovery(spec: FaultSpec, records: Iterable[Mapping[str, Any]],
         "last_invalid_s": round(invalid[-1], 1) if invalid else None,
         "gate_reopened_s": None if reopened is None else round(reopened, 1),
         "gate_closed_after_fault_s": None if reopened is None else round(reopened - end, 1),
+        "decision_ready_s": None if ready is None else round(ready, 1),
+        "ready_after_fault_s": None if ready is None else round(ready - end, 1),
         "executed": [{"t": round(t, 1), "status": r.get("status"),
                       "target": (r.get("selected") or {}).get("target_controller")}
                      for t, r in timed if r.get("status") in EXECUTED],

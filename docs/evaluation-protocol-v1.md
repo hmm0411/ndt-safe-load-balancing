@@ -386,3 +386,61 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   không an toàn trên 34 lần COMMITTED (6/10 episode), Full 0 trên 0 lần COMMITTED (Full từ chối mọi
   chuyển quyền ở mức này), Full an toàn hơn ở 6/10 seed, hòa 4. Cột `committed` (mẫu số) được thêm vào
   bảng D7. `results/campaign/D10/` sinh lại; phần D1-D6 và DA không đổi.
+- **06/12 - Khai báo v2** (trước mọi episode v2; theo nhận xét phản biện số 2 về báo cáo 03/12).
+  Mục 03/12 ghi không làm v2; mục này đổi quyết định đó. Lý do: nhận xét chỉ ra ba điểm có thể sửa với
+  chi phí nhỏ và đo được trực tiếp. Kết quả v1 giữ nguyên, không chạy lại, không sửa. v2 là ba phép so
+  sánh ghép cặp, mỗi phép chỉ đổi **một** thành phần của Full, mọi thứ khác giữ như v1 (forecaster,
+  outcome model, biên, ranking, policy):
+  - **R - Recovery Gate v2** (`full_rkK`): twin hợp lệ trở lại sau k snapshot hợp lệ liên tiếp thay vì
+    twinning rate >= 0.95 trên 60 s. Kiểm tra từng snapshot (fresh, complete, consistent, tuổi,
+    completeness) giữ nguyên; twinning rate vẫn tính và ghi lại. Snapshot `migration_transient` không
+    làm đứt chuỗi (giống cách nó bị bỏ khỏi twinning rate). Bộ đệm lịch sử của forecaster vẫn cần chuỗi
+    mẫu hợp lệ liên tục như cũ, v2 không rút ngắn phần này.
+  - **K - Cooldown theo trạng thái** (`full_cv2`): bỏ 37 s cố định. Chuyển quyền tiếp theo chờ tới khi
+    có 5 snapshot hợp lệ sau giao dịch cuối (đúng sự kiện mà P95 thời gian của nó cho ra 37 s:
+    `settle_s` = từ cuối giao dịch tới snapshot hợp lệ thứ 5). Switch vừa chuyển quyền không được chuyển
+    tiếp trong 60 s (bằng cửa sổ ping-pong của `metrics.ping_pongs`). Cửa sổ quan sát outcome bị một
+    chuyển quyền khác trên cùng controller cắt ngang thì vẫn ghi `actual_post` (đánh dấu `confounded`)
+    nhưng không cập nhật m_U. Hai ngưỡng cố định tại đây, không chỉnh trên dữ liệu.
+  - **G - Gate-no-risk** (`full_no_dst_risk`, tùy chọn): bỏ điều kiện đích có rủi ro (dự báo + m_f >= 1)
+    ở Safety Gate và ở bước kiểm tra lại; điều kiện U_dst sau chuyển quyền + m_U <= 1 giữ nguyên. Chỉ là
+    ablation, không phải phương án triển khai.
+  - **Seed**: dev 9951-9952 (chỉ cho pilot), đánh giá 9961-9970; chưa từng dùng (khác 101-105,
+    9201-9205, 9701-9705, 9801-9810, 9901-9905, 9921-9925; `v2.used_seeds` kiểm tra). Hai nhánh của
+    mỗi phép so sánh chạy trên cùng seed, cùng tuần, trong một hàng đợi xáo trộn (Full v1 được chạy lại
+    trên seed mới, không ghép với kết quả 98xx).
+  - **Plan VP (pilot, 21 episode)**: `full_rk3/5/10` x D1-D3 x 2 seed dev, cộng `full_cv2` x 3 workload
+    x 1 seed (chỉ kiểm tra đường code mới). **Quy tắc chọn k** (`v2.choose_k`): trên toàn bộ episode
+    D1-D3 của một k: 0 chuyển quyền thực thi trong cửa sổ lỗi, 0 lần thực thi trên snapshot twin đánh
+    dấu không hợp lệ, 0 giao dịch FAILED, episode nào cũng có thời điểm sẵn sàng; chọn k nhỏ nhất đạt.
+    Không k nào đạt thì plan V chỉ còn K.
+  - **Plan V (120 episode)**: R = Full và `full_rkK` x D1-D3 x 10 seed; K = Full và `full_cv2` x
+    gradual, oscillating, hot-switch x 10 seed. **Plan VG** (60 episode, chỉ khi còn thời gian VM): Full
+    và `full_no_dst_risk` x D7 mức 0.7, 0.8, 0.9 x 10 seed, chỉ mô tả.
+  - **Chỉ số chính**: R: `ready_after_fault_s` = từ lúc hết lỗi tới quyết định đầu tiên vượt qua Hard
+    Gate và có dự báo (trạng thái khác `INVALID_SNAPSHOT`, `NOT_READY`); K: `overload_time_s` (M2).
+    Thấp hơn là tốt hơn. Kiểm định: Wilcoxon dấu-hạng chính xác hai phía trên 30 cặp (workload, seed),
+    bỏ cặp hòa; Holm trên đúng hai phép R và K (phép không chạy được tính p = 1); kèm rank-biserial,
+    trung vị chênh lệch và CI 95% bootstrap theo cặp (10000 lần, seed 20261206), và theo từng workload
+    k/10 seed thắng. p > 0.05 không được diễn giải là tương đương.
+  - **Chỉ số phụ, chỉ mô tả**: R: M2, số chuyển quyền, RESTORED, `executed_on_invalid` (phải bằng 0),
+    D1 tải c2 sau lỗi, D3 số chuyển quyền sang c3. K: COMMITTED, ping-pong, chuyển quyền không an toàn,
+    overload exposure, max U, số cửa sổ `confounded`. **Tiêu chí thành công**: v2 chỉ được coi là cải
+    tiến khi chỉ số chính tốt hơn có ý nghĩa sau Holm, đồng thời `executed_on_invalid` = 0, không tăng
+    FAILED, và (với K) ping-pong và chuyển quyền không an toàn không tăng. Không đạt thì báo cáo đúng
+    như vậy.
+  - **CPU/RAM** (`scripts/experiments/sample_resources.py`): lấy mẫu 1 s suốt hàng đợi V; báo cáo theo
+    method trên pha quyết định, đơn vị là episode. Orchestrator (telemetry, twin, forecaster, outcome,
+    quyết định) là một process nên không tách RAM theo module.
+  - **Phân tích offline, chỉ mô tả, không chọn gì trên test**: (a) outcome ở mức quyết định
+    (`scripts/analysis/outcome_decision_analysis.py`): Analytical, Direct (triển khai), Hybrid và H4 =
+    A + beta (H - A) với beta chọn trên validation theo biên một phía hẹp nhất; mỗi mô hình biên riêng
+    theo đúng quy tắc của m_U; false-safe, false-unsafe, coverage, sai số dự đoán thiếu theo nhóm;
+    learning curve theo số repeat. (b) sai số outcome trong vòng kín theo cặp controller
+    (`scripts/analysis/closed_loop_outcome_residuals.py`), vì mô hình chỉ học c1<->c2 mà chiến dịch 4C
+    chuyển quyền c1 sang c2, c3, c4.
+  - **Ghi nhận khi rà code (không sửa trong v2)**: thành phần `imbalance` của ranking so
+    |U_src - U_dst| / 2 trước với `i_post` dự đoán, mà lúc chạy `i_post` được suy từ nguồn và đích
+    (`trainer.with_derived` không có controller khác). Vậy đây là độ mất cân bằng **theo cặp**, không
+    phải toàn mạng; báo cáo gọi đúng tên này. `global_improvement` (max U) mới là chỉ số toàn mạng.
+    Probe R95 không làm lại trong v2 (giữ là giới hạn đã công bố).

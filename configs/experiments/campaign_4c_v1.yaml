@@ -75,3 +75,31 @@ oracle:
   workloads: [gradual, hot_switch]
   seeds: [9801, 9802, 9803]
   order_seed: 20261206
+# v2 (declared 06/12, before any v2 episode; docs/evaluation-protocol-v1.md, entry 06/12 "v2"):
+# review #2 of the 03/12 report. v1 results stay as they are; v2 adds paired comparisons on
+# NEW seeds (never used before: not 101-105, 9201-9205, 9701-9705, 9801-9810, 9901-9905,
+# 9921-9925). Both arms run on the same seeds in the same week, in one shuffled queue.
+v2:
+  dev_seeds: [9951, 9952]                 # pilot only (choice of k), never reported as a result
+  seeds: [9961, 9962, 9963, 9964, 9965, 9966, 9967, 9968, 9969, 9970]
+  # Plan VP (pilot): recovery k in {3, 5, 10} on D1-D3; the state cooldown once per workload
+  # (a smoke test of the new code path; its thresholds are fixed, nothing is chosen on it).
+  pilot:
+    order_seed: 20261208
+    recovery_methods: [full_rk3, full_rk5, full_rk10]
+    scenarios: [d1, d2, d3]
+    cooldown_methods: [full_cv2]
+    workloads: [gradual, oscillating, hot_switch]
+    cooldown_seeds: [9951]
+  # Plan V (evaluation): R = Full vs Full with the chosen k on D1-D3; K = Full vs full_cv2
+  # on the workloads with migrations in B. 60 + 60 episodes.
+  main:
+    order_seed: 20261209
+    recovery: {reference: full, scenarios: [d1, d2, d3]}     # candidate = --recovery-method
+    cooldown: {methods: [full, full_cv2], workloads: [gradual, oscillating, hot_switch]}
+  # Plan VG (optional, only if VM time is left after V): Gate-no-risk at the D7 levels where
+  # the destination-at-risk check decides. 60 episodes.
+  gate:
+    order_seed: 20261210
+    methods: [full, full_no_dst_risk]
+    levels: [0.7, 0.8, 0.9]
