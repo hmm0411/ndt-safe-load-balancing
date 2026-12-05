@@ -12,7 +12,9 @@ Declared 05/12 (docs/evaluation-protocol-v1.md) before running; descriptive, no 
    share of INVALID_SNAPSHOT), why the others failed (one snapshot can fail several), the
    conflict kinds, the role consistency score, the data age, and when the invalid ones happen
    (during a migration's transaction, within ``--transient-s`` after it, other). Snapshots
-   more than 1 s after the episode's last decision are dropped: they belong to the teardown.
+   more than 1 s after the episode's last decision are left out of the window: the decision
+   loop stops before the post window (campaign: 30 s warm-up + 165 s execute + 45 s post) and
+   the last snapshots fall into the teardown; both are counted separately (tail).
    (Revised twice on 05/12 after running: the declared definition assumed twin-state fields
    that the stored snapshots do not have, then teardown snapshots were found in the window.)
 2. Horizon: pooled P95 of the collection latency recorded with each decision, decision time
@@ -259,7 +261,10 @@ def summarize(episodes: Sequence[Mapping[str, Any]], step_s: float) -> dict[str,
                 "consistency_min": min(mins, default=None),
                 "consistency_mean_median": median(means),
                 "decisions": decisions, "invalid_snapshot_decisions": blocked,
-                "invalid_snapshot_share": blocked / decisions if decisions else None}
+                "invalid_snapshot_share": blocked / decisions if decisions else None,
+                "tail": {k: sum(e["fidelity"].get("tail", {}).get(k, 0) for e in group)
+                         for k in ("post_snapshots", "post_invalid", "after_end_snapshots",
+                                   "after_end_invalid")}}
 
     pairs = [p for e in episodes for p in e["pairs"]]
     r95: dict[str, dict[str, float | None]] = defaultdict(dict)
@@ -298,8 +303,9 @@ def report_md(s: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
     lines = ["# Clean episodes: twin fidelity, runtime horizon, R95 proxy", "",
              f"Runs: {meta['runs']} (prefixes {', '.join(meta['prefixes'])}), "
              f"{a['episodes']} episodes; window = after the {meta['warmup_s']} s warm-up "
-             "and up to 1 s after the episode's last decision (later snapshots belong to the "
-             "teardown).", "",
+             "and up to 1 s after the episode's last decision. Later snapshots (tail) are left "
+             "out: the post window without decisions up to the episode duration, then the "
+             "teardown.", "",
              "## 1. Twin fidelity", "",
              "Snapshot columns read the stored NetworkSnapshot quality (fresh, complete, "
              "consistent; reasons can overlap). Invalid snapshots are split into: during a "
@@ -324,6 +330,10 @@ def report_md(s: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
                      f"{_f(g['consistency_mean_median'], 4)} | {g['decisions']} | "
                      f"{g['invalid_snapshot_decisions']} ({_f(g['invalid_snapshot_share'], 4)})"
                      " |")
+    tl = a["tail"]
+    lines += ["", f"Tail, left out above: post window {tl['post_snapshots']} snapshots, "
+              f"{tl['post_invalid']} invalid; after the episode duration "
+              f"{tl['after_end_snapshots']} snapshots, {tl['after_end_invalid']} invalid."]
     h = s["horizon"]
     hz, ha = h.get("horizon") or {}, h.get("horizon_with_age") or {}
     lines += ["", "## 2. Forecast horizon from measured latencies (estimate_horizon)", "",
@@ -370,16 +380,23 @@ def load_episode(run: Path, warmup_s: float, capacity: Mapping[str, float],
     decided = [cp._time(r["decided_at"]) - start for r in records]
     if not decided:
         raise ValueError("no decision record")
-    cut = max(decided) + 1.0          # later snapshots belong to the teardown (05/12)
-    rows = [r for r in snapshot_rows(cp.read_jsonl(run / "snapshots.jsonl"), start, warmup_s,
-                                     capacity) if r["t"] <= cut]
+    cut = max(decided) + 1.0          # window end (05/12): post window and teardown after it
+    end = float(meta.get("duration_s") or math.inf)
+    every = snapshot_rows(cp.read_jsonl(run / "snapshots.jsonl"), start, warmup_s, capacity)
+    rows = [r for r in every if r["t"] <= cut]
+    post = [r for r in every if cut < r["t"] <= end]
+    after = [r for r in every if r["t"] > end]
+    tail = {"post_snapshots": len(post), "post_invalid": sum(not r["valid"] for r in post),
+            "after_end_snapshots": len(after),
+            "after_end_invalid": sum(not r["valid"] for r in after)}
     if not rows:
         raise ValueError("no snapshot after the warm-up")
     d = decision_times(records, start, warmup_s)
     busiest = [max(b for _, b in r["pairs"]) for r in rows if r["pairs"]]
     return {"episode_id": meta["episode_id"], "method": meta["method"],
             "workload": meta["workload"], "seed": meta["seed"],
-            "fidelity": episode_fidelity(rows, executed_windows(records, start), transient_s),
+            "fidelity": {**episode_fidelity(rows, executed_windows(records, start), transient_s),
+                         "tail": tail},
             **d, "age_ms": [r["age_ms"] for r in rows if r["age_ms"] is not None],
             "pairs": [p for r in rows for p in r["pairs"]],
             "rt_episode_p95_ms": pct(busiest, 0.95)}

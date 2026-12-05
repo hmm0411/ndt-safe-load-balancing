@@ -348,3 +348,12 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   nó chỉ thể hiện khi có lỗi (D1-D3, DA). `runtime_fidelity.py` từ nay bỏ snapshot sau quyết định
   cuối cùng hơn 1 s và tách snapshot không hợp lệ theo thời điểm; kết quả chạy lại thay cho số 97.5%
   và 98.4% ở trên.
+- **05/12 — Độ trung thực của twin, số cuối** (`results/sensitivity/runtime_fidelity_{4c,2c}.md`,
+  commit `19c4b8a`). Cửa sổ = từ hết warm-up tới 1 s sau quyết định cuối của episode. 4C: snapshot
+  hợp lệ 98.07% (79757 snapshot, 480 episode), 2C: 98.64% (24979, 150 episode); toàn bộ snapshot
+  không hợp lệ nằm trong lúc giao dịch chuyển quyền (4C 1542/1542, 2C 339/339), đều là
+  `role_mismatch`; 0 sau giao dịch, 0 ở thời điểm khác; chuỗi dài nhất 3 snapshot. Static: 100%.
+  Ngoài lúc giao dịch, 100% snapshot hợp lệ. Quyết định `INVALID_SNAPSHOT`: 1/75516 (4C), 0/24227 (2C).
+  Đính chính mục trước: phần sau quyết định cuối không chỉ là dọn dẹp; vòng quyết định dừng ở 195 s
+  theo thiết kế (30 s warm-up + 165 s execute + 45 s post), rồi mới tới dọn dẹp. Script từ nay đếm
+  riêng phần đuôi: post window và sau khi hết `duration_s`.

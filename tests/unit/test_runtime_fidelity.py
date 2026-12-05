@@ -113,7 +113,7 @@ class CliTest(unittest.TestCase):
                 (run / "decisions/d2").mkdir(parents=True)
                 (run / "meta.json").write_text(json.dumps(
                     {"episode_id": eid, "method": method, "workload": "burst", "seed": 1,
-                     "workload_started_at": iso(0), "status": "OK"}))
+                     "workload_started_at": iso(0), "status": "OK", "duration_s": 55}))
                 (run / "snapshots.jsonl").write_text("\n".join(
                     json.dumps(snap(t, valid=t != 58, pps1=400 + 10 * t, rt1=rt))
                     for t in range(30, 60)))                       # 58 = teardown, dropped
@@ -129,6 +129,9 @@ class CliTest(unittest.TestCase):
             self.assertEqual(data["fidelity"]["all"]["episodes"], 2)
             self.assertEqual(data["fidelity"]["all"]["valid_share"], 1.0)
             self.assertEqual(data["fidelity"]["all"]["snapshots"], 44)    # 30..51 s, twice
+            self.assertEqual(data["fidelity"]["all"]["tail"],             # 52..55 / 56..59 s
+                             {"post_snapshots": 8, "post_invalid": 0,
+                              "after_end_snapshots": 8, "after_end_invalid": 2})
             self.assertEqual(data["horizon_decision_method"], "full")
             self.assertEqual(data["horizon"]["horizon"]["horizon_steps"], 3)
             proxy = data["r95_proxy"]["episode_p95_median_by_method_workload"]
