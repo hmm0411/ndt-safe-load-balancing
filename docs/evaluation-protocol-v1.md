@@ -357,3 +357,8 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   Đính chính mục trước: phần sau quyết định cuối không chỉ là dọn dẹp; vòng quyết định dừng ở 195 s
   theo thiết kế (30 s warm-up + 165 s execute + 45 s post), rồi mới tới dọn dẹp. Script từ nay đếm
   riêng phần đuôi: post window và sau khi hết `duration_s`.
+- **05/12 — Phần đuôi** (commit `3bd07ba`). Cửa sổ post (sau quyết định cuối tới hết `duration_s`,
+  workload vẫn chạy): 4C 1 snapshot không hợp lệ trên 21058 (B-threshold), 2C 0 trên 6520. Sau khi hết
+  `duration_s` (dọn dẹp): 4C 1047/2581, 2C 184/372 không hợp lệ. Vậy các snapshot lỗi ở cuối episode
+  là do dọn dẹp, không phải lỗi của twin khi hệ thống còn chạy. Snapshot lỗi duy nhất trong cửa sổ post
+  chưa được xem riêng.
