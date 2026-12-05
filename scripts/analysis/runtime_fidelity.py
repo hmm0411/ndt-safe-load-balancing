@@ -6,13 +6,18 @@
 
 Declared 05/12 (docs/evaluation-protocol-v1.md) before running; descriptive, no test.
 
-1. Twin fidelity: after the warm-up, the share of Hard-Gate-valid snapshots, why the others
-   failed (stale, incomplete, inconsistent, twinning rate below the minimum; one snapshot can
-   fail several), and how many fall within ``--transient-s`` after an executed migration.
-2. Horizon: pooled P95 of snapshot collection latency (max over controllers), decision time
+1. Twin fidelity: after the warm-up, the share of valid snapshots as stored by the runner
+   (``NetworkSnapshot.quality``: fresh, complete, consistent; the twinning rate is applied
+   later by the twin and is not stored, so the Hard Gate itself is read from the decisions:
+   share of INVALID_SNAPSHOT), why the others failed (one snapshot can fail several), the role
+   consistency score, the data age, and how many fall within ``--transient-s`` after an
+   executed migration. (Revised 05/12 after the first run: the declared definition assumed
+   twin-state fields that the stored snapshots do not have.)
+2. Horizon: pooled P95 of the collection latency recorded with each decision, decision time
    (summed stage timings of EXECUTE decisions, method ``full``) and transaction time, fed to
    ``estimate_horizon`` (src/twin/forecasting/horizon.py) with the sampling step.
-3. R95 proxy: the controllers' own ``response_p95_ms`` against their utilization (binned
+3. R95 proxy: the controllers' own ``response_p95_ms`` against U = processed Packet-In rate
+   / c_safe of the campaign config (binned
    medians and a Spearman rank correlation), and per method x workload the median over
    episodes of each episode's P95 of the busiest controller's value.
 Writes <out>.json and <out>.md.
@@ -39,7 +44,7 @@ from src.twin.forecasting.horizon import RuntimeLatency, estimate_horizon  # noq
 
 EXECUTED = ("COMMITTED", "RESTORED", "FAILED")
 U_BINS = (0.0, 0.5, 0.8, 1.0, 1.2)
-REASONS = ("stale", "incomplete", "inconsistent", "twinning", "other")
+REASONS = ("stale", "incomplete", "inconsistent", "other")
 
 
 def pct(values: Iterable[float], q: float) -> float | None:
@@ -65,38 +70,29 @@ def _num(value: Any) -> float | None:
 
 
 def snapshot_rows(snapshots: Iterable[Mapping[str, Any]], start: float, warmup_s: float,
-                  limits: Mapping[str, float]) -> list[dict[str, Any]]:
-    """One row per snapshot after the warm-up, with the reasons it failed the Hard Gate."""
+                  capacity: Mapping[str, float]) -> list[dict[str, Any]]:
+    """One row per stored snapshot after the warm-up, with the quality flags that failed."""
     rows = []
     for snap in snapshots:
         t = cp._time(snap["created_at"]) - start
         if t < warmup_s:
             continue
         q = snap.get("quality") or {}
-        ctrls = snap.get("controllers") or []
-        age, rate = _num(q.get("age_of_twin_ms")), _num(q.get("twinning_rate"))
-        completeness = _num(q.get("completeness_ratio"))
-        reasons = []
-        if age is not None and age > limits["max_age_ms"]:
-            reasons.append("stale")
-        if completeness is not None and completeness < limits["min_completeness"]:
-            reasons.append("incomplete")
-        if q.get("consistent") is False:
-            reasons.append("inconsistent")
-        if rate is not None and rate < limits["min_twinning_rate"]:
-            reasons.append("twinning")
         valid = q.get("valid") is True
+        reasons = [name for name, flag in (("stale", "fresh"), ("incomplete", "complete"),
+                                           ("inconsistent", "consistent"))
+                   if q.get(flag) is False]
         if not valid and not reasons:
             reasons.append("other")
-        collection = [v for v in (_num(c.get("collection_latency_ms")) for c in ctrls)
-                      if v is not None]
-        rows.append({
-            "t": t, "valid": valid, "reasons": reasons if not valid else [],
-            "twinning_rate": rate, "quality_score": _num(q.get("quality_score")),
-            "age_ms": age, "collection_ms": max(collection) if collection else None,
-            "pairs": [(u, r) for u, r in ((_num(c.get("utilization")),
-                                           _num(c.get("response_p95_ms"))) for c in ctrls)
-                      if u is not None and r is not None]})
+        pairs = []
+        for c in snap.get("controllers") or []:
+            pps, rt = _num(c.get("processed_packet_in_rate")), _num(c.get("response_p95_ms"))
+            cap = capacity.get(str(c.get("controller_id")))
+            if pps is not None and rt is not None and cap:
+                pairs.append((pps / float(cap), rt))
+        rows.append({"t": t, "valid": valid, "reasons": reasons if not valid else [],
+                     "consistency": _num(q.get("consistency_score")),
+                     "age_ms": _num(q.get("max_data_age_ms")), "pairs": pairs})
     return sorted(rows, key=lambda r: r["t"])
 
 
@@ -127,22 +123,29 @@ def episode_fidelity(rows: Sequence[Mapping[str, Any]],
         for k in r["reasons"]:
             reasons[k] += 1
     invalid = sum(not r["valid"] for r in rows)
-    rates = [r["twinning_rate"] for r in rows if r["twinning_rate"] is not None]
-    scores = [r["quality_score"] for r in rows if r["quality_score"] is not None]
+    scores = [r["consistency"] for r in rows if r["consistency"] is not None]
     return {"snapshots": len(rows), "invalid": invalid, "invalid_after_migration": after,
             "longest_invalid_run": longest, "reasons": reasons,
-            "twinning_rate_min": min(rates, default=None),
-            "quality_score_mean": sum(scores) / len(scores) if scores else None}
+            "consistency_min": min(scores, default=None),
+            "consistency_mean": sum(scores) / len(scores) if scores else None}
 
 
 def decision_times(records: Iterable[Mapping[str, Any]], start: float,
-                   warmup_s: float) -> tuple[list[float], list[float], int]:
-    """(summed stage timings of EXECUTE decisions, transaction seconds, INVALID_SNAPSHOT)."""
-    totals, tx, invalid = [], [], 0
+                   warmup_s: float) -> dict[str, Any]:
+    """After the warm-up: summed stage timings of EXECUTE decisions, transaction seconds,
+    collection latency recorded with each decision, decisions and INVALID_SNAPSHOT counts."""
+    totals: list[float] = []
+    tx: list[float] = []
+    collection: list[float] = []
+    invalid = decisions = 0
     for r in records:
         if cp._time(r["decided_at"]) - start < warmup_s:
             continue
+        decisions += 1
         invalid += r.get("status") == "INVALID_SNAPSHOT"
+        c = _num(r.get("collection_latency_ms"))
+        if c is not None:
+            collection.append(c)
         if r.get("mode") != "DRY_RUN":
             totals.append(sum(v for v in (_num(x) for x in (r.get("timings_ms") or {}).values())
                               if v is not None))
@@ -151,7 +154,8 @@ def decision_times(records: Iterable[Mapping[str, Any]], start: float,
             d = _num(t.get("duration_s"))
             if d is not None:
                 tx.append(d)
-    return totals, tx, invalid
+    return {"decision_ms": totals, "transaction_s": tx, "collection_ms": collection,
+            "decisions": decisions, "invalid_decisions": invalid}
 
 
 def spearman(xs: Sequence[float], ys: Sequence[float]) -> float | None:
@@ -221,18 +225,21 @@ def summarize(episodes: Sequence[Mapping[str, Any]], step_s: float) -> dict[str,
         inv = sum(e["fidelity"]["invalid"] for e in group)
         after = sum(e["fidelity"]["invalid_after_migration"] for e in group)
         reasons = {k: sum(e["fidelity"]["reasons"][k] for e in group) for k in REASONS}
-        rates = [e["fidelity"]["twinning_rate_min"] for e in group
-                 if e["fidelity"]["twinning_rate_min"] is not None]
-        scores = [e["fidelity"]["quality_score_mean"] for e in group
-                  if e["fidelity"]["quality_score_mean"] is not None]
+        mins = [e["fidelity"]["consistency_min"] for e in group
+                if e["fidelity"]["consistency_min"] is not None]
+        means = [e["fidelity"]["consistency_mean"] for e in group
+                 if e["fidelity"]["consistency_mean"] is not None]
+        decisions = sum(e["decisions"] for e in group)
+        blocked = sum(e["invalid_decisions"] for e in group)
         return {"episodes": len(group), "snapshots": n, "valid_share": (n - inv) / n if n else None,
                 "invalid": inv, "invalid_after_migration": after, "reasons": reasons,
                 "episodes_with_invalid": sum(e["fidelity"]["invalid"] > 0 for e in group),
                 "longest_invalid_run_max": max((e["fidelity"]["longest_invalid_run"]
                                                 for e in group), default=None),
-                "twinning_rate_min": min(rates, default=None),
-                "quality_score_mean_median": median(scores),
-                "invalid_snapshot_decisions": sum(e["invalid_decisions"] for e in group)}
+                "consistency_min": min(mins, default=None),
+                "consistency_mean_median": median(means),
+                "decisions": decisions, "invalid_snapshot_decisions": blocked,
+                "invalid_snapshot_share": blocked / decisions if decisions else None}
 
     pairs = [p for e in episodes for p in e["pairs"]]
     r95: dict[str, dict[str, float | None]] = defaultdict(dict)
@@ -270,17 +277,17 @@ def report_md(s: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
     a = s["fidelity"]["all"]
     lines = ["# Clean episodes: twin fidelity, runtime horizon, R95 proxy", "",
              f"Runs: {meta['runs']} (prefixes {', '.join(meta['prefixes'])}), "
-             f"{a['episodes']} episodes, warm-up {meta['warmup_s']} s dropped. "
-             f"Hard Gate limits: age <= {meta['limits']['max_age_ms']} ms, completeness >= "
-             f"{meta['limits']['min_completeness']}, twinning rate >= "
-             f"{meta['limits']['min_twinning_rate']}.", "",
+             f"{a['episodes']} episodes, warm-up {meta['warmup_s']} s dropped.", "",
              "## 1. Twin fidelity", "",
-             f"Invalid within {meta['transient_s']} s after an executed migration's transaction "
-             "= 'after migration'. Reasons can overlap.", "",
+             "Snapshot columns read the stored NetworkSnapshot quality (fresh, complete, "
+             "consistent; reasons can overlap). Invalid within "
+             f"{meta['transient_s']} s after an executed migration's transaction = 'after "
+             "migration'. The Hard Gate (which also needs twinning rate >= 0.95) is read from "
+             "the decisions: INVALID_SNAPSHOT / all decisions after the warm-up.", "",
              "| method | episodes | snapshots | valid share | invalid (after migration) | "
              "episodes with invalid | longest invalid run (snapshots) | stale | incomplete | "
-             "inconsistent | twinning | other | min twinning rate | quality score (median "
-             "of episode means) | INVALID_SNAPSHOT decisions |",
+             "inconsistent | other | min role consistency | role consistency (median of "
+             "episode means) | decisions | INVALID_SNAPSHOT (share) |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, g in [*s["fidelity"]["by_method"].items(), ("all", a)]:
         r = g["reasons"]
@@ -288,24 +295,26 @@ def report_md(s: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
                      f" | {g['invalid']} ({g['invalid_after_migration']}) | "
                      f"{g['episodes_with_invalid']} | {_f(g['longest_invalid_run_max'])} | "
                      f"{r['stale']} | {r['incomplete']} | {r['inconsistent']} | "
-                     f"{r['twinning']} | {r['other']} | {_f(g['twinning_rate_min'])} | "
-                     f"{_f(g['quality_score_mean_median'])} | "
-                     f"{g['invalid_snapshot_decisions']} |")
+                     f"{r['other']} | {_f(g['consistency_min'])} | "
+                     f"{_f(g['consistency_mean_median'], 4)} | {g['decisions']} | "
+                     f"{g['invalid_snapshot_decisions']} ({_f(g['invalid_snapshot_share'], 4)})"
+                     " |")
     h = s["horizon"]
     hz, ha = h.get("horizon") or {}, h.get("horizon_with_age") or {}
     lines += ["", "## 2. Forecast horizon from measured latencies (estimate_horizon)", "",
               f"Pooled P95 (nearest rank). Decision time: EXECUTE decisions of method "
               f"`{s['horizon_decision_method']}`; transaction: every executed migration.", "",
               "| quantity | n | P95 (ms) |", "|---|---|---|",
-              f"| collection latency (max over controllers) | {h['n']['collection']} | "
+              f"| collection latency recorded with each decision | {h['n']['collection']} | "
               f"{_f(h['collection_p95_ms'], 1)} |",
-              f"| age of the twin | {h['n']['age']} | {_f(h['age_of_twin_p95_ms'], 1)} |",
+              f"| data age of the snapshot (max_data_age_ms) | {h['n']['age']} | "
+              f"{_f(h['age_of_twin_p95_ms'], 1)} |",
               f"| decision time | {h['n']['decision']} | {_f(h['decision_p95_ms'], 2)} |",
               f"| transaction time | {h['n']['transaction']} | "
               f"{_f(h['transaction_p95_ms'], 1)} |", "",
               f"Required lead time (collection + decision + transaction): "
               f"{_f(hz.get('required_lead_time_seconds'))} s -> h = "
-              f"{_f(hz.get('horizon_steps'))} steps of {h['step_s']} s. With the twin's age "
+              f"{_f(hz.get('horizon_steps'))} steps of {h['step_s']} s. With the data age "
               f"instead of the collection latency: {_f(ha.get('required_lead_time_seconds'))} s"
               f" -> h = {_f(ha.get('horizon_steps'))}. Deployed (provisional): "
               f"{meta['provisional_h']} steps.", "",
@@ -327,23 +336,21 @@ def report_md(s: Mapping[str, Any], meta: Mapping[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def load_episode(run: Path, warmup_s: float, limits: Mapping[str, float],
+def load_episode(run: Path, warmup_s: float, capacity: Mapping[str, float],
                  transient_s: float) -> dict[str, Any]:
     meta = json.loads((run / "meta.json").read_text(encoding="utf-8"))
     start = cp._time(meta["workload_started_at"])
     records = [json.loads(p.read_text(encoding="utf-8"))
                for p in sorted(run.glob("decisions/*/record.json"))]
-    rows = snapshot_rows(cp.read_jsonl(run / "snapshots.jsonl"), start, warmup_s, limits)
+    rows = snapshot_rows(cp.read_jsonl(run / "snapshots.jsonl"), start, warmup_s, capacity)
     if not rows:
         raise ValueError("no snapshot after the warm-up")
-    decision, tx, invalid = decision_times(records, start, warmup_s)
+    d = decision_times(records, start, warmup_s)
     busiest = [max(b for _, b in r["pairs"]) for r in rows if r["pairs"]]
     return {"episode_id": meta["episode_id"], "method": meta["method"],
             "workload": meta["workload"], "seed": meta["seed"],
             "fidelity": episode_fidelity(rows, executed_windows(records, start, transient_s)),
-            "invalid_decisions": invalid, "decision_ms": decision, "transaction_s": tx,
-            "collection_ms": [r["collection_ms"] for r in rows if r["collection_ms"] is not None],
-            "age_ms": [r["age_ms"] for r in rows if r["age_ms"] is not None],
+            **d, "age_ms": [r["age_ms"] for r in rows if r["age_ms"] is not None],
             "pairs": [p for r in rows for p in r["pairs"]],
             "rt_episode_p95_ms": pct(busiest, 0.95)}
 
@@ -353,18 +360,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--runs", type=Path, required=True)
     ap.add_argument("--prefix", nargs="+", required=True, help="clean scenarios, e.g. B- C- F-")
     ap.add_argument("--config", type=Path, default=ROOT / "configs/experiments/campaign_4c_v1.yaml")
-    ap.add_argument("--telemetry", type=Path, default=ROOT / "configs/telemetry.yaml")
     ap.add_argument("--forecast", type=Path, default=ROOT / "configs/forecasting/forecast.yaml")
     ap.add_argument("--transient-s", type=float, default=40.0)
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(argv)
 
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
-    tel = yaml.safe_load(args.telemetry.read_text(encoding="utf-8"))
     fc = yaml.safe_load(args.forecast.read_text(encoding="utf-8"))
-    limits = {"max_age_ms": float(tel["freshness_max_age_ms"]),
-              "min_completeness": float(tel["twin_quality"]["min_completeness_ratio"]),
-              "min_twinning_rate": float(tel["twin_quality"]["min_twinning_rate"])}
+    capacity = {str(k): float(v["c_safe_pps"]) for k, v in json.loads(
+        (ROOT / str(cfg["capacity"])).read_text(encoding="utf-8"))["controllers"].items()}
     warmup_s = float(cfg["warmup_s"])
     episodes, problems = [], []
     for prefix in args.prefix:
@@ -375,7 +379,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if meta.get("status", "OK") != "OK":
                     problems.append(f"{run.name}: status {meta.get('status')} (skipped)")
                     continue
-                episodes.append(load_episode(run, warmup_s, limits, args.transient_s))
+                episodes.append(load_episode(run, warmup_s, capacity, args.transient_s))
             except (OSError, ValueError, KeyError) as exc:
                 problems.append(f"{run.name}: {exc}")
     if not episodes:
@@ -383,7 +387,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     step_s = float(fc["sampling"]["interval_seconds"])
     summary = summarize(episodes, step_s)
     meta_out = {"runs": str(args.runs), "prefixes": list(args.prefix), "warmup_s": warmup_s,
-                "limits": limits, "transient_s": args.transient_s,
+                "capacity": capacity, "transient_s": args.transient_s,
                 "provisional_h": fc["horizon"]["provisional"]["horizon_steps"],
                 "problems": problems}
     args.out.parent.mkdir(parents=True, exist_ok=True)

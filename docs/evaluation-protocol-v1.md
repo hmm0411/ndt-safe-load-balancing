@@ -304,3 +304,13 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   seed 42 phải tái tạo đúng RMSE test đã đóng băng. Báo cáo tỉ số RMSE so với persistence trên
   validation, test (cả theo workload) và hot-switch, độ chênh giữa các seed, và số seed RF có
   RMSE test thấp hơn XGBoost. Không lưu mô hình, không đổi mô hình triển khai.
+- **05/12 (sau lần chạy đầu) — sửa định nghĩa (1)-(3) cho khớp với dữ liệu đã lưu.** Lần chạy đầu
+  (commit `b767cc7`) cho thấy `snapshots.jsonl` lưu `NetworkSnapshot` (cờ fresh, complete,
+  consistent, `consistency_score`, `max_data_age_ms`), không có các trường của TwinState
+  (twinning rate, quality score, `collection_latency_ms`, `utilization`). Vì vậy:
+  - lý do snapshot không hợp lệ đọc từ cờ fresh/complete/consistent;
+  - Hard Gate (cần thêm twinning rate ≥ 0.95) được đo bằng tỉ lệ quyết định `INVALID_SNAPSHOT`;
+  - độ trễ thu thập lấy từ `collection_latency_ms` ghi trong mỗi bản ghi quyết định;
+  - U = processed Packet-In rate / c_safe trong file capacity của config chiến dịch.
+  Phần (4) không đổi. Kết quả của lần chạy đầu có thể bỏ, vì các cột đó rỗng; số dùng cho báo cáo là
+  của lần chạy lại.

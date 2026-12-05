@@ -10,28 +10,30 @@ from typing import Any
 from scripts.analysis import runtime_fidelity as rf
 
 T0 = datetime(2026, 12, 1, tzinfo=timezone.utc)
-LIMITS = {"max_age_ms": 2500.0, "min_completeness": 1.0, "min_twinning_rate": 0.95}
+CAP = {"c1": 1000.0, "c2": 500.0}
 
 
 def iso(t: float) -> str:
     return (T0 + timedelta(seconds=t)).isoformat()
 
 
-def snap(t: float, valid: bool = True, age: float = 800.0, rate: float = 1.0,
-         consistent: bool = True, u1: float = 0.5, rt1: float = 0.8) -> dict[str, Any]:
+def snap(t: float, valid: bool = True, fresh: bool = True, consistent: bool = True,
+         pps1: float = 500.0, rt1: float = 0.8, score: float = 1.0) -> dict[str, Any]:
+    """A stored NetworkSnapshot (src/schemas/snapshot.py)."""
     return {"created_at": iso(t),
-            "controllers": [{"controller_id": "c1", "utilization": u1, "response_p95_ms": rt1,
-                             "collection_latency_ms": 500.0},
-                            {"controller_id": "c2", "utilization": 0.2, "response_p95_ms": 0.7,
-                             "collection_latency_ms": 650.0}],
-            "quality": {"valid": valid, "age_of_twin_ms": age, "twinning_rate": rate,
-                        "completeness_ratio": 1.0, "consistent": consistent,
-                        "quality_score": 0.9}}
+            "controllers": [{"controller_id": "c1", "processed_packet_in_rate": pps1,
+                             "response_p95_ms": rt1},
+                            {"controller_id": "c2", "processed_packet_in_rate": 100.0,
+                             "response_p95_ms": 0.7}],
+            "quality": {"valid": valid, "fresh": fresh, "complete": True,
+                        "consistent": consistent, "consistency_score": score,
+                        "max_data_age_ms": 900.0}}
 
 
 def record(t: float, status: str, total_ms: float, duration: float | None = None,
            mode: str = "EXECUTE") -> dict[str, Any]:
     r: dict[str, Any] = {"decided_at": iso(t), "status": status, "mode": mode,
+                         "collection_latency_ms": 600.0,
                          "timings_ms": {"forecast": total_ms / 2, "candidate": total_ms / 2}}
     if duration is not None:
         r["transaction"] = {"status": status, "duration_s": duration}
@@ -57,15 +59,16 @@ class HelpersTest(unittest.TestCase):
 
 class EpisodeTest(unittest.TestCase):
     def test_reasons_after_migration_and_runs(self) -> None:
-        snaps = [snap(10), snap(31), snap(32, valid=False, consistent=False),
-                 snap(33, valid=False, rate=0.9), snap(34, valid=False, age=3000.0, rate=0.9),
-                 snap(35), snap(90, valid=False)]
-        rows = rf.snapshot_rows(snaps, T0.timestamp(), 30.0, LIMITS)
+        snaps = [snap(10), snap(31), snap(32, valid=False, consistent=False, score=0.95),
+                 snap(33, valid=False, fresh=False),
+                 snap(34, valid=False, fresh=False, consistent=False), snap(35),
+                 snap(90, valid=False)]
+        rows = rf.snapshot_rows(snaps, T0.timestamp(), 30.0, CAP)
         self.assertEqual(len(rows), 6)                                  # warm-up dropped
-        self.assertEqual(rows[0]["collection_ms"], 650.0)
+        self.assertEqual(rows[0]["pairs"], [(0.5, 0.8), (0.2, 0.7)])    # U = pps / c_safe
         self.assertEqual(rows[1]["reasons"], ["inconsistent"])
-        self.assertEqual(rows[2]["reasons"], ["twinning"])
-        self.assertEqual(rows[3]["reasons"], ["stale", "twinning"])
+        self.assertEqual(rows[2]["reasons"], ["stale"])
+        self.assertEqual(rows[3]["reasons"], ["stale", "inconsistent"])
         self.assertEqual(rows[-1]["reasons"], ["other"])
         windows = rf.executed_windows([record(31.5, "COMMITTED", 4.0, 2.0),
                                        record(50, "NO_SAFE_ACTION", 4.0)],
@@ -74,16 +77,18 @@ class EpisodeTest(unittest.TestCase):
         fid = rf.episode_fidelity(rows, windows)
         self.assertEqual((fid["snapshots"], fid["invalid"], fid["invalid_after_migration"],
                           fid["longest_invalid_run"]), (6, 4, 3, 3))
-        self.assertEqual(fid["reasons"], {"stale": 1, "incomplete": 0, "inconsistent": 1,
-                                          "twinning": 2, "other": 1})
-        self.assertEqual(fid["twinning_rate_min"], 0.9)
+        self.assertEqual(fid["reasons"], {"stale": 2, "incomplete": 0, "inconsistent": 2,
+                                          "other": 1})
+        self.assertEqual(fid["consistency_min"], 0.95)
 
     def test_decision_times_skip_warmup_and_dry_run(self) -> None:
         recs = [record(10, "NO_RISK", 99.0), record(40, "NO_RISK", 3.0),
                 record(41, "NO_RISK", 50.0, mode="DRY_RUN"),
                 record(42, "COMMITTED", 8.0, 1.8), record(43, "INVALID_SNAPSHOT", 1.0)]
-        totals, tx, invalid = rf.decision_times(recs, T0.timestamp(), 30.0)
-        self.assertEqual((totals, tx, invalid), ([3.0, 8.0, 1.0], [1.8], 1))
+        d = rf.decision_times(recs, T0.timestamp(), 30.0)
+        self.assertEqual((d["decision_ms"], d["transaction_s"], d["decisions"],
+                          d["invalid_decisions"]), ([3.0, 8.0, 1.0], [1.8], 4, 1))
+        self.assertEqual(d["collection_ms"], [600.0] * 4)
 
     def test_horizon_block(self) -> None:
         h = rf.horizon_block([600.0] * 20, [900.0] * 20, [9.0] * 20, [2.2] * 20, 1.0)
@@ -105,7 +110,7 @@ class CliTest(unittest.TestCase):
                     {"episode_id": eid, "method": method, "workload": "burst", "seed": 1,
                      "workload_started_at": iso(0), "status": "OK"}))
                 (run / "snapshots.jsonl").write_text("\n".join(
-                    json.dumps(snap(t, u1=0.4 + t / 100, rt1=rt)) for t in range(30, 60)))
+                    json.dumps(snap(t, pps1=400 + 10 * t, rt1=rt)) for t in range(30, 60)))
                 (run / "decisions/d1/record.json").write_text(
                     json.dumps(record(40, "COMMITTED", 8.0, 2.0)))
             (runs / "C-x").mkdir()                                     # not a clean prefix
