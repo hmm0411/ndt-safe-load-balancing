@@ -23,6 +23,12 @@
         "stale": 0
       },
       "snapshots": 24979,
+      "tail": {
+        "after_end_invalid": 184,
+        "after_end_snapshots": 372,
+        "post_invalid": 0,
+        "post_snapshots": 6520
+      },
       "valid_share": 0.9864286000240202
     },
     "by_method": {
@@ -49,6 +55,12 @@
           "stale": 0
         },
         "snapshots": 8320,
+        "tail": {
+          "after_end_invalid": 62,
+          "after_end_snapshots": 125,
+          "post_invalid": 0,
+          "post_snapshots": 2180
+        },
         "valid_share": 0.9818509615384615
       },
       "static": {
@@ -72,6 +84,12 @@
           "stale": 0
         },
         "snapshots": 8341,
+        "tail": {
+          "after_end_invalid": 60,
+          "after_end_snapshots": 124,
+          "post_invalid": 0,
+          "post_snapshots": 2159
+        },
         "valid_share": 1.0
       },
       "threshold": {
@@ -97,6 +115,12 @@
           "stale": 0
         },
         "snapshots": 8318,
+        "tail": {
+          "after_end_invalid": 62,
+          "after_end_snapshots": 123,
+          "post_invalid": 0,
+          "post_snapshots": 2181
+        },
         "valid_share": 0.9773984130800674
       }
     }

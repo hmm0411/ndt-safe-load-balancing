@@ -1,6 +1,6 @@
 # Clean episodes: twin fidelity, runtime horizon, R95 proxy
 
-Runs: /home/tntvy112_gmail_com/w15-day5/data/experiment_runs/campaign_2c (prefixes B2-), 150 episodes; window = after the 30.0 s warm-up and up to 1 s after the episode's last decision (later snapshots belong to the teardown).
+Runs: /home/tntvy112_gmail_com/w15-day5/data/experiment_runs/campaign_2c (prefixes B2-), 150 episodes; window = after the 30.0 s warm-up and up to 1 s after the episode's last decision. Later snapshots (tail) are left out: the post window without decisions up to the episode duration, then the teardown.
 
 ## 1. Twin fidelity
 
@@ -12,6 +12,8 @@ Snapshot columns read the stored NetworkSnapshot quality (fresh, complete, consi
 | static | 50 | 8341 | 1.0000 | 0: 0 / 0 / 0 | 0 | 0 | 0 | 0 | 0 | - | 1.000 | 1.0000 | 8191 | 0 (0.0000) |
 | threshold | 50 | 8318 | 0.9774 | 188: 188 / 0 / 0 | 33 | 2 | 0 | 0 | 188 | role_mismatch 188 | 0.950 | 0.9994 | 8003 | 0 (0.0000) |
 | all | 150 | 24979 | 0.9864 | 339: 339 / 0 / 0 | 73 | 3 | 0 | 0 | 339 | role_mismatch 339 | 0.950 | 1.0000 | 24227 | 0 (0.0000) |
+
+Tail, left out above: post window 6520 snapshots, 0 invalid; after the episode duration 372 snapshots, 184 invalid.
 
 ## 2. Forecast horizon from measured latencies (estimate_horizon)
 
