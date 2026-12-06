@@ -10,13 +10,15 @@ import { events } from './pages/events.js';
 import { results } from './pages/results.js';
 import { models } from './pages/models.js';
 import { settings } from './pages/settings.js';
+import { control } from './pages/control.js';
+import { startLive, stopLive } from './live.js';
 
 const NAV = [
   ['Network', [[overview, '◈'], [controllers, '▤'], [switches, '⌘']]],
   ['NDT & AI', [[twin, '◇'], [forecast, '⌁'], [models, '▦']]],
   ['Migration', [[gate, '✦'], [execution, '↗'], [calibration, '⟳']]],
   ['Evaluation', [[results, '▥'], [events, '≡']]],
-  ['System', [[settings, '⚙']]],
+  ['System', [[settings, '⚙'], [control, '⏻']]],
 ];
 const PAGES = Object.fromEntries(NAV.flatMap(([, ps]) => ps.map(([p]) => [p.id, p])));
 const NEEDS_EPISODE = new Set(['overview', 'controllers', 'switches', 'twin', 'forecast', 'gate', 'execution', 'calibration', 'events']);
@@ -27,12 +29,30 @@ $('nav').innerHTML = NAV.map(([g, ps]) => `<div class="group">${g}</div>${ps.map
 $('nav').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b) go(b.dataset.page); });
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g) { e.preventDefault(); go(g.dataset.goto); } });
 $('navToggle').onclick = () => { S.set.hideNav = !S.set.hideNav; saveSettings(); applyNav(); };
-function applyNav() { document.body.classList.toggle('nav-hidden', !!S.set.hideNav); }
+function applyNav() {
+  document.body.classList.toggle('nav-hidden', !!S.set.hideNav);
+  let b = $('navEdge');
+  if (!b) {
+    b = document.createElement('button'); b.id = 'navEdge'; b.className = 'navedge';
+    b.onclick = () => $('navToggle').click(); document.body.appendChild(b);
+  }
+  b.textContent = S.set.hideNav ? '›' : '‹';
+  b.title = S.set.hideNav ? 'Show the side menu (m)' : 'Hide the side menu to focus on the page (m)';
+}
 
 function go(id) {
   page = PAGES[id] || overview;
   try { history.replaceState(null, '', `${location.search}#${page.id}`); } catch (_) { /* file:// */ }
   mount();
+}
+
+const NO_DEC = new Set(['gate', 'execution', 'calibration', 'events']);
+function liveNote(root) {
+  if (S.set.mode !== 'live' || !NO_DEC.has(page.id) || root.querySelector('.live-note')) return;
+  root.insertAdjacentHTML('afterbegin', '<div class="alert live-note">LIVE shows what the API gives: ownership, Packet-In, '
+    + 'forecast and quality. The orchestrator has no endpoint for decisions or transactions, so this tab is empty here even '
+    + 'when a migration happens (watch the owner change in Overview). When the episode ends, export it and open it under '
+    + 'Data = Replay LIVE runs for the full detail.</div>');
 }
 
 function mount() {
@@ -41,11 +61,15 @@ function mount() {
   $('pageTitle').textContent = page.title;
   $('pageSub').textContent = page.sub;
   const root = $('page');
+  if (NEEDS_EPISODE.has(page.id) && !S.ep && S.set.mode === 'live') {
+    root.innerHTML = `<div class="empty">Waiting for the orchestrator${S.live?.error ? `<br><b class="red">${esc(S.live.error)}</b>` : ''}<br><span class="mono">${esc(S.live?.base || location.origin)}/api/v1/twin/state</span></div>`;
+    return;
+  }
   if (NEEDS_EPISODE.has(page.id) && !S.ep) {
     root.innerHTML = `<div class="empty">${S.error ? `<b class="red">${esc(S.error)}</b><br>` : ''}No episode loaded. Pick one in the bar above.<br><br>The replay files come from the VM: <span class="mono">scripts/analysis/export_episodes.py</span> → <span class="mono">data/replay/replay_4c/</span>.<br>Serve the repo root: <span class="mono">python3 -m http.server 8080</span>, then open <span class="mono">http://localhost:8080/dashboard/app.html</span>. The data path can be changed in Settings.</div>`;
     return;
   }
-  Promise.resolve(page.mount(root)).catch((e) => { root.innerHTML = `<div class="empty red">${esc(e.stack || e)}</div>`; });
+  Promise.resolve(page.mount(root)).then(() => liveNote(root)).catch((e) => { root.innerHTML = `<div class="empty red">${esc(e.stack || e)}</div>`; });
 }
 
 // ---- episode picker (cascading: scenario → workload → method → seed) ----
@@ -82,6 +106,8 @@ async function openEntry(entry, t = null) {
 async function loadSource() {
   S.ep = null; S.cmp = null; S.error = null;
   applyNav();
+  stopLive();
+  if (S.set.mode === 'live') { S.index = { episodes: [] }; startLive(qs.get('live') ?? S.set.liveBase ?? ''); header(); mount(); return; }
   try {
     await loadIndex(qs.get('data') || S.set.source);
     const want = S.index.episodes.find((e) => e.id === (qs.get('ep') || S.set.lastEp)) || S.index.episodes[0];
@@ -130,9 +156,30 @@ document.addEventListener('keydown', (e) => {
   if (e.key === ' ') { e.preventDefault(); play(); } else if (e.key === 'ArrowRight') { e.shiftKey ? nextExec(1) : seek(S.t + 1); } else if (e.key === 'ArrowLeft') { e.shiftKey ? nextExec(-1) : seek(S.t - 1); } else if (e.key === 'm') { $('navToggle').click(); }
 });
 
+const SRC = [['../data/replay/replay_4c/index.json', 'Replay 4C'], ['../data/replay/replay_2c/index.json', 'Replay 2C'],
+  ['../data/replay/replay_live/index.json', 'Replay LIVE runs']];
+function syncSource() {
+  const live = S.set.mode === 'live', sel = $('pk-src');
+  if (!sel.options.length) {
+    sel.innerHTML = SRC.map(([v, l]) => `<option value="${esc(v)}">${l}</option>`).join('')
+      + '<option value="live">LIVE (running system)</option>';
+    sel.onchange = () => {
+      if (sel.value === 'live') S.set.mode = 'live';
+      else { S.set.mode = 'replay'; S.set.source = sel.value; }
+      saveSettings(); emit('source');
+    };
+  }
+  if (!live && ![...sel.options].some((o) => o.value === S.set.source)) sel.add(new Option(S.set.source, S.set.source));
+  sel.value = live ? 'live' : S.set.source;
+  const rep = '.tbar-row:first-child > :not(.pk-src):not(.spacer):not(.tclock), .tbar-row + .tbar-row, .tlegend';
+  document.querySelectorAll(rep).forEach((e) => { e.style.display = live ? 'none' : ''; });
+  document.querySelector('.sidebottom .txt').textContent = live ? 'LIVE: real system, read-only API' : 'Replay of recorded episodes';
+}
+
 function header() {
   const ep = S.ep;
-  $('modePill').textContent = 'REPLAY';
+  $('modePill').textContent = S.set.mode === 'live' ? 'LIVE' : 'REPLAY';
+  syncSource();
   $('epPill').textContent = ep ? ep.episode.id : 'NO EPISODE';
   $('scalePill').textContent = ep ? `${ep.controllers.length}C${ep.switches.length}S` : '—';
   $('runPill').textContent = `MODEL ${ep?.forecast?.model_version || '—'}`;
@@ -143,18 +190,21 @@ function tick() {
   const ep = S.ep;
   if (!ep) { $('tclock').textContent = '—'; $('snapPill').textContent = 'SNAPSHOT —'; return; }
   const T = ep.duration || 1;
-  $('tclock').textContent = `t = ${fmt(S.t, 1)} / ${fmt(T, 0)} s`;
+  $('tclock').textContent = ep.live ? `LIVE · ${fmt(S.t, 0)} s` : `t = ${fmt(S.t, 1)} / ${fmt(T, 0)} s`;
   $('thead').style.left = `${(100 * S.t) / T}%`;
   $('tfill').style.width = `${(100 * S.t) / T}%`;
   const f = frameAt(ep, S.t);
   $('snapPill').textContent = `${f.id || 'SNAPSHOT —'} · ${f.valid ? 'VALID' : 'INVALID'}`;
   $('snapPill').className = `pill ${f.valid ? 'ok' : 'bad'}`;
+  if (ep.live && S.live && !S.live.ok) { $('snapPill').textContent = 'LIVE · API ERROR'; $('snapPill').className = 'pill bad'; }
 }
 
 on((kind) => {
   if (kind === 'source') { loadSource(); return; }
   if (kind === 'remount') { mount(); return; }
   if (kind === 'play') { $('btnPlay').textContent = S.playing ? '❚❚ Pause' : '▶ Play'; return; }
+  if (kind === 'source-live') { buildTrack(); header(); mount(); return; }
+  if (kind === 'live' && !S.ep) { if (NEEDS_EPISODE.has(page.id)) mount(); return; }
   tick();
   if (S.ep && NEEDS_EPISODE.has(page.id) && page.update) page.update(S.t);
 });

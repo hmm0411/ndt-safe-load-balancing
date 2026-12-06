@@ -77,6 +77,7 @@ export function frameAt(ep, t) {
     consistent: f.consistent[i], twinning: f.twinning_rate[i], quality: f.quality_score[i],
     u: pick(f.u), pps: pick(f.pps), rt: pick(f.rt_p95),
     owner: (f.owner[i] || []).map((k) => (k >= 0 ? C[k] : null)), swPps: f.sw_pps[i] || [],
+    obs: f.obs && f.obs[i] ? f.obs[i].map((k) => (k >= 0 ? C[k] : null)) : null,  // roles observed on the controllers (null: not recorded)
   };
 }
 
