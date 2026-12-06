@@ -7,6 +7,8 @@ export const settings = {
   mount(root) {
     const s = S.set;
     root.innerHTML = `<div class="grid g2"><div class="card"><div class="head"><span class="title">Data</span></div><div class="form-grid">
+      <div class="field"><label>Mode</label><select id="st-mode"><option value="replay">REPLAY (recorded episodes)</option><option value="live" ${s.mode === 'live' ? 'selected' : ''}>LIVE (orchestrator)</option></select></div>
+      <div class="field"><label>Live API base</label><input id="st-live" value="${esc(s.liveBase || '')}" placeholder="empty = same origin"><small>empty when the page and the orchestrator share one origin</small></div>
       <div class="field" style="grid-column:1/-1"><label>Replay index (index.json)</label><input id="st-src" value="${esc(s.source)}" list="st-srcs"><datalist id="st-srcs">${s.sources.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
       <small>Relative to dashboard/app.html. Made by scripts/analysis/export_episodes.py; the full sets are downloaded from the VM into data/replay/.</small></div>
       <div class="field"><label>Results folder</label><input id="st-res" value="${esc(s.results)}"></div>
@@ -24,7 +26,7 @@ export const settings = {
     $('st-save').onclick = () => {
       const w = Number($('st-w').value), g = Number($('st-g').value);
       if (!(w >= 0.3 && w <= 1) || !(g >= 1 && g <= 60)) { $('st-msg').textContent = 'Warning level must be in [0.3, 1], highlight in [1, 60] s.'; return; }
-      Object.assign(s, { source: $('st-src').value.trim(), results: $('st-res').value.trim(), models: $('st-mod').value.trim(), forecastModel: $('st-fm').value.trim(), outcomeModel: $('st-om').value.trim(), hideNav: $('st-nav').value === 'hide', speed: Number($('st-sp').value), warnU: w, migrationGlowS: g });
+      Object.assign(s, { mode: $('st-mode').value, liveBase: $('st-live').value.trim(), source: $('st-src').value.trim(), results: $('st-res').value.trim(), models: $('st-mod').value.trim(), forecastModel: $('st-fm').value.trim(), outcomeModel: $('st-om').value.trim(), hideNav: $('st-nav').value === 'hide', speed: Number($('st-sp').value), warnU: w, migrationGlowS: g });
       if (!s.sources.includes(s.source)) s.sources.push(s.source);
       saveSettings();
       emit('source');
