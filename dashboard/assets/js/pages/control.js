@@ -1,0 +1,137 @@
+// LIVE control: start/stop ONE real episode through serve_live.py (/ctl). Token and a confirmation are required.
+import { S } from '../store.js';
+import { $, esc } from '../util.js';
+
+const TK = 'ndt-ctl-token';
+const getTok = () => { try { return sessionStorage.getItem(TK) || ''; } catch (_) { return ''; } };
+const putTok = (v) => { try { sessionStorage.setItem(TK, v); } catch (_) { /* private window */ } };
+let timer = null;
+
+export async function call(method, path, body) {
+  const r = await fetch((S.set.liveBase || '') + path, { method, body: body ? JSON.stringify(body) : undefined,
+    headers: { 'X-NDT-Token': getTok(), 'content-type': 'application/json' } });
+  let j = {};
+  try { j = await r.json(); } catch (_) { /* not JSON */ }
+  if (r.status === 403) throw new Error('token missing or wrong: cat ~/.ndt-live-token');
+  if (!r.ok) throw new Error(r.status === 404 ? 'no control service here (start serve_live.py)' : (j.error || `HTTP ${r.status}`));
+  return j;
+}
+
+export function ask(title, html, okText) {
+  if (!document.getElementById('ask-css')) {
+    const st = document.createElement('style'); st.id = 'ask-css'; st.textContent = `.askbk{position:fixed;inset:0;background:rgba(2,5,9,.84);backdrop-filter:blur(3px);z-index:60;display:flex;
+align-items:center;justify-content:center;padding:16px}
+.askbox{width:min(620px,100%);background:var(--panel);border:1px solid var(--orange);border-radius:12px;overflow:hidden;
+box-shadow:0 0 0 4px rgba(243,154,82,.15),0 26px 70px rgba(0,0,0,.7)}
+.askhd{display:flex;gap:12px;align-items:center;padding:16px 20px;border-bottom:1px solid rgba(243,154,82,.45);
+background:linear-gradient(90deg,rgba(243,154,82,.30),rgba(243,154,82,.05))}
+.askic{width:36px;height:36px;border-radius:50%;background:var(--orange);color:#1a0f05;
+font:800 20px/36px sans-serif;text-align:center}
+.askhd b{font-size:17px;letter-spacing:.03em;color:#fff;text-transform:uppercase}
+.askbd{padding:18px 20px;font-size:13px;line-height:1.6}
+.askchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.askchips span{padding:5px 11px;border-radius:999px;background:#0a1420;border:1px solid var(--line);
+font:600 12px ui-monospace,Consolas,monospace;color:#fff}
+.askchips i{font-style:normal;color:var(--muted);margin-right:6px;font-weight:400}
+.askbd ul{margin:0 0 14px;padding-left:20px}.askbd li{margin:6px 0}.askbd li b{color:var(--orange)}
+.asksafe{padding:10px 12px;border-radius:8px;background:rgba(53,211,155,.10);border:1px solid rgba(53,211,155,.4);
+color:#9ff0d0;font-size:12px}
+.askft{display:flex;gap:10px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line);background:#0b1420}
+.askft button{padding:9px 20px;font-size:13px}
+.askft .go{background:var(--orange);border-color:var(--orange);color:#1a0f05;font-weight:700}
+`;
+    document.head.appendChild(st);
+  }
+  return new Promise((done) => {
+    const o = document.createElement('div'); o.className = 'askbk';
+    o.innerHTML = `<div class="askbox" role="dialog"><div class="askhd"><span class="askic">!</span><b>${esc(title)}</b></div>`
+      + `<div class="askbd">${html}</div><div class="askft"><button class="btn" id="ask-no">Cancel</button>`
+      + `<button class="btn go" id="ask-ok">${esc(okText)}</button></div></div>`;
+    document.body.appendChild(o);
+    const end = (v) => { document.removeEventListener('keydown', key); o.remove(); done(v); };
+    const key = (e) => { if (e.key === 'Escape') end(false); };
+    document.addEventListener('keydown', key);
+    o.querySelector('#ask-ok').onclick = () => end(true);
+    o.querySelector('#ask-no').onclick = () => end(false);
+    o.querySelector('#ask-no').focus();
+  });
+}
+
+function draw(st) {
+  const run = st.state === 'running', el = st.elapsed_s || 0, dur = st.duration_s || 1;
+  $('ct-st').innerHTML = `<b>${esc(st.state || '—')}</b>
+    ${st.episode_id ? `· <span class="mono">${esc(st.episode_id)}</span>` : ''}`
+    + (run ? ` · ${el.toFixed(0)} / ${dur} s` : '') + (st.returncode != null ? ` · exit code ${st.returncode}` : '');
+  $('ct-log').textContent = (st.log_tail || []).join('\n') || '(no log yet)';
+  $('ct-go').disabled = run; $('ct-stop').disabled = !run;
+  const cs = st.controllers || {};
+  $('ct-ctl').innerHTML = Object.keys(cs).length ? Object.entries(cs).map(([c, v]) => `<span class="mono" style="margin-right:12px">${esc(c.toUpperCase())}: <b style="color:${v.state === 'running' ? '#35d39b' : v.state === 'stopped' ? '#f39a52' : '#ff6b6b'}">${esc(v.state)}</b></span>`).join('') : '';
+  $('ct-ports').textContent = (st.busy_ports || []).length ? `ports in use: ${st.busy_ports.join(', ')}` : 'ports free';
+}
+async function tick() {
+  if (!$('ct-st')) { clearInterval(timer); return; }
+  try { draw(await call('GET', '/ctl/status')); $('ct-conn').textContent = ''; } catch (e) { $('ct-conn').textContent = e.message; }
+}
+
+export const control = {
+  id: 'control', title: 'LIVE control', sub: 'Start and stop a real episode on the VM (token and confirmation required)',
+  async mount(root) {
+    clearInterval(timer);
+    let o = { topology: ['2C20S', '4C40S'], workload: [], method: [] };
+    try { o = await call('GET', '/ctl/options'); } catch (_) { /* shown by tick */ }
+    const sel = (id, v) => `<select id="${id}">${v.map((x) => `<option>${esc(x)}</option>`).join('')}</select>`;
+    root.innerHTML = `<div class="alert">This page runs REAL commands on the VM, the same as typing them. Old measured data is never
+      touched: the LIVE copy of the code is in ~/ndt-live and everything is written to ~/ndt-live-out and ~/ndt-live/data.</div>
+      <div class="grid g2"><div class="card"><div class="head"><span class="title">Episode</span></div><div class="form-grid">
+      <div class="field"><label>Control token</label><input id="ct-tok" type="password"
+        value="${esc(getTok())}"><small>cat ~/.ndt-live-token on the VM</small></div>
+      <div class="field"><label>Topology</label>${sel('ct-topo', o.topology)}</div>
+      <div class="field"><label>Workload</label>${sel('ct-wl', o.workload)}<small>d1..d6v = fault scenarios (4C40S only, duration 180+ s)</small></div>
+      <div class="field"><label>Method</label>${sel('ct-me', o.method)}</div>
+      <div class="field"><label>Seed</label><input id="ct-seed" type="number" min="0" max="99999" value="9801"></div>
+      <div class="field"><label>Duration (s)</label><input id="ct-dur" type="number" min="120" max="600" value="240"></div></div>
+      <div class="inline" style="margin-top:14px"><button class="btn primary" id="ct-go">Start episode…</button>
+      <button class="btn" id="ct-stop">Stop…</button><span class="note" id="ct-msg"></span></div></div>
+      <div class="card"><div class="head"><span class="title">Status</span></div><div id="ct-st">—</div>
+      <div id="ct-ctl" style="margin:6px 0"></div><div class="note" id="ct-ports"></div><div class="note red" id="ct-conn"></div>
+      <pre class="mono" id="ct-log" style="max-height:340px;overflow:auto;white-space:pre-wrap;font-size:10px"></pre>
+      <div class="note">Then choose Data = LIVE (top bar) to watch it. The episode starts the controllers, the orchestrator and Mininet;
+      it takes
+      about a minute before the first snapshot appears.</div></div></div>`;
+    $('ct-tok').onchange = () => { putTok($('ct-tok').value.trim()); control.mount(root); };
+    $('ct-go').onclick = async () => {
+      putTok($('ct-tok').value.trim());
+      const b = { topology: $('ct-topo').value, workload: $('ct-wl').value, method: $('ct-me').value,
+        seed: Number($('ct-seed').value), duration: Number($('ct-dur').value), confirm: true };
+      if (!b.workload || !b.method) { $('ct-msg').textContent = 'enter the token first'; return; }
+      const isF = /^d\d/.test(b.workload);
+      if (isF && b.topology !== '4C40S') { $('ct-msg').textContent = 'fault workloads run on 4C40S only'; return; }
+      if (isF && b.duration < 180) { $('ct-msg').textContent = 'fault episodes need duration of at least 180 s'; return; }
+      if (!(b.duration >= 120 && b.duration <= 600) || !Number.isInteger(b.seed)) {
+        $('ct-msg').textContent = 'seed: integer; duration: 120-600 s'; return;
+      }
+      const chips = [['topology', b.topology], ['workload', b.workload], ['method', b.method],
+        ['seed', b.seed], ['duration', b.duration + ' s']];
+      const yes = await ask('Start a REAL episode?', `<div class="askchips">
+        ${chips.map(([k, v]) => `<span><i>${k}</i>${esc(v)}</span>`).join('')}</div>
+        <ul><li>Starts <b>${parseInt(b.topology, 10)} Ryu controllers</b>, the orchestrator and a Mininet network (with sudo).</li>
+        <li>After the warm-up the closed loop <b>executes real switch migrations</b> in the virtual network.</li>
+        <li>Uses most of the VM's CPU for about <b>${b.duration} s</b>; other work on the VM will be slower.</li></ul>
+        <div class="asksafe">Safe for your old data: it is written only to ~/ndt-live-out and ~/ndt-live/data.
+        Nothing already measured is changed.</div>`,
+        'Start episode');
+      if (!yes) return;
+      try { draw(await call('POST', '/ctl/start', b)); } catch (e) { $('ct-msg').textContent = e.message; }
+    };
+    $('ct-stop').onclick = async () => {
+      const yes = await ask('Stop the running episode?', `<ul><li>The runner receives <b>Ctrl+C</b>.</li>
+        <li>It stops the controllers, the orchestrator and Mininet, then cleans up.</li></ul>
+        <div class="asksafe">What was recorded so far is kept.</div>`, 'Stop episode');
+      if (!yes) return;
+      try { await call('POST', '/ctl/stop', { confirm: true }); $('ct-msg').textContent = 'stop sent'; }
+      catch (e) { $('ct-msg').textContent = e.message; }
+    };
+    tick(); timer = setInterval(tick, 2000);
+  },
+  update() {},
+};

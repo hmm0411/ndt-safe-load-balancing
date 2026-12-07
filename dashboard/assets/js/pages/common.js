@@ -2,6 +2,7 @@
 import { S, decisionAt, frameAt, seek } from '../store.js';
 import { ctlColor, esc, fmt, statusClass, upper } from '../util.js';
 import { hbars } from '../chart.js';
+import { liveOps } from '../liveops.js';
 
 export const EXPLAIN = {
   INVALID_SNAPSHOT: 'Twin state invalid (not fresh, complete and consistent): the Hard Gate stops the loop.',
@@ -106,8 +107,8 @@ export function controllerPop(ev, ep, cid) {
     <span>safe capacity c_safe</span><b>${fmt(ep.capacity[cid], 0)} pps</b><span>switches owned</span><b>${owned}</b>
     <span>migrations in / out</span><b>${moves.filter((d) => d.selected.dst === cid).length} / ${moves.filter((d) => d.selected.src === cid).length}</b></div>
     <div class="btns"><button class="btn" data-goto="controllers">Controller charts</button><button class="btn" data-goto="forecast">Forecast</button>
-    <button class="btn red" disabled title="Needs LIVE mode and the demo agent (not in replay)">Stop / kill (LIVE)</button></div>
-    <div class="note" style="margin-top:6px">Replay shows a recorded run. Killing a controller, changing the load or injecting a fault needs LIVE mode; the recorded fault runs (scenario D) show those cases.</div>`);
+    ${ep.live ? '' : '<button class="btn red" disabled title="Needs LIVE mode (Data = LIVE)">Stop / kill (LIVE)</button>'}</div>${liveOps(ep, 'c', cid)}
+    ${ep.live ? '' : `<div class="note" style="margin-top:6px">Replay shows a recorded run. Killing a controller, changing the load or injecting a fault needs LIVE mode; the recorded fault runs (scenario D) show those cases.</div>`}`);
 }
 
 export function switchPop(ev, ep, sid) {
@@ -116,7 +117,7 @@ export function switchPop(ev, ep, sid) {
   const moves = ep.exec.filter((d) => d.selected?.switch === sid);
   popover(ev, `<h4>${esc(sid)}</h4><div class="kv"><span>owner</span><b>${upper(f.owner[j]) || '—'}</b><span>Packet-In</span><b>${fmt(f.swPps[j], 0)} pps</b></div>
     <div class="small" style="margin-top:6px">${moves.length ? moves.map((d) => `<a class="link" href="#" data-seek="${d.t}">t=${fmt(d.t, 0)} s ${upper(d.selected.src)}→${upper(d.selected.dst)} ${d.status}</a>`).join('<br>') : '<span class="muted">Never migrated in this episode.</span>'}</div>
-    <div class="btns"><button class="btn" data-goto="switches">Switch table</button></div>`);
+    <div class="btns"><button class="btn" data-goto="switches">Switch table</button></div>${liveOps(ep, 'sw', sid)}`);
 }
 
 document.addEventListener('click', (e) => {
