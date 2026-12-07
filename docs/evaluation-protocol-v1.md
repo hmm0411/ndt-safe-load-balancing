@@ -484,3 +484,24 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   lịch sử) và outcome model không thể biết. Hai quyết định này nằm trong `effect_grace_s` (4 s) nên kiểm
   tra D1 không tính, đúng như khai báo. Ghi vào hạn chế: Safety Gate chỉ bảo vệ trước tải đích dự đoán
   được; một thay đổi đột ngột của đích ngay sau quyết định vẫn có thể làm đích quá tải.
+- **07/12 - Rà soát theo nhận xét phản biện số 3** (không đổi dữ liệu, không đổi cách tính; chỉ ghi rõ
+  định nghĩa và sửa chỗ báo cáo 03/12 viết chưa đúng):
+  - **M2** (`metrics.overload_time`): tổng dt = 1 s cho mỗi snapshot sau warm-up có max_c U_c >= 1, từ
+    30 s tới snapshot cuối của episode. Mỗi episode có 214 - 216 snapshot (210 s tới hết 240 s và vài
+    snapshot lúc dọn dẹp, cùng cách cho mọi method), nên M2 tối đa khoảng 215 s; M2 = 211 s ở D7 là quá
+    tải ở 211 trên khoảng 215 snapshot. Snapshot thiếu controller hoặc rate bị bỏ và đếm ở
+    `skipped_samples`, không tính là 0; D2 bỏ 60 snapshot nên M2 của D2 không so được với lỗi khác.
+  - **Biên**: m_f = split conformal alpha 0.05 trên |e| (trị tuyệt đối), phân vị finite-sample trên
+    validation (0.0958); m_U = split conformal một phía, phần tử ceil((n + 1) 0.95) của max(0, y - y_hat)
+    trên validation (0.1386, `uncertainty_margin.json`). Coverage báo cáo là một phía (y <= y_hat + m).
+  - **Số episode D, DA, DX**: D = D1-D6 x 3 seed + D7 x 5 mức x 2 method x 10 seed = 18 + 100 = 118;
+    DA = 4 cấu hình x 3 seed = 12; DX = (6 lỗi + 4 cấu hình DA) x 7 seed = 70. Tổng v1 830 episode, khớp
+    số dòng các file `plan_*.csv`.
+  - **Hot-switch 1.553 và 1.015**: 1.553 là XGBoost không có cổng OOD (đánh giá mô hình); 1.015 ở
+    `horizon.md` là dự báo như khi chạy thật, có cổng OOD (fallback persistence). Tỉ số theo h là so với
+    persistence của chính h đó, không dùng để xếp hạng các h.
+  - **Thời gian quyết định**: 8.65 ms trong bảng B là trung vị theo workload của P95 trong từng episode;
+    P95 gộp mọi quyết định EXECUTE của Full là 10.55 ms (`runtime_fidelity_4c.md`).
+  - **Độ trung thực ownership**: snapshot so role quan sát từ controller với ownership của orchestrator
+    (`role_mismatch`); trung vị theo episode 0.9997, tối thiểu 0.988, mọi lệch nằm trong giao dịch. Không
+    có bộ đếm Packet-In độc lập để kiểm sai số đo tải: ghi là hạn chế.
