@@ -1,0 +1,6388 @@
+{
+  "by_method_median": {
+    "full": {
+      "controller_c1": {
+        "cpu_percent": 78.22772669373458,
+        "episodes": 60.0,
+        "rss_mb": 57.366262638324976
+      },
+      "controller_c2": {
+        "cpu_percent": 63.603459119496854,
+        "episodes": 60.0,
+        "rss_mb": 57.28206091772152
+      },
+      "controller_c3": {
+        "cpu_percent": 61.40597484276729,
+        "episodes": 60.0,
+        "rss_mb": 57.31888844936709
+      },
+      "controller_c4": {
+        "cpu_percent": 61.05775943396226,
+        "episodes": 60.0,
+        "rss_mb": 57.327044025157235
+      },
+      "mininet": {
+        "cpu_percent": 0.0,
+        "episodes": 60.0,
+        "rss_mb": 456.1000000000001
+      },
+      "orchestrator": {
+        "cpu_percent": 13.206918238993712,
+        "episodes": 60.0,
+        "rss_mb": 289.58845332278486
+      },
+      "ovs": {
+        "cpu_percent": 207.44496855345912,
+        "episodes": 60.0,
+        "rss_mb": 147.9
+      },
+      "vm": {
+        "cpu_percent": 64.4171875,
+        "episodes": 60.0,
+        "rss_mb": 3411.998742138365
+      },
+      "vm_load1": {
+        "cpu_percent": 5.757733845260908,
+        "episodes": 60.0,
+        "rss_mb": 0.0
+      }
+    },
+    "full_cv2": {
+      "controller_c1": {
+        "cpu_percent": 64.74618262877159,
+        "episodes": 30.0,
+        "rss_mb": 57.45
+      },
+      "controller_c2": {
+        "cpu_percent": 64.70547955974843,
+        "episodes": 30.0,
+        "rss_mb": 57.3583631876443
+      },
+      "controller_c3": {
+        "cpu_percent": 63.51164897798742,
+        "episodes": 30.0,
+        "rss_mb": 57.33805031446542
+      },
+      "controller_c4": {
+        "cpu_percent": 63.28522012578616,
+        "episodes": 30.0,
+        "rss_mb": 57.367924528301884
+      },
+      "mininet": {
+        "cpu_percent": 0.0,
+        "episodes": 30.0,
+        "rss_mb": 456.1
+      },
+      "orchestrator": {
+        "cpu_percent": 13.76635220125786,
+        "episodes": 30.0,
+        "rss_mb": 290.08505306603774
+      },
+      "ovs": {
+        "cpu_percent": 211.5122641509434,
+        "episodes": 30.0,
+        "rss_mb": 148.0
+      },
+      "vm": {
+        "cpu_percent": 64.24842767295598,
+        "episodes": 30.0,
+        "rss_mb": 3410.161635220126
+      },
+      "vm_load1": {
+        "cpu_percent": 5.696010210529064,
+        "episodes": 30.0,
+        "rss_mb": 0.0
+      }
+    },
+    "full_rk3": {
+      "controller_c1": {
+        "cpu_percent": 79.98207547169812,
+        "episodes": 30.0,
+        "rss_mb": 57.35579795597484
+      },
+      "controller_c2": {
+        "cpu_percent": 63.405031446540875,
+        "episodes": 30.0,
+        "rss_mb": 57.28776926100629
+      },
+      "controller_c3": {
+        "cpu_percent": 59.54150943396226,
+        "episodes": 30.0,
+        "rss_mb": 57.358805031446536
+      },
+      "controller_c4": {
+        "cpu_percent": 61.83364779874214,
+        "episodes": 30.0,
+        "rss_mb": 57.31540880503145
+      },
+      "mininet": {
+        "cpu_percent": 0.0,
+        "episodes": 30.0,
+        "rss_mb": 456.15000000000003
+      },
+      "orchestrator": {
+        "cpu_percent": 12.3146875,
+        "episodes": 30.0,
+        "rss_mb": 289.38450668239
+      },
+      "ovs": {
+        "cpu_percent": 206.62432586477988,
+        "episodes": 30.0,
+        "rss_mb": 148.1
+      },
+      "vm": {
+        "cpu_percent": 64.13459119496855,
+        "episodes": 30.0,
+        "rss_mb": 3408.7702142295598
+      },
+      "vm_load1": {
+        "cpu_percent": 5.5533961649960695,
+        "episodes": 30.0,
+        "rss_mb": 0.0
+      }
+    }
+  },
+  "episodes": [
+    {
+      "episode_id": "V-full-d1-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.32201257861635,
+          "rss_mb": 57.339622641509436,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 76.21949685534591,
+          "rss_mb": 57.2566037735849,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.262893081761,
+          "rss_mb": 57.2943396226415,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.25911949685535,
+          "rss_mb": 57.27987421383648,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.530817610062892,
+          "rss_mb": 289.7440251572327,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.31509433962262,
+          "rss_mb": 145.8685534591195,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.18427672955974,
+          "rss_mb": 3438.185534591195,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.5556702044025155,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d1-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.13962264150943,
+          "rss_mb": 57.36037735849056,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 77.29685534591195,
+          "rss_mb": 57.233333333333334,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 66.89685534591196,
+          "rss_mb": 57.306289308176105,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.9559748427673,
+          "rss_mb": 57.32389937106918,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.748427672955975,
+          "rss_mb": 290.0062893081761,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 210.75220125786163,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.93836477987422,
+          "rss_mb": 3413.2842767295597,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.3188323014937104,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d1-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.64842767295598,
+          "rss_mb": 57.40691823899372,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 78.50440251572327,
+          "rss_mb": 57.276729559748425,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.31698113207547,
+          "rss_mb": 57.36289308176101,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.91383647798742,
+          "rss_mb": 57.33773584905661,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.5,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.783018867924529,
+          "rss_mb": 290.07924528301885,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 207.30188679245282,
+          "rss_mb": 147.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.52767295597484,
+          "rss_mb": 3418.025786163522,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.21080852004717,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d1-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.0880503144654,
+          "rss_mb": 57.243396226415086,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 76.94779874213837,
+          "rss_mb": 57.2314465408805,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.35031446540881,
+          "rss_mb": 57.372955974842775,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.05849056603773,
+          "rss_mb": 57.36981132075472,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.435849056603773,
+          "rss_mb": 288.5327044025157,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 205.35723270440252,
+          "rss_mb": 148.7,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.02452830188679,
+          "rss_mb": 3424.659748427673,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.922397061713837,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d1-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.63836477987421,
+          "rss_mb": 57.38616352201257,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 77.23962264150944,
+          "rss_mb": 57.30440251572327,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 67.59685534591195,
+          "rss_mb": 57.260377358490565,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.98301886792452,
+          "rss_mb": 57.31635220125787,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.940880503144653,
+          "rss_mb": 289.11006289308176,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 206.84088050314463,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.77169811320755,
+          "rss_mb": 3411.809433962264,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.438918779481132,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d1-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 80.91761006289308,
+          "rss_mb": 57.139622641509426,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 75.40188679245283,
+          "rss_mb": 57.33522012578616,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.300000000000004,
+          "rss_mb": 57.2811320754717,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 57.92327044025157,
+          "rss_mb": 57.22578616352201,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.20000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.21635220125786,
+          "rss_mb": 289.1578616352201,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.03584905660375,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 65.52138364779874,
+          "rss_mb": 3420.5314465408806,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.629283977004717,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d1-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.42830188679245,
+          "rss_mb": 57.29874213836478,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 79.32578616352201,
+          "rss_mb": 57.361635220125784,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.24528301886792,
+          "rss_mb": 57.40817610062893,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 66.62389937106919,
+          "rss_mb": 57.320754716981135,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.125157232704403,
+          "rss_mb": 290.0125786163522,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 207.23836477987422,
+          "rss_mb": 147.4,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 67.12767295597484,
+          "rss_mb": 3414.14465408805,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.897292035180818,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d1-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.68427672955974,
+          "rss_mb": 57.31698113207547,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 78.87106918238993,
+          "rss_mb": 57.20817610062893,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 67.37735849056604,
+          "rss_mb": 57.372955974842775,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.905660377358494,
+          "rss_mb": 57.416352201257865,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.5,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.748427672955975,
+          "rss_mb": 289.67106918238994,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 206.177358490566,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.71006289308175,
+          "rss_mb": 3414.779245283019,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.079322670990566,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d1-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 80.27987421383648,
+          "rss_mb": 57.48364779874213,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 77.96100628930817,
+          "rss_mb": 57.2754716981132,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 66.20503144654089,
+          "rss_mb": 57.35408805031447,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.2811320754717,
+          "rss_mb": 57.30754716981132,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.70251572327044,
+          "rss_mb": 290.07861635220127,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 208.31320754716984,
+          "rss_mb": 147.85974842767297,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.30251572327045,
+          "rss_mb": 3421.045911949686,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 7.1127991106525155,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d1-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.603125,
+          "rss_mb": 57.3725,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 81.490625,
+          "rss_mb": 57.217499999999994,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.2725,
+          "rss_mb": 57.282500000000006,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 56.810625,
+          "rss_mb": 57.330625,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.977500000000001,
+          "rss_mb": 290.59875,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 204.22875,
+          "rss_mb": 147.2,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 65.249375,
+          "rss_mb": 3413.9325,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.533633422851563,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full-d2-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 86.75786163522012,
+          "rss_mb": 57.34465408805031,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 61.06477987421383,
+          "rss_mb": 57.227044025157234,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.49119496855346,
+          "rss_mb": 57.40188679245283,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.56603773584906,
+          "rss_mb": 57.32327044025157,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.513836477987422,
+          "rss_mb": 289.11383647798743,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 205.21069182389937,
+          "rss_mb": 147.64528301886793,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.04654088050314,
+          "rss_mb": 3405.049056603774,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.808888561320755,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d2-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 85.24465408805031,
+          "rss_mb": 57.24716981132075,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 58.75471698113208,
+          "rss_mb": 57.2559748427673,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 57.62641509433963,
+          "rss_mb": 57.35471698113207,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 58.283018867924525,
+          "rss_mb": 57.27924528301887,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.20000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.740251572327045,
+          "rss_mb": 288.9496855345912,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 207.90943396226413,
+          "rss_mb": 146.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.09748427672956,
+          "rss_mb": 3430.1716981132076,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.369797808569182,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d2-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 86.349375,
+          "rss_mb": 57.415,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.056875000000005,
+          "rss_mb": 57.265,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 58.708124999999995,
+          "rss_mb": 57.315625,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.1625,
+          "rss_mb": 57.319375,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.0,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.7875,
+          "rss_mb": 288.83125,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 212.29125,
+          "rss_mb": 148.1,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 64.3575,
+          "rss_mb": 3405.971875,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.8513641357421875,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d2-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 86.61383647798742,
+          "rss_mb": 57.35723270440251,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 61.60314465408805,
+          "rss_mb": 57.26352201257861,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.83018867924528,
+          "rss_mb": 57.403773584905665,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.52955974842768,
+          "rss_mb": 57.21949685534591,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.855974842767296,
+          "rss_mb": 288.40377358490565,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 212.60377358490567,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.80251572327045,
+          "rss_mb": 3399.7069182389937,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.354639593160377,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d2-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.7325,
+          "rss_mb": 57.3725,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.46124999999999,
+          "rss_mb": 57.296875,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.895,
+          "rss_mb": 57.263125,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.71437499999999,
+          "rss_mb": 57.355624999999996,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.9,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.139999999999999,
+          "rss_mb": 288.47062500000004,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 205.62437500000001,
+          "rss_mb": 148.1,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 63.89375,
+          "rss_mb": 3402.139375,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.80625,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d2-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.42515723270441,
+          "rss_mb": 57.36100628930817,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 58.76729559748428,
+          "rss_mb": 57.22201257861635,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.29685534591196,
+          "rss_mb": 57.27421383647799,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.55974842767296,
+          "rss_mb": 57.367924528301884,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.8999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.032075471698112,
+          "rss_mb": 289.7930817610063,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 211.48930817610065,
+          "rss_mb": 146.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.0880503144654,
+          "rss_mb": 3412.1880503144657,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.442051149764151,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d2-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 80.8314465408805,
+          "rss_mb": 57.318867924528305,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.208805031446545,
+          "rss_mb": 57.221383647798746,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 64.85408805031446,
+          "rss_mb": 57.367924528301884,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 58.52138364779874,
+          "rss_mb": 57.31823899371069,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.143396226415094,
+          "rss_mb": 289.1459119496855,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 210.0698113207547,
+          "rss_mb": 147.35974842767297,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.93899371069182,
+          "rss_mb": 3410.2383647798742,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.471470862814465,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d2-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 86.75849056603774,
+          "rss_mb": 57.24716981132075,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.93144654088051,
+          "rss_mb": 57.22264150943396,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.54842767295598,
+          "rss_mb": 57.34150943396227,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 58.7251572327044,
+          "rss_mb": 57.403773584905665,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.5,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.215094339622642,
+          "rss_mb": 288.31572327044023,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 212.75911949685533,
+          "rss_mb": 147.4,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.7125786163522,
+          "rss_mb": 3405.454716981132,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.7866794418239,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d2-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 80.13836477987421,
+          "rss_mb": 57.34905660377358,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 58.56981132075472,
+          "rss_mb": 57.2691823899371,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.405660377358494,
+          "rss_mb": 57.28427672955975,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.64779874213836,
+          "rss_mb": 57.40817610062893,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.79874213836478,
+          "rss_mb": 289.41509433962267,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 207.58805031446542,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.43522012578617,
+          "rss_mb": 3411.7754716981135,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.772682045990566,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d2-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.603125,
+          "rss_mb": 57.334375,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.05875,
+          "rss_mb": 57.307500000000005,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.515,
+          "rss_mb": 57.25625,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.11749999999999,
+          "rss_mb": 57.2725,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.8,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.182500000000001,
+          "rss_mb": 289.3325,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 211.84250000000003,
+          "rss_mb": 148.1,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 64.47687499999999,
+          "rss_mb": 3405.6168749999997,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.420635986328125,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full-d3-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 88.75759493670887,
+          "rss_mb": 56.98481012658228,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.05506329113925,
+          "rss_mb": 57.27088607594938,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 55.44240506329114,
+          "rss_mb": 57.266455696202534,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.86708860759494,
+          "rss_mb": 57.37658227848101,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.30000000000007,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.071518987341772,
+          "rss_mb": 285.45189873417723,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 200.01772151898734,
+          "rss_mb": 148.2,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 65.47911392405064,
+          "rss_mb": 10121.916455696202,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.673092612737341,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-d3-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.84842767295598,
+          "rss_mb": 57.40880503144654,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.53710691823899,
+          "rss_mb": 57.27610062893081,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 57.37547169811321,
+          "rss_mb": 57.34905660377358,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 58.97924528301887,
+          "rss_mb": 57.29748427672957,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.333962264150943,
+          "rss_mb": 287.4044025157233,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 197.85157232704404,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.64528301886793,
+          "rss_mb": 3398.345283018868,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.389200078616352,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-d3-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.1314465408805,
+          "rss_mb": 57.27798742138365,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 61.96415094339622,
+          "rss_mb": 57.33647798742138,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 56.82264150943396,
+          "rss_mb": 57.23459119496856,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 65.41823899371069,
+          "rss_mb": 57.28238993710691,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.175471698113208,
+          "rss_mb": 287.7754716981132,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 198.56477987421383,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.698113207547166,
+          "rss_mb": 3399.619496855346,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.606165855935535,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-d3-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 86.6440251572327,
+          "rss_mb": 57.15408805031446,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 58.416352201257865,
+          "rss_mb": 57.29685534591196,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 55.98238993710692,
+          "rss_mb": 57.52389937106918,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.11698113207547,
+          "rss_mb": 57.37547169811321,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.20000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 10.750943396226415,
+          "rss_mb": 286.79245283018867,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 200.21446540880504,
+          "rss_mb": 148.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.092452830188684,
+          "rss_mb": 3400.4408805031444,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.2435817118710695,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-d3-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.01320754716981,
+          "rss_mb": 57.36100628930817,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.83899371069182,
+          "rss_mb": 57.237106918239,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 55.876100628930814,
+          "rss_mb": 57.35911949685535,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 58.83584905660377,
+          "rss_mb": 57.306289308176105,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 10.824528301886792,
+          "rss_mb": 286.97798742138366,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 192.88427672955973,
+          "rss_mb": 148.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 61.56666666666667,
+          "rss_mb": 3402.98427672956,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 4.947191922169812,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-d3-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 85.78553459119496,
+          "rss_mb": 57.15283018867925,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 58.953459119496856,
+          "rss_mb": 57.2559748427673,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 56.44528301886792,
+          "rss_mb": 57.42389937106918,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.43584905660377,
+          "rss_mb": 57.3685534591195,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.077358490566038,
+          "rss_mb": 287.22138364779875,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 196.35911949685533,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 61.727672955974846,
+          "rss_mb": 3402.5528301886793,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.6098356426886795,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-d3-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 85.86352201257861,
+          "rss_mb": 57.247798742138365,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 58.58427672955975,
+          "rss_mb": 57.29748427672957,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 56.24654088050315,
+          "rss_mb": 57.5251572327044,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 57.14654088050314,
+          "rss_mb": 57.300000000000004,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 454.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.510062893081761,
+          "rss_mb": 287.87924528301886,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 201.17672955974842,
+          "rss_mb": 146.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.05534591194968,
+          "rss_mb": 3406.3088050314464,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.211606967374214,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-d3-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 86.81320754716981,
+          "rss_mb": 57.41509433962264,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 59.31823899371069,
+          "rss_mb": 57.26729559748428,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 56.362264150943396,
+          "rss_mb": 57.362264150943396,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.19245283018868,
+          "rss_mb": 57.302515723270446,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.369811320754717,
+          "rss_mb": 287.09622641509435,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 201.43962264150943,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.602515723270436,
+          "rss_mb": 3398.7396226415094,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.484583824685535,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-d3-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 80.96729559748427,
+          "rss_mb": 57.26352201257861,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.40251572327044,
+          "rss_mb": 57.26729559748428,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 56.15408805031446,
+          "rss_mb": 57.06981132075472,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 56.53710691823899,
+          "rss_mb": 57.23270440251572,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 10.981761006289307,
+          "rss_mb": 287.24528301886795,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 198.39874213836478,
+          "rss_mb": 145.8,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 61.880503144654085,
+          "rss_mb": 3423.194968553459,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.202741131092767,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-d3-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.01124999999999,
+          "rss_mb": 57.299375,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.060625,
+          "rss_mb": 57.355000000000004,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 56.699374999999996,
+          "rss_mb": 57.384375,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 57.35625,
+          "rss_mb": 57.299375,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.9,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.08625,
+          "rss_mb": 287.20625,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 197.86375,
+          "rss_mb": 148.2,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 62.157500000000006,
+          "rss_mb": 3405.1818749999998,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.7848388671875,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full-gradual-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 74.41761006289308,
+          "rss_mb": 57.37735849056604,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.25471698113208,
+          "rss_mb": 57.40062893081762,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.56415094339623,
+          "rss_mb": 57.2440251572327,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.40691823899372,
+          "rss_mb": 57.31320754716982,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.5,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.874213836477987,
+          "rss_mb": 289.2654088050314,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 212.9056603773585,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.88050314465409,
+          "rss_mb": 3404.2798742138366,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.731377751572327,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-gradual-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 73.36477987421384,
+          "rss_mb": 57.37735849056604,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.166666666666664,
+          "rss_mb": 57.33647798742138,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.2817610062893,
+          "rss_mb": 57.330817610062894,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.5308176100629,
+          "rss_mb": 57.45283018867924,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.0,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.786792452830188,
+          "rss_mb": 289.2849056603774,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 208.8691823899371,
+          "rss_mb": 147.7,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.062893081761,
+          "rss_mb": 3406.475471698113,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.544101931014151,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-gradual-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 72.31375,
+          "rss_mb": 57.243125,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.74125000000001,
+          "rss_mb": 57.23875,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.115625,
+          "rss_mb": 57.275,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.624375,
+          "rss_mb": 57.361875,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 457.0,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.80625,
+          "rss_mb": 290.385,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 213.7525,
+          "rss_mb": 147.9,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 64.33687499999999,
+          "rss_mb": 3410.3337500000002,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.74278564453125,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-gradual-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 68.28291139240507,
+          "rss_mb": 57.32848101265822,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 59.50316455696203,
+          "rss_mb": 57.31518987341773,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.96518987341772,
+          "rss_mb": 57.38544303797468,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.223417721518985,
+          "rss_mb": 57.30949367088608,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.19999999999993,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.75126582278481,
+          "rss_mb": 289.18797468354427,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 188.8727848101266,
+          "rss_mb": 146.1,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 75.32658227848101,
+          "rss_mb": 3667.1284810126585,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 9.014988380142405,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-gradual-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 74.2308176100629,
+          "rss_mb": 57.34591194968554,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.28427672955975,
+          "rss_mb": 57.47232704402516,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.48993710691823,
+          "rss_mb": 57.46352201257862,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.796226415094345,
+          "rss_mb": 57.37735849056604,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.468553459119496,
+          "rss_mb": 288.7050314465409,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 210.4364779874214,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.55660377358491,
+          "rss_mb": 3402.890566037736,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.40856242629717,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-gradual-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 72.936875,
+          "rss_mb": 57.46875,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.41625,
+          "rss_mb": 57.284375,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.49249999999999,
+          "rss_mb": 57.2675,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.84375,
+          "rss_mb": 57.3725,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 454.1,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.5275,
+          "rss_mb": 289.561875,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 213.148125,
+          "rss_mb": 146.1,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 64.47999999999999,
+          "rss_mb": 3412.3756249999997,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.357421875,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-gradual-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 76.31708860759494,
+          "rss_mb": 57.37151898734178,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.01075949367089,
+          "rss_mb": 57.394303797468346,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.24683544303798,
+          "rss_mb": 57.21329113924051,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 66.36582278481012,
+          "rss_mb": 57.37151898734178,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.30000000000007,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 15.232911392405065,
+          "rss_mb": 287.6867088607595,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 201.26518987341774,
+          "rss_mb": 147.2,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 66.51835443037974,
+          "rss_mb": 9767.451265822785,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.2300299149525316,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-gradual-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 72.08176100628931,
+          "rss_mb": 57.430817610062896,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.5314465408805,
+          "rss_mb": 57.25911949685535,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.093710691823894,
+          "rss_mb": 57.26100628930818,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.52452830188679,
+          "rss_mb": 57.32955974842767,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.071698113207548,
+          "rss_mb": 289.82012578616354,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.52704402515724,
+          "rss_mb": 146.04339622641507,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.82893081761006,
+          "rss_mb": 3438.9786163522012,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.343673226218553,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-gradual-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 74.81069182389938,
+          "rss_mb": 57.35283018867925,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.36603773584906,
+          "rss_mb": 57.38490566037736,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 67.58301886792454,
+          "rss_mb": 57.21006289308176,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.66226415094339,
+          "rss_mb": 57.29182389937107,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.727672955974842,
+          "rss_mb": 290.248427672956,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 214.75031446540882,
+          "rss_mb": 147.16352201257862,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 65.86037735849057,
+          "rss_mb": 3402.9194968553456,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.508850481525157,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-gradual-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 70.91383647798742,
+          "rss_mb": 57.34213836477987,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.399371069182386,
+          "rss_mb": 57.23899371069182,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.91509433962264,
+          "rss_mb": 57.32578616352202,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.044654088050315,
+          "rss_mb": 57.40503144654088,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.5,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.288679245283019,
+          "rss_mb": 289.33081761006287,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 213.16792452830188,
+          "rss_mb": 148.8,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.613207547169814,
+          "rss_mb": 3409.523270440251,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.806760392099057,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 72.0,
+          "rss_mb": 57.41446540880503,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.20125786163522,
+          "rss_mb": 57.33396226415095,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.934591194968554,
+          "rss_mb": 57.32767295597485,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.026415094339626,
+          "rss_mb": 57.46666666666667,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.8999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.550314465408805,
+          "rss_mb": 290.38427672955976,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 198.72389937106917,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 67.46163522012579,
+          "rss_mb": 3933.0132075471697,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.88493759827044,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 69.17088607594937,
+          "rss_mb": 57.45253164556962,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.5253164556962,
+          "rss_mb": 57.35886075949367,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.486075949367084,
+          "rss_mb": 57.400000000000006,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.901898734177216,
+          "rss_mb": 57.37405063291139,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.9,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.744303797468353,
+          "rss_mb": 289.6481012658228,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 184.52974683544304,
+          "rss_mb": 148.7,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 65.91518987341773,
+          "rss_mb": 3931.9803797468358,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.461515402492089,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 75.1,
+          "rss_mb": 57.42151898734178,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.934810126582285,
+          "rss_mb": 57.26139240506328,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.27721518987342,
+          "rss_mb": 57.33607594936709,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.71835443037975,
+          "rss_mb": 57.35253164556963,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.9,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.250632911392405,
+          "rss_mb": 291.8354430379747,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 179.45379746835442,
+          "rss_mb": 147.9,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 66.3886075949367,
+          "rss_mb": 3923.473417721519,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.943807481210443,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 69.53481012658227,
+          "rss_mb": 57.447468354430384,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.1620253164557,
+          "rss_mb": 57.41139240506329,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.44113924050633,
+          "rss_mb": 57.32215189873418,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.75126582278482,
+          "rss_mb": 57.31455696202532,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.19999999999993,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.544936708860758,
+          "rss_mb": 290.8683544303797,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 182.00569620253165,
+          "rss_mb": 147.0,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 65.91772151898734,
+          "rss_mb": 3928.265189873418,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.379403802412975,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 72.89493670886075,
+          "rss_mb": 57.48670886075949,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.516455696202534,
+          "rss_mb": 57.2246835443038,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.03227848101266,
+          "rss_mb": 57.298734177215195,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.32911392405063,
+          "rss_mb": 57.369620253164555,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.69999999999993,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.737974683544303,
+          "rss_mb": 290.38037974683544,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 186.91455696202533,
+          "rss_mb": 148.1,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 65.84746835443038,
+          "rss_mb": 3926.953797468354,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 7.043679539161392,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 72.88993710691824,
+          "rss_mb": 57.38176100628931,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.38490566037736,
+          "rss_mb": 57.410062893081765,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 66.23899371069183,
+          "rss_mb": 57.40754716981133,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.09433962264151,
+          "rss_mb": 57.46352201257862,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.20440251572327,
+          "rss_mb": 291.5069182389937,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 179.4132075471698,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.50125786163522,
+          "rss_mb": 3938.0572327044024,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.11829304245283,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 70.68481012658228,
+          "rss_mb": 57.35886075949367,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.46582278481013,
+          "rss_mb": 57.33037974683545,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.56835443037974,
+          "rss_mb": 57.293670886075944,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.01518987341772,
+          "rss_mb": 57.241772151898736,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.69999999999993,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.674683544303797,
+          "rss_mb": 290.3240506329114,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 178.49620253164557,
+          "rss_mb": 147.0,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 65.36962025316456,
+          "rss_mb": 3928.229746835443,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.417804959454114,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 70.2753164556962,
+          "rss_mb": 57.47405063291139,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.7246835443038,
+          "rss_mb": 57.25443037974684,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.164556962025316,
+          "rss_mb": 57.27278481012659,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.6367088607595,
+          "rss_mb": 57.20379746835444,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.9,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.820253164556961,
+          "rss_mb": 289.6025316455696,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 180.77405063291138,
+          "rss_mb": 148.7,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 65.91518987341773,
+          "rss_mb": 3924.9158227848097,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.822064749802215,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 72.63227848101266,
+          "rss_mb": 57.39556962025316,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.36455696202532,
+          "rss_mb": 57.327848101265815,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 67.86012658227848,
+          "rss_mb": 57.38797468354431,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.246202531645565,
+          "rss_mb": 57.451265822784805,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.19999999999993,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.979113924050631,
+          "rss_mb": 291.01835443037976,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 185.50379746835443,
+          "rss_mb": 147.9,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 67.43417721518988,
+          "rss_mb": 3930.8322784810125,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.3560281101661396,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-hot-switch-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 69.75443037974684,
+          "rss_mb": 57.43037974683544,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.810759493670886,
+          "rss_mb": 57.27974683544304,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 67.17784810126582,
+          "rss_mb": 57.213924050632905,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.83987341772152,
+          "rss_mb": 57.34240506329114,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.19999999999993,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.550632911392405,
+          "rss_mb": 291.7151898734177,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 180.47784810126583,
+          "rss_mb": 147.9,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 66.38607594936708,
+          "rss_mb": 3921.329746835443,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.3606111550632916,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 60.41572327044025,
+          "rss_mb": 57.32389937106918,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.125786163522015,
+          "rss_mb": 57.31761006289308,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.337106918238995,
+          "rss_mb": 57.258490566037736,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.820754716981135,
+          "rss_mb": 57.393081761006286,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.8999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.728301886792455,
+          "rss_mb": 290.3572327044025,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 210.62012578616353,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 61.45849056603773,
+          "rss_mb": 3405.7490566037736,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 4.68075004913522,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 61.0125786163522,
+          "rss_mb": 57.38616352201257,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.199999999999996,
+          "rss_mb": 57.272955974842766,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.28616352201258,
+          "rss_mb": 57.44213836477987,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.559119496855345,
+          "rss_mb": 57.40817610062893,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.389308176100629,
+          "rss_mb": 291.7761006289308,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 207.84968553459117,
+          "rss_mb": 146.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 61.64591194968554,
+          "rss_mb": 3417.245283018868,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.890698702830188,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 62.376729559748426,
+          "rss_mb": 57.48050314465409,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.8194968553459,
+          "rss_mb": 57.31383647798742,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.345283018867924,
+          "rss_mb": 57.257861635220124,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.735220125786164,
+          "rss_mb": 57.254088050314465,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.811949685534591,
+          "rss_mb": 291.5301886792453,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 216.44150943396224,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.291194968553455,
+          "rss_mb": 3410.7754716981135,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.832943322523585,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 61.888125,
+          "rss_mb": 57.428125,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.26124999999999,
+          "rss_mb": 57.44875,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.99187500000001,
+          "rss_mb": 57.330625,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.13250000000001,
+          "rss_mb": 57.411249999999995,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.2,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.563749999999999,
+          "rss_mb": 290.92312499999997,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 217.1125,
+          "rss_mb": 148.1,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 63.331875000000004,
+          "rss_mb": 3406.356875,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.8077392578125,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 62.7433962264151,
+          "rss_mb": 57.562893081761004,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.30880503144654,
+          "rss_mb": 57.349685534591195,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.30943396226415,
+          "rss_mb": 57.34716981132076,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.838993710691824,
+          "rss_mb": 57.31698113207547,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.70188679245283,
+          "rss_mb": 289.8100628930818,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 211.5006289308176,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.44528301886792,
+          "rss_mb": 3406.541509433962,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.456429343553459,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 62.160377358490564,
+          "rss_mb": 57.46666666666667,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.18679245283019,
+          "rss_mb": 57.333333333333336,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.46666666666667,
+          "rss_mb": 57.264779874213836,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.23207547169811,
+          "rss_mb": 57.40062893081762,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.944025157232703,
+          "rss_mb": 291.30125786163524,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 219.08805031446542,
+          "rss_mb": 146.4245283018868,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.46666666666667,
+          "rss_mb": 3416.109433962264,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.233152761399371,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 60.245000000000005,
+          "rss_mb": 57.290625,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 61.018125,
+          "rss_mb": 57.22687499999999,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.104375000000005,
+          "rss_mb": 57.2675,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.525,
+          "rss_mb": 57.260000000000005,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.4,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.3225,
+          "rss_mb": 289.57437500000003,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 212.15375,
+          "rss_mb": 146.1,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 62.015,
+          "rss_mb": 3429.165625,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 4.534295654296875,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 61.8069182389937,
+          "rss_mb": 57.42138364779874,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.924528301886795,
+          "rss_mb": 57.338993710691824,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.68805031446541,
+          "rss_mb": 57.27169811320755,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.394968553459115,
+          "rss_mb": 57.29308176100629,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.415094339622641,
+          "rss_mb": 290.15911949685534,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 217.37232704402513,
+          "rss_mb": 147.0,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.03081761006289,
+          "rss_mb": 3404.7459119496853,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.044230910966981,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 62.34213836477987,
+          "rss_mb": 57.41698113207548,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.675471698113206,
+          "rss_mb": 57.39496855345913,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.15408805031446,
+          "rss_mb": 57.25534591194969,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.818867924528305,
+          "rss_mb": 57.324528301886794,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.779874213836479,
+          "rss_mb": 290.6974842767296,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 211.70566037735847,
+          "rss_mb": 148.7,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.55597484276729,
+          "rss_mb": 3409.885534591195,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.630337313286163,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full-oscillating-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 61.364374999999995,
+          "rss_mb": 57.504999999999995,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.794375,
+          "rss_mb": 57.32687500000001,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.420624999999994,
+          "rss_mb": 57.19,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.456875000000004,
+          "rss_mb": 57.34625,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.5,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.392500000000002,
+          "rss_mb": 289.745,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 212.52062500000002,
+          "rss_mb": 146.1,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 62.208124999999995,
+          "rss_mb": 3411.6150000000002,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.230828857421875,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 70.33018867924528,
+          "rss_mb": 57.39496855345913,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.23899371069182,
+          "rss_mb": 57.29308176100629,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 64.23647798742138,
+          "rss_mb": 57.35471698113207,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 65.23018867924529,
+          "rss_mb": 57.39811320754716,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.672327044025158,
+          "rss_mb": 289.1949685534591,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 208.80062893081762,
+          "rss_mb": 148.8,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.72201257861635,
+          "rss_mb": 3410.667295597484,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 4.920907650353773,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 61.628125,
+          "rss_mb": 57.57125,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.5575,
+          "rss_mb": 57.27374999999999,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.69562499999999,
+          "rss_mb": 57.39375,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.596875,
+          "rss_mb": 57.401875,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.5,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.4875,
+          "rss_mb": 289.95625,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 217.876875,
+          "rss_mb": 148.1,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 63.701874999999994,
+          "rss_mb": 3405.12,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.693167114257813,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 69.05345911949685,
+          "rss_mb": 57.44779874213837,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.00754716981133,
+          "rss_mb": 57.39433962264152,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 64.90062893081762,
+          "rss_mb": 57.19685534591194,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 66.05911949685535,
+          "rss_mb": 57.35471698113207,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.20000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.904402515723271,
+          "rss_mb": 290.01698113207544,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.97232704402515,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.4440251572327,
+          "rss_mb": 3409.1742138364775,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.583723344143082,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 68.06540880503144,
+          "rss_mb": 57.53710691823899,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.533962264150944,
+          "rss_mb": 57.31320754716981,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.52955974842768,
+          "rss_mb": 57.288679245283014,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.29811320754717,
+          "rss_mb": 57.3874213836478,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.6000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.545283018867924,
+          "rss_mb": 289.4220125786163,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 216.88176100628928,
+          "rss_mb": 148.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.81949685534591,
+          "rss_mb": 3409.497484276729,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.698853306800315,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 70.18867924528301,
+          "rss_mb": 57.406289308176106,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.44716981132076,
+          "rss_mb": 57.35723270440252,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.32767295597485,
+          "rss_mb": 57.369811320754714,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.108805031446536,
+          "rss_mb": 57.34842767295597,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.565408805031447,
+          "rss_mb": 290.75094339622643,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 220.50817610062896,
+          "rss_mb": 148.8,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 65.16729559748428,
+          "rss_mb": 3414.061006289308,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.526201356132075,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 66.05220125786163,
+          "rss_mb": 57.522012578616355,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.25471698113208,
+          "rss_mb": 57.19245283018868,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 67.09559748427674,
+          "rss_mb": 57.36352201257862,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.58553459119497,
+          "rss_mb": 57.39622641509434,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.5,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.287421383647798,
+          "rss_mb": 288.10880503144654,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 206.7012578616352,
+          "rss_mb": 148.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.54968553459119,
+          "rss_mb": 3407.5119496855345,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.336275304638365,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 68.8188679245283,
+          "rss_mb": 57.47672955974842,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.79622641509434,
+          "rss_mb": 57.337106918238995,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.92327044025157,
+          "rss_mb": 57.34150943396227,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 68.73207547169811,
+          "rss_mb": 57.25157232704402,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.8999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.702515723270439,
+          "rss_mb": 289.6937106918239,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.81572327044023,
+          "rss_mb": 147.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.94905660377358,
+          "rss_mb": 3402.0654088050314,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.666586821933962,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 69.39622641509433,
+          "rss_mb": 57.4559748427673,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.90251572327044,
+          "rss_mb": 57.39559748427673,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 64.91383647798742,
+          "rss_mb": 57.29308176100629,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 68.34528301886792,
+          "rss_mb": 57.403773584905665,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.0,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.832075471698115,
+          "rss_mb": 290.6685534591195,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 207.59056603773587,
+          "rss_mb": 147.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.61320754716981,
+          "rss_mb": 3408.693710691824,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.6474118022798745,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 70.4874213836478,
+          "rss_mb": 57.31635220125786,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.51572327044025,
+          "rss_mb": 57.34150943396227,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 64.24591194968554,
+          "rss_mb": 57.16540880503144,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.05849056603773,
+          "rss_mb": 57.428301886792454,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.6000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.536477987421385,
+          "rss_mb": 290.0006289308176,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 214.02955974842766,
+          "rss_mb": 148.8,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.262893081761,
+          "rss_mb": 3409.317610062893,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.137676886792453,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-gradual-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 66.81761006289308,
+          "rss_mb": 57.41698113207547,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.22201257861634,
+          "rss_mb": 57.48050314465409,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 64.91509433962264,
+          "rss_mb": 57.30503144654088,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 66.69748427672955,
+          "rss_mb": 57.379245283018875,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 457.20000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.770440251572326,
+          "rss_mb": 289.0591194968554,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 210.6691823899371,
+          "rss_mb": 148.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.23396226415095,
+          "rss_mb": 3406.269182389937,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.494223540683962,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "gradual"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 66.99182389937107,
+          "rss_mb": 57.436477987421384,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.0056603773585,
+          "rss_mb": 57.36100628930817,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 66.02264150943397,
+          "rss_mb": 57.34591194968554,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.050943396226415,
+          "rss_mb": 57.41320754716982,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.5,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.606289308176102,
+          "rss_mb": 289.73144654088054,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 190.15849056603773,
+          "rss_mb": 148.7,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.96666666666667,
+          "rss_mb": 3927.5666666666666,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.758580237814465,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 65.42025316455695,
+          "rss_mb": 57.54810126582279,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.79430379746835,
+          "rss_mb": 57.29240506329114,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.18164556962026,
+          "rss_mb": 57.42848101265823,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.97088607594937,
+          "rss_mb": 57.401898734177216,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.9,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.745569620253166,
+          "rss_mb": 290.96392405063295,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 210.72974683544305,
+          "rss_mb": 148.1,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 68.93607594936708,
+          "rss_mb": 3923.474683544304,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.761675484572785,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 65.8367088607595,
+          "rss_mb": 57.58227848101266,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.51012658227849,
+          "rss_mb": 57.35949367088608,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 66.46518987341773,
+          "rss_mb": 57.288607594936714,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 66.63987341772152,
+          "rss_mb": 57.46708860759493,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.9,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.080379746835442,
+          "rss_mb": 291.4392405063291,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 186.1860759493671,
+          "rss_mb": 146.5,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 66.79746835443038,
+          "rss_mb": 3929.061392405063,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.1773171726661396,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 61.91772151898734,
+          "rss_mb": 57.377848101265826,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 65.76392405063292,
+          "rss_mb": 57.33227848101266,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.06645569620253,
+          "rss_mb": 57.21708860759493,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.6506329113924,
+          "rss_mb": 57.389240506329116,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.80000000000007,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.195569620253165,
+          "rss_mb": 290.2886075949367,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 207.02215189873417,
+          "rss_mb": 145.8,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 67.88354430379746,
+          "rss_mb": 3945.9246835443037,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.789183025118671,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 62.574050632911394,
+          "rss_mb": 57.50506329113924,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.66898734177216,
+          "rss_mb": 57.332911392405066,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.09873417721519,
+          "rss_mb": 57.27405063291139,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.75949367088607,
+          "rss_mb": 57.26455696202531,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.4,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.551898734177215,
+          "rss_mb": 292.11962025316456,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 188.8879746835443,
+          "rss_mb": 145.8,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 65.29177215189874,
+          "rss_mb": 3952.960126582278,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.463480889042722,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 65.45632911392406,
+          "rss_mb": 57.563291139240505,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 67.31202531645569,
+          "rss_mb": 57.3867088607595,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.37341772151899,
+          "rss_mb": 57.26898734177215,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 65.0481012658228,
+          "rss_mb": 57.24810126582279,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.9,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.984177215189874,
+          "rss_mb": 289.90759493670885,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 220.61898734177217,
+          "rss_mb": 146.8,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 70.8493670886076,
+          "rss_mb": 3921.4430379746836,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 7.128652838212025,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 62.1120253164557,
+          "rss_mb": 57.65316455696203,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.24367088607595,
+          "rss_mb": 57.49810126582279,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 64.61645569620254,
+          "rss_mb": 57.3,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.88164556962025,
+          "rss_mb": 57.30822784810127,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.4,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.968987341772152,
+          "rss_mb": 289.40822784810126,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 225.09177215189874,
+          "rss_mb": 148.1,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 70.68291139240506,
+          "rss_mb": 3939.8569620253165,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.458140699169304,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 66.1132911392405,
+          "rss_mb": 57.333544303797474,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 67.88164556962025,
+          "rss_mb": 57.42278481012658,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 64.44620253164557,
+          "rss_mb": 57.415189873417724,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.14240506329114,
+          "rss_mb": 57.327848101265815,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.0,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.889240506329115,
+          "rss_mb": 290.00632911392404,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 204.90632911392404,
+          "rss_mb": 148.7,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 69.00126582278482,
+          "rss_mb": 3923.96582278481,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.830690021756329,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 64.08607594936709,
+          "rss_mb": 57.50506329113924,
+          "samples": 158.0
+        },
+        "controller_c2": {
+          "cpu_percent": 66.88291139240506,
+          "rss_mb": 57.432278481012666,
+          "samples": 158.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.24746835443038,
+          "rss_mb": 57.41835443037975,
+          "samples": 158.0
+        },
+        "controller_c4": {
+          "cpu_percent": 67.11075949367088,
+          "rss_mb": 57.32151898734177,
+          "samples": 158.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.5,
+          "samples": 158.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.082911392405062,
+          "rss_mb": 290.16392405063294,
+          "samples": 158.0
+        },
+        "ovs": {
+          "cpu_percent": 209.7405063291139,
+          "rss_mb": 148.8,
+          "samples": 158.0
+        },
+        "vm": {
+          "cpu_percent": 69.33734177215189,
+          "rss_mb": 3931.429113924051,
+          "samples": 158.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.571987490110759,
+          "rss_mb": 0.0,
+          "samples": 158.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-hot-switch-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 65.4062893081761,
+          "rss_mb": 57.52452830188679,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.43396226415094,
+          "rss_mb": 57.33396226415095,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.29496855345911,
+          "rss_mb": 57.355345911949684,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 66.30440251572327,
+          "rss_mb": 57.357861635220125,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.79999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.928930817610063,
+          "rss_mb": 290.7270440251572,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 191.99245283018868,
+          "rss_mb": 146.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.80188679245283,
+          "rss_mb": 3943.7930817610063,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 7.1421819722877355,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "hot_switch"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 63.22641509433962,
+          "rss_mb": 57.437106918238996,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.85345911949686,
+          "rss_mb": 57.40125786163523,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.9685534591195,
+          "rss_mb": 57.43333333333333,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.461635220125785,
+          "rss_mb": 57.34402515723271,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.0,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.762264150943395,
+          "rss_mb": 291.0949685534591,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 211.24276729559747,
+          "rss_mb": 147.4,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.23018867924529,
+          "rss_mb": 3406.8169811320754,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.701119668828617,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 60.93773584905661,
+          "rss_mb": 57.48050314465409,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.06352201257862,
+          "rss_mb": 57.492452830188675,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.79685534591196,
+          "rss_mb": 57.35974842767296,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.77106918238994,
+          "rss_mb": 57.37798742138365,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.571069182389937,
+          "rss_mb": 291.4805031446541,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 215.86037735849058,
+          "rss_mb": 148.7,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.10377358490566,
+          "rss_mb": 3408.94213836478,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.7206539897798745,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 61.63710691823899,
+          "rss_mb": 57.45220125786163,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.66540880503144,
+          "rss_mb": 57.48050314465409,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.698742138364786,
+          "rss_mb": 57.370440251572326,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.739622641509435,
+          "rss_mb": 57.35094339622641,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.20000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.762264150943395,
+          "rss_mb": 291.0761006289308,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 211.78176100628932,
+          "rss_mb": 147.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.11823899371069,
+          "rss_mb": 3404.7421383647797,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.484092472484277,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 57.66477987421384,
+          "rss_mb": 57.357861635220125,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 61.35911949685535,
+          "rss_mb": 57.43396226415094,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.01194968553459,
+          "rss_mb": 57.06729559748428,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.41446540880503,
+          "rss_mb": 57.21635220125786,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.632075471698114,
+          "rss_mb": 290.61572327044024,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 212.92201257861635,
+          "rss_mb": 146.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.37547169811321,
+          "rss_mb": 3444.123899371069,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.595724621658805,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 61.55534591194968,
+          "rss_mb": 57.41132075471698,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.32389937106919,
+          "rss_mb": 57.296226415094345,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.52955974842768,
+          "rss_mb": 57.351572327044025,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.57295597484277,
+          "rss_mb": 57.41069182389937,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.0,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 14.128930817610064,
+          "rss_mb": 290.17610062893084,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 212.59119496855345,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.71949685534591,
+          "rss_mb": 3410.0754716981132,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 4.704080065841195,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 59.47735849056603,
+          "rss_mb": 57.40251572327044,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.09119496855346,
+          "rss_mb": 57.3874213836478,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.65786163522013,
+          "rss_mb": 57.33459119496856,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.040251572327044,
+          "rss_mb": 57.272327044025154,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.6000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.866037735849055,
+          "rss_mb": 289.83396226415095,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 217.80188679245282,
+          "rss_mb": 146.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.06666666666667,
+          "rss_mb": 3414.252830188679,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.238032502948113,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 60.76540880503145,
+          "rss_mb": 57.40188679245283,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.600628930817614,
+          "rss_mb": 57.33018867924528,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.58301886792453,
+          "rss_mb": 57.345283018867924,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.74654088050315,
+          "rss_mb": 57.37798742138365,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.5,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.851572327044027,
+          "rss_mb": 289.34088050314466,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 216.52264150943395,
+          "rss_mb": 147.0,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.148427672955975,
+          "rss_mb": 3402.8207547169814,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.26948825668239,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 61.77106918238994,
+          "rss_mb": 57.398742138364774,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.87735849056604,
+          "rss_mb": 57.31572327044026,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.367924528301884,
+          "rss_mb": 57.31823899371069,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.741509433962264,
+          "rss_mb": 57.301886792452834,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.20000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.859119496855346,
+          "rss_mb": 290.9044025157233,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 218.19119496855348,
+          "rss_mb": 148.60566037735848,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.73836477987421,
+          "rss_mb": 3410.2477987421385,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.354120602397798,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 59.04875,
+          "rss_mb": 57.400625000000005,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 64.06625,
+          "rss_mb": 57.346875,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.994375000000005,
+          "rss_mb": 57.23,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.5025,
+          "rss_mb": 57.295,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.589375,
+          "rss_mb": 290.153125,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 212.80875,
+          "rss_mb": 147.4,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 62.5375,
+          "rss_mb": 3403.894375,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.197634887695313,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_cv2-oscillating-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 60.059375,
+          "rss_mb": 57.505624999999995,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.799375,
+          "rss_mb": 57.375625,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.4625,
+          "rss_mb": 57.246249999999996,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.675625000000004,
+          "rss_mb": 57.38312500000001,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.870625,
+          "rss_mb": 289.993125,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 213.69,
+          "rss_mb": 147.0,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 62.28125,
+          "rss_mb": 3399.5237500000003,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.039642333984375,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full_cv2",
+      "workload": "oscillating"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 77.65408805031447,
+          "rss_mb": 57.34465408805031,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 75.99496855345913,
+          "rss_mb": 57.27358490566038,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.75283018867925,
+          "rss_mb": 57.42641509433962,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.86352201257861,
+          "rss_mb": 57.343396226415095,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.8999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.723270440251572,
+          "rss_mb": 289.8018867924528,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 204.88050314465409,
+          "rss_mb": 148.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 65.38553459119497,
+          "rss_mb": 3421.377358490566,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.382649739583333,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 78.1251572327044,
+          "rss_mb": 57.283018867924525,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 79.15283018867925,
+          "rss_mb": 57.179245283018865,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 58.97547169811321,
+          "rss_mb": 57.31572327044026,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 58.990566037735846,
+          "rss_mb": 57.242138364779876,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.666666666666666,
+          "rss_mb": 290.4792452830188,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 207.94025157232704,
+          "rss_mb": 148.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 65.1427672955975,
+          "rss_mb": 3425.167295597484,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.6875921285377355,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 80.90188679245283,
+          "rss_mb": 57.46289308176101,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 79.90251572327044,
+          "rss_mb": 57.27106918238994,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.62075471698114,
+          "rss_mb": 57.272955974842766,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.18867924528302,
+          "rss_mb": 57.284905660377355,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.1748427672956,
+          "rss_mb": 290.1899371069182,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 202.72075471698113,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 65.5811320754717,
+          "rss_mb": 3413.562893081761,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.537754274764151,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 78.279375,
+          "rss_mb": 57.35625,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 75.37375,
+          "rss_mb": 57.315,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.856875,
+          "rss_mb": 57.407500000000006,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.8,
+          "rss_mb": 57.291250000000005,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.0,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.708749999999998,
+          "rss_mb": 289.32687500000003,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 211.65500000000003,
+          "rss_mb": 148.2,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 65.96437499999999,
+          "rss_mb": 3416.37125,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.671817016601563,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.3874213836478,
+          "rss_mb": 57.331446540880506,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 77.2314465408805,
+          "rss_mb": 57.37735849056604,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.34025157232705,
+          "rss_mb": 57.34465408805031,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.961635220125785,
+          "rss_mb": 57.32138364779875,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.70000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.262893081761007,
+          "rss_mb": 290.9044025157233,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 208.65534591194967,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.19056603773585,
+          "rss_mb": 3416.883018867925,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.713956245086478,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 79.01132075471698,
+          "rss_mb": 57.43899371069183,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 78.67484276729559,
+          "rss_mb": 57.314465408805034,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.40314465408805,
+          "rss_mb": 57.32264150943397,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.37987421383647,
+          "rss_mb": 57.33018867924528,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.6000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.889308176100629,
+          "rss_mb": 290.88301886792453,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 206.28427672955974,
+          "rss_mb": 148.78301886792454,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 65.21006289308175,
+          "rss_mb": 3421.098113207547,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.5690380552279874,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 79.02452830188679,
+          "rss_mb": 57.45094339622642,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 76.35157232704402,
+          "rss_mb": 57.301886792452834,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.68490566037735,
+          "rss_mb": 57.337106918238995,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 67.35031446540881,
+          "rss_mb": 57.379245283018875,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.6000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.821383647798742,
+          "rss_mb": 290.811320754717,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 208.0867924528302,
+          "rss_mb": 148.8817610062893,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.51069182389938,
+          "rss_mb": 3417.3893081761007,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.1301377014544025,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.234375,
+          "rss_mb": 57.38375,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 80.6,
+          "rss_mb": 57.348125,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 63.190625,
+          "rss_mb": 57.395624999999995,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 63.39812500000001,
+          "rss_mb": 57.33562500000001,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.10625,
+          "rss_mb": 290.180625,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 204.15,
+          "rss_mb": 147.9,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 66.59375,
+          "rss_mb": 3414.5668749999995,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.6003570556640625,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 77.70125786163523,
+          "rss_mb": 57.40062893081762,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 77.06226415094339,
+          "rss_mb": 57.26792452830189,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 62.56415094339623,
+          "rss_mb": 57.22075471698113,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 66.07672955974843,
+          "rss_mb": 57.29685534591196,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.0,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.176100628930818,
+          "rss_mb": 289.748427672956,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.23584905660377,
+          "rss_mb": 146.74716981132076,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 66.44654088050315,
+          "rss_mb": 3417.7597484276735,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.79528117629717,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d1-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 80.37861635220126,
+          "rss_mb": 57.34591194968554,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 80.29056603773586,
+          "rss_mb": 57.40691823899372,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.86729559748427,
+          "rss_mb": 57.31194968553459,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.91320754716982,
+          "rss_mb": 57.386792452830186,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.6000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.030817610062893,
+          "rss_mb": 290.6056603773585,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 203.44591194968555,
+          "rss_mb": 148.0635220125786,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 65.74025157232705,
+          "rss_mb": 3413.5471698113206,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.468166519261007,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d1"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.97295597484278,
+          "rss_mb": 57.351572327044025,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.00440251572328,
+          "rss_mb": 57.28616352201258,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 57.507547169811325,
+          "rss_mb": 57.434591194968554,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 58.496226415094334,
+          "rss_mb": 57.31132075471698,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.79999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.510062893081761,
+          "rss_mb": 290.91446540880503,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 208.17861635220126,
+          "rss_mb": 147.4,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.25723270440251,
+          "rss_mb": 3407.2012578616354,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.1333161360062896,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.795,
+          "rss_mb": 57.24187499999999,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.339375,
+          "rss_mb": 57.274375,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 60.630624999999995,
+          "rss_mb": 57.3725,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.2275,
+          "rss_mb": 57.39,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.2,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.305,
+          "rss_mb": 289.828125,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 206.96437500000002,
+          "rss_mb": 146.8,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 63.713750000000005,
+          "rss_mb": 3399.9106249999995,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.404833984375,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.16352201257861,
+          "rss_mb": 57.310062893081756,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 59.5314465408805,
+          "rss_mb": 57.27610062893081,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.67987421383648,
+          "rss_mb": 57.31761006289308,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.953459119496856,
+          "rss_mb": 57.29182389937107,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.038993710691825,
+          "rss_mb": 288.78176100628934,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.16540880503146,
+          "rss_mb": 148.7,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 63.608805031446536,
+          "rss_mb": 3408.3685534591195,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.523038276336478,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 78.27672955974843,
+          "rss_mb": 57.2817610062893,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.68805031446541,
+          "rss_mb": 57.301886792452834,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.05597484276729,
+          "rss_mb": 57.32641509433962,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 65.72578616352202,
+          "rss_mb": 57.312578616352205,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.415094339622641,
+          "rss_mb": 290.0823899371069,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 207.26289308176104,
+          "rss_mb": 145.8,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.21383647798743,
+          "rss_mb": 3425.862893081761,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.2422796285377355,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 77.55283018867924,
+          "rss_mb": 57.42578616352202,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.37232704402516,
+          "rss_mb": 57.266666666666666,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 64.02704402515722,
+          "rss_mb": 57.34150943396226,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.80314465408806,
+          "rss_mb": 57.278616352201254,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.272955974842766,
+          "rss_mb": 289.4421383647799,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 214.16666666666666,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.2622641509434,
+          "rss_mb": 3409.503144654088,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.760217054834905,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 83.394375,
+          "rss_mb": 57.358124999999994,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.853750000000005,
+          "rss_mb": 57.3725,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 65.036875,
+          "rss_mb": 57.324374999999996,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.39812500000001,
+          "rss_mb": 57.3375,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.6,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.324375,
+          "rss_mb": 288.66125,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 211.2775,
+          "rss_mb": 147.9,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 65.26875,
+          "rss_mb": 3400.916875,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.383187866210937,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.04716981132076,
+          "rss_mb": 57.407547169811316,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.477987421383645,
+          "rss_mb": 57.36981132075472,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.270440251572325,
+          "rss_mb": 57.35723270440252,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.99559748427672,
+          "rss_mb": 57.39056603773585,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.8999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 13.223270440251572,
+          "rss_mb": 289.025786163522,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.73773584905663,
+          "rss_mb": 147.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.00251572327043,
+          "rss_mb": 3406.9710691823902,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.97519899764151,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.71625,
+          "rss_mb": 57.215625,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.00812499999999,
+          "rss_mb": 57.28937500000001,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.766875000000006,
+          "rss_mb": 57.416250000000005,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 58.83562500000001,
+          "rss_mb": 57.323125000000005,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.6,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.18375,
+          "rss_mb": 288.53875,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 209.9375,
+          "rss_mb": 148.8,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 63.831875000000004,
+          "rss_mb": 3409.171875,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.09404296875,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.82515723270441,
+          "rss_mb": 57.35220125786164,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.9685534591195,
+          "rss_mb": 57.18301886792453,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 61.1251572327044,
+          "rss_mb": 57.41069182389937,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 58.650314465408805,
+          "rss_mb": 57.30943396226416,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.367295597484276,
+          "rss_mb": 290.07358490566037,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.67672955974842,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.2817610062893,
+          "rss_mb": 3403.2201257861634,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.955818224253145,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d2-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 83.27672955974843,
+          "rss_mb": 57.2125786163522,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 61.31949685534591,
+          "rss_mb": 57.26100628930818,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 59.35031446540881,
+          "rss_mb": 57.41949685534592,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.98301886792452,
+          "rss_mb": 57.34716981132076,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 453.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 12.276729559748428,
+          "rss_mb": 289.6062893081761,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 209.12641509433962,
+          "rss_mb": 146.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 64.05534591194969,
+          "rss_mb": 3413.664150943396,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 6.139086453419812,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d2"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9961",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 83.41069182389937,
+          "rss_mb": 57.295597484276726,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.00691823899371,
+          "rss_mb": 57.31509433962265,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 57.619496855345915,
+          "rss_mb": 57.36037735849056,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.754088050314465,
+          "rss_mb": 57.33207547169811,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.20000000000005,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.500628930817609,
+          "rss_mb": 287.24591194968554,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 198.15597484276728,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.2880503144654,
+          "rss_mb": 3400.9534591194965,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.225908387382075,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9962",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 78.6440251572327,
+          "rss_mb": 57.38993710691824,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 67.59119496855345,
+          "rss_mb": 57.2811320754717,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 57.55471698113208,
+          "rss_mb": 57.461635220125785,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 60.38930817610063,
+          "rss_mb": 57.32138364779875,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.6000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.489308176100629,
+          "rss_mb": 286.8440251572327,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 195.7603773584906,
+          "rss_mb": 147.0,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.17610062893082,
+          "rss_mb": 3397.472327044025,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 4.793776410180818,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9963",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 81.64654088050314,
+          "rss_mb": 57.37169811320755,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 60.11635220125786,
+          "rss_mb": 57.25283018867925,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 55.80314465408806,
+          "rss_mb": 57.29811320754717,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 61.72201257861635,
+          "rss_mb": 57.327044025157235,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.6000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.336477987421384,
+          "rss_mb": 287.86729559748426,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 195.51257861635222,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 61.496226415094334,
+          "rss_mb": 3403.893710691824,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.053373132861635,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9964",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 82.608125,
+          "rss_mb": 57.388125,
+          "samples": 160.0
+        },
+        "controller_c2": {
+          "cpu_percent": 59.73,
+          "rss_mb": 57.30187500000001,
+          "samples": 160.0
+        },
+        "controller_c3": {
+          "cpu_percent": 56.725,
+          "rss_mb": 57.545,
+          "samples": 160.0
+        },
+        "controller_c4": {
+          "cpu_percent": 62.066875,
+          "rss_mb": 57.186249999999994,
+          "samples": 160.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.7,
+          "samples": 160.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.345,
+          "rss_mb": 287.834375,
+          "samples": 160.0
+        },
+        "ovs": {
+          "cpu_percent": 193.69625000000002,
+          "rss_mb": 148.8,
+          "samples": 160.0
+        },
+        "vm": {
+          "cpu_percent": 61.506875,
+          "rss_mb": 3406.1018750000003,
+          "samples": 160.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.3057708740234375,
+          "rss_mb": 0.0,
+          "samples": 160.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9965",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 77.22327044025157,
+          "rss_mb": 57.43962264150943,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.17232704402515,
+          "rss_mb": 57.42704402515723,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 56.52955974842768,
+          "rss_mb": 57.25974842767296,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 64.23333333333333,
+          "rss_mb": 57.215094339622645,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.0,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.338993710691824,
+          "rss_mb": 286.86540880503145,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 196.80440251572327,
+          "rss_mb": 148.2,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 61.942767295597484,
+          "rss_mb": 3402.2276729559744,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.738852446933962,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9966",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 76.8119496855346,
+          "rss_mb": 57.355345911949684,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.637735849056604,
+          "rss_mb": 57.361635220125784,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 56.36100628930817,
+          "rss_mb": 57.42704402515723,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 59.764150943396224,
+          "rss_mb": 57.31823899371069,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.3999999999999,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.427044025157231,
+          "rss_mb": 287.6578616352201,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 195.237106918239,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 61.071698113207546,
+          "rss_mb": 3403.5798742138363,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.458932168828617,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9967",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 78.06729559748428,
+          "rss_mb": 57.37924528301886,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.001257861635224,
+          "rss_mb": 57.33647798742138,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 57.26729559748428,
+          "rss_mb": 57.7119496855346,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 65.63962264150943,
+          "rss_mb": 57.2182389937107,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.29999999999995,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.492452830188679,
+          "rss_mb": 287.1333333333333,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 196.10188679245283,
+          "rss_mb": 147.4,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.156603773584905,
+          "rss_mb": 3401.4698113207546,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.778028572130503,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9968",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 78.63647798742139,
+          "rss_mb": 57.392452830188674,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.818867924528305,
+          "rss_mb": 57.1993710691824,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 57.62075471698114,
+          "rss_mb": 57.52389937106918,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 66.14150943396227,
+          "rss_mb": 57.19433962264151,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 456.1000000000001,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.50377358490566,
+          "rss_mb": 288.3213836477987,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 193.74716981132076,
+          "rss_mb": 148.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.05471698113208,
+          "rss_mb": 3402.6125786163525,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.226455016705975,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9969",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 74.34213836477987,
+          "rss_mb": 57.330817610062894,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 62.494968553459124,
+          "rss_mb": 57.05849056603773,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 57.3748427672956,
+          "rss_mb": 57.235220125786164,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 56.401257861635216,
+          "rss_mb": 57.19245283018868,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 454.0,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.441509433962265,
+          "rss_mb": 285.97044025157237,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 182.04654088050316,
+          "rss_mb": 146.1,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 70.91635220125787,
+          "rss_mb": 3621.0496855345914,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 7.158872592374214,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    },
+    {
+      "episode_id": "V-full_rk3-d3-s9970",
+      "groups": {
+        "controller_c1": {
+          "cpu_percent": 79.58553459119497,
+          "rss_mb": 57.34842767295597,
+          "samples": 159.0
+        },
+        "controller_c2": {
+          "cpu_percent": 63.8685534591195,
+          "rss_mb": 57.28616352201258,
+          "samples": 159.0
+        },
+        "controller_c3": {
+          "cpu_percent": 57.174842767295594,
+          "rss_mb": 57.586792452830196,
+          "samples": 159.0
+        },
+        "controller_c4": {
+          "cpu_percent": 66.60440251572328,
+          "rss_mb": 57.2685534591195,
+          "samples": 159.0
+        },
+        "mininet": {
+          "cpu_percent": 0.0,
+          "rss_mb": 455.5,
+          "samples": 159.0
+        },
+        "orchestrator": {
+          "cpu_percent": 11.456603773584906,
+          "rss_mb": 288.2446540880503,
+          "samples": 159.0
+        },
+        "ovs": {
+          "cpu_percent": 198.1182389937107,
+          "rss_mb": 147.9,
+          "samples": 159.0
+        },
+        "vm": {
+          "cpu_percent": 62.84779874213836,
+          "rss_mb": 3403.136477987421,
+          "samples": 159.0
+        },
+        "vm_load1": {
+          "cpu_percent": 5.522150771422956,
+          "rss_mb": 0.0,
+          "samples": 159.0
+        }
+      },
+      "method": "full_rk3",
+      "workload": "d3"
+    }
+  ],
+  "note": "CPU % of one core; median over episodes of the per-episode mean"
+}
