@@ -444,3 +444,33 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
     (`trainer.with_derived` không có controller khác). Vậy đây là độ mất cân bằng **theo cặp**, không
     phải toàn mạng; báo cáo gọi đúng tên này. `global_improvement` (max U) mới là chỉ số toàn mạng.
     Probe R95 không làm lại trong v2 (giữ là giới hạn đã công bố).
+- **07/12 - Kết quả v2** (`results/campaign/VP/`, `results/campaign/V/`, commit `16d6216`; hình
+  `fig5_V_recovery`, `fig5_V_cooldown`, `fig5_VG_gate`). Pilot VP: cả k = 3, 5, 10 đạt quy tắc đã khai
+  báo (0 thực thi trong cửa sổ lỗi, 0 thực thi trên snapshot không hợp lệ, 0 FAILED), chọn k nhỏ nhất
+  = 3. Đã kiểm tra quyết định đầu tiên sau lỗi có dự báo thật (`forecast-models-v4`), khớp định nghĩa
+  `ready_after_fault_s`.
+  - **R (Full và `full_rk3`, D1-D3, seed 9961-9970): đạt.** 30/30 cặp v2 tốt hơn; trung vị cải thiện
+    53.9 s, CI 95% [53.7, 54.3], rank-biserial 1.00, p chính xác nhỏ hơn 0.0001 (Holm cũng vậy). Trung vị
+    thời gian sẵn sàng: D1 56.5 -> 2.7 s, D2 57.45 -> 2.55 s, D3 58.9 -> 4.85 s. Điều kiện an toàn:
+    `executed_on_invalid` 0 ở cả hai nhánh, RESTORED 5 -> 3. Phụ, mô tả: M2 tổng 30 episode 4057 -> 2136 s
+    (trung vị 146 -> 54 s); tải c2 sau lỗi D1 tổng 400 -> 297 s nhưng trung vị 24 -> 39 s.
+  - **D3 theo kiểm tra 4.D: Full 5/10 đạt, `full_rk3` 0/10.** Kiểm tra này coi mọi chuyển quyền sang c3
+    sau khi lỗi bắt đầu là trượt. Đọc từng bản ghi: mọi lần sang c3 sau lỗi đều COMMITTED và U_dst đo sau
+    đó 0.674 - 0.687 (Full 5 lần lúc 158 - 160 s; v2 10 lần lúc 105 - 182 s); không lần nào làm c3 quá
+    tải. Các lần RESTORED sang c3 lúc 30.4 - 31.2 s có ở cả hai nhánh (quyết định ngay khi lỗi bắt đầu,
+    trong `effect_grace_s`). Vậy v2 trượt D3 vì kiểm tra của protocol cấm sang c3 cả khi c3 đã chạy lại,
+    không phải vì mất an toàn; báo cáo nêu đúng như vậy, không đổi tiêu chí D3 sau khi xem kết quả.
+  - **K (Full và `full_cv2`, gradual, oscillating, hot-switch): đạt.** Thắng / hòa / thua 19 / 7 / 4;
+    trung vị cải thiện M2 2.5 s, CI 95% [0, 9], rank-biserial 0.76, p chính xác 0.0007, p Holm 0.0007.
+    Theo workload: gradual 10/10 seed (trung vị 14 -> 3 s), hot-switch 7 thắng 1 hòa 2 thua (8 -> 3.5 s),
+    oscillating không khác (1 -> 1 s). Ping-pong 0 / 0, chuyển quyền không an toàn 0 / 0. Cái giá: số
+    chuyển quyền 86 -> 142 (+65%); 83 cửa sổ outcome bị cắt ngang nên không cập nhật m_U.
+  - **VG (mô tả): bỏ điều kiện đích có rủi ro gần như không đổi gì.** COMMITTED Full / Gate-no-risk: mức
+    0.7 30 / 32, mức 0.8 0 / 2, mức 0.9 0 / 0; unsafe 0 ở mọi ô; trung vị M2 0.7 43 / 44 s, 0.8 và 0.9
+    211 / 211 s. **Đính chính cách diễn giải 03/12** ("860/960 ứng viên bị loại vì đích đã có rủi ro"):
+    điều kiện đó là điều kiện loại ứng viên đầu tiên được ghi, không phải điều kiện duy nhất; bỏ nó thì
+    điều kiện U_dst sau chuyển quyền + m_U <= 1 vẫn chặn, và đặt m_U = 0 cũng chỉ mở 3/10 episode ở mức
+    0.8 (`results/sensitivity/gate_rescore.md`, khám phá). Tính bảo thủ ở mức 0.8 đến từ cả hai điều kiện.
+  - **CPU/RAM** (trung vị theo episode trên pha quyết định): orchestrator khoảng 12 - 14% một core,
+    290 MB; mỗi controller 60 - 80% một core, 57 MB; OVS khoảng 2.1 core; cả VM khoảng 64% CPU, 3.4 GB
+    RAM. Ba method khác nhau dưới 2 điểm phần trăm: v2 không làm tăng chi phí.
