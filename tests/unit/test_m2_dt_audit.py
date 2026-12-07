@@ -54,6 +54,16 @@ class M2DtTest(unittest.TestCase):
             [dict(r, m2_count_s=r["m2_dt_s"], m2_upper_s=r["m2_dt_s"], observed_s=1.0,
                   unobserved_s=0.0) for r in rows]), {"m2_dt_s": res}))
 
+    def test_b2_uses_only_its_own_baselines(self) -> None:
+        rows: list[dict[str, Any]] = []
+        for seed in range(1, 7):
+            for m, v in (("full", 5.0), ("static", 9.0), ("threshold", 9.0)):
+                rows.append({"episode_id": f"B2-{m}-{seed}", "method": m, "workload": "w",
+                             "seed": seed, "m2_dt_s": v})
+        res = audit.b_test(rows, "m2_dt_s", "B2")
+        self.assertEqual(sorted(res), ["static", "threshold"])
+        self.assertEqual(audit.b_test(rows, "m2_dt_s", "B"), {})
+
 
 if __name__ == "__main__":
     unittest.main()

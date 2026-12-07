@@ -534,3 +534,29 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   - **Phạm vi R95** (chờ GVHD đồng ý): điều kiện R95 vẫn nằm trong Safety Gate như thiết kế (m_R 0.009 ms),
     nhưng khóa luận không kết luận về độ trễ R95 sau chuyển quyền: không có chỉ số chính hay kiểm định
     nào trên R95, và hạn chế này được ghi trong chương đánh giá.
+- **07/12 - Rà soát theo nhận xét phản biện số 5** (trước khi chạy VX, VL; chỉ làm rõ và bổ sung
+  phân tích mô tả, không đổi kiểm định chính nào):
+  - **Đính chính phạm vi R95**: mục trên viết điều kiện R95 vẫn nằm trong Safety Gate. Đúng hơn: code
+    hỗ trợ điều kiện này, nhưng cấu hình đánh giá đặt `response_p95_max_ms: null`
+    (`configs/decision/safety_policy_4c_v1.yaml`), nên điều kiện R95 **không được kích hoạt** trong mọi
+    episode v1 và v2. m_R chỉ được tính, không dùng để chặn. M1 (R95 sau chuyển quyền) báo N/A.
+  - **Predictive Safe** (đọc từ `configs/decision/methods.yaml`, `src/twin/decision/heuristic.py`):
+    `forecast_only` = trigger dự báo (U_hat + m_f >= 1 hoặc U >= 1, m_f cố định) + chọn switch nặng nhất
+    sang đích tải thấp nhất + kiểm tra chỗ trống bằng bảo toàn tải (U_dst + tải chuyển sang <= 1.0,
+    không outcome model, không biên m_U, không Safety Gate, không ranking, không feedback).
+    `full_analytical` = Full với outcome phân tích thay outcome học (vẫn có Safety Gate, m_U thích nghi,
+    ranking). Mọi method dùng chung Hard Gate, cooldown, executor (role request, barrier, verification,
+    rollback). Vậy `forecast_only` là đối chứng dự báo + kiểm tra an toàn đơn giản, và `full_analytical`
+    là ablation của outcome model học.
+  - **VL - thêm phân tích mô tả** (`scripts/analysis/vl_feedback.py`): m_f lớn nhất ở cuối mỗi pha
+    30-300, 300-600, 600-900, 900-hết, coverage một phía của m_f (đếm ở cả chế độ cố định), số lần cập
+    nhật và giá trị cuối của m_U, coverage m_U trên các chuyển quyền COMMITTED không bị nhiễu, M2 theo
+    pha; kèm kiểm tra thời lượng (duration_s, wall_s, snapshot đầu và cuối) của từng episode.
+  - **Giới hạn của VL**: oscillating là tải tuần hoàn (chu kỳ 20 s), hot_switch là tải không đổi theo
+    thời gian. VL đo hiệu chỉnh biên trên thời gian dài, không phải trôi phân phối theo thời gian;
+    hot_switch chỉ khác phân phối huấn luyện của bộ dự báo (unseen). Không kết luận về thích nghi trước
+    distribution shift theo thời gian.
+  - **Hàng đợi**: `run_campaign_queue.sh` trả mã 1 khi bị dừng hoặc có episode lỗi, để VL chỉ tự chạy sau
+    một VX sạch.
+  - **M2 Δt**: chạy cho B, C, D, DA (gồm DX), F, V, VG trên 4C và riêng B2 trên 2C (config và capacity
+    của 2C); kiểm định lặp lại cho B và B2 (B2 chỉ có static và threshold).

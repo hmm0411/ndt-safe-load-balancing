@@ -70,12 +70,13 @@ def episode(run: Path, capacity: Mapping[str, float], warmup_s: float) -> dict[s
             **m2_dt(samples)}
 
 
-def b_test(rows: Sequence[Mapping[str, Any]], metric: str) -> dict[str, Any]:
-    """Full vs each B baseline on ``metric``: exact Wilcoxon over (workload, seed), Holm."""
+def b_test(rows: Sequence[Mapping[str, Any]], metric: str, plan: str = "B") -> dict[str, Any]:
+    """Full vs each baseline of ``plan`` (B: 4C40S, B2: 2C20S) on ``metric``: exact Wilcoxon
+    over (workload, seed), Holm over the baselines."""
     table = {(r["method"], r["workload"], r["seed"]): float(r[metric]) for r in rows
-             if str(r["episode_id"]).startswith("B-")}
+             if str(r["episode_id"]).startswith(plan + "-")}
     out: dict[str, Any] = {}
-    for base in B_BASELINES:
+    for base in [b for b in B_BASELINES if any(k[0] == b for k in table)]:
         diffs = [table[(base, w, s)] - table[("full", w, s)]
                  for (m, w, s) in table if m == "full" and (base, w, s) in table]
         out[base] = {"pairs": len(diffs), "won": sum(d > 0 for d in diffs),
@@ -117,8 +118,9 @@ def report_md(groups: Mapping[str, Mapping[str, Any]],
                      f"{g['m2_dt_median']:.1f} | {g['m2_upper_median']:.1f} | "
                      f"{g['observed_median']:.1f} | {g['unobserved_max']:.1f} | "
                      f"{g['abs_diff_max']:.2f} |")
-    lines += ["", "Main test of plan B (Full vs baseline, exact Wilcoxon, Holm over 4):", "",
-              "| metric | baseline | pairs | won/tied/lost | p exact | p Holm |",
+    lines += ["", "Main test of plans B / B2 (Full vs baseline, exact Wilcoxon, Holm over the "
+              "plan's baselines):", "",
+              "| plan metric | baseline | pairs | won/tied/lost | p exact | p Holm |",
               "|---|---|---|---|---|---|"]
     for metric, res in tests.items():
         for b, v in res.items():
@@ -150,8 +152,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not rows:
         raise SystemExit("no episode")
     groups = summarize(rows)
-    tests = {m: b_test(rows, m) for m in ("m2_count_s", "m2_dt_s")} if any(
-        r["episode_id"].startswith("B-") for r in rows) else {}
+    tests = {f"{plan} {m}": b_test(rows, m, plan) for plan in ("B", "B2")
+             if any(r["episode_id"].startswith(plan + "-") for r in rows)
+             for m in ("m2_count_s", "m2_dt_s")}
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "m2_dt_audit.json").write_text(json.dumps(
         {"episodes": rows, "groups": groups, "b_test": tests, "problems": problems},

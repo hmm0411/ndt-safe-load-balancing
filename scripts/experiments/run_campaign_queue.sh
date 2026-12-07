@@ -53,12 +53,12 @@ clean_leftover_links() {  # never mn -c (it would kill someone else's run)
     for bridge in $bridges; do sudo ovs-vsctl --if-exists del-br "$bridge"; done
 }
 
-DONE=0; FAILED=0; CONSECUTIVE=0; STOPPED=0
+DONE=0; FAILED=0; CONSECUTIVE=0; STOPPED=0; ABORTED=0
 while IFS=, read -r order episode_id method workload seed; do
     [[ "$order" == "order" ]] && continue
     if [[ -e "$OUT_ROOT/$episode_id" ]]; then echo "SKIP existing: $episode_id"; continue; fi
     if [[ "$(git rev-parse HEAD)" != "$GIT_COMMIT" || "$(git branch --show-current)" != "$GIT_BRANCH" ]]; then
-        echo "!! the worktree moved: queue ABORTED"; STOPPED=1; break
+        echo "!! the worktree moved: queue ABORTED"; STOPPED=1; ABORTED=1; break
     fi
     (( LIMIT > 0 && DONE + FAILED >= LIMIT )) && { echo "limit $LIMIT reached"; STOPPED=1; break; }
     echo "-- [$order] $episode_id $(date -u +%T)"
@@ -70,7 +70,7 @@ while IFS=, read -r order episode_id method workload seed; do
         FAILED=$((FAILED + 1)); CONSECUTIVE=$((CONSECUTIVE + 1)); echo "!! FAIL: $episode_id"
         sudo pkill -f "mininet:[hp][0-9]+" 2>/dev/null
         clean_leftover_links
-        (( CONSECUTIVE >= 3 )) && { echo "!! 3 episodes failed in a row: queue ABORTED"; STOPPED=1; break; }
+        (( CONSECUTIVE >= 3 )) && { echo "!! 3 episodes failed in a row: queue ABORTED"; STOPPED=1; ABORTED=1; break; }
     fi
 done < "$PLAN"
 echo "== summary $(date -u +%FT%TZ): passed $DONE failed $FAILED"
@@ -79,3 +79,7 @@ if [[ "$SHUTDOWN" -eq 1 && "$STOPPED" -eq 1 ]]; then
 elif [[ "$SHUTDOWN" -eq 1 ]]; then
     echo "shutting the VM down in 5 minutes (cancel: sudo shutdown -c)"; sudo shutdown -h +5
 fi
+# Exit status (07/12, review #5): 1 when the queue was aborted or any episode failed, so
+# `queue A && queue B` starts B only after a clean A (a re-run skips every existing folder).
+if [[ "$ABORTED" -eq 1 || "$FAILED" -gt 0 ]]; then exit 1; fi
+exit 0
