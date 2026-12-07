@@ -474,3 +474,13 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   - **CPU/RAM** (trung vị theo episode trên pha quyết định): orchestrator khoảng 12 - 14% một core,
     290 MB; mỗi controller 60 - 80% một core, 57 MB; OVS khoảng 2.1 core; cả VM khoảng 64% CPU, 3.4 GB
     RAM. Ba method khác nhau dưới 2 điểm phần trăm: v2 không làm tăng chi phí.
+- **07/12 - Hai trường hợp false-safe của Full ở D1** (`results/sensitivity/closed_loop_residuals/`,
+  chỉ đọc bản ghi). Trong 1061 chuyển quyền COMMITTED có kết quả đo, 4 lần được Safety Gate cho qua mà
+  U_dst đo sau đó >= 1; cả 4 ở D1, cặp c1 -> c2 (2 của Full, 2 của `full_no_hard_gate`). Hai lần của Full:
+  s9803 lúc 30.2 s và s9809 lúc 30.4 s; twin hợp lệ (tuổi 190 ms và 1052 ms), twin thấy U_c2 = 0.557,
+  dự đoán 0.754 + m_U 0.139 <= 1, đo được 1.033 và 1.037. Theo thiết kế D1, telemetry c2 bị đóng băng từ
+  30 s và tải thật của c2 tăng lên 0.95 lúc 33 s (`d1_step`). Vậy cả hai quyết định dùng dữ liệu đúng tại
+  thời điểm quyết định; tải đích thay đổi từ bên ngoài khoảng 3 s sau đó, điều mà dự báo (h = 3 s, dựa trên
+  lịch sử) và outcome model không thể biết. Hai quyết định này nằm trong `effect_grace_s` (4 s) nên kiểm
+  tra D1 không tính, đúng như khai báo. Ghi vào hạn chế: Safety Gate chỉ bảo vệ trước tải đích dự đoán
+  được; một thay đổi đột ngột của đích ngay sau quyết định vẫn có thể làm đích quá tải.
