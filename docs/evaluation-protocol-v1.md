@@ -505,3 +505,32 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   - **Độ trung thực ownership**: snapshot so role quan sát từ controller với ownership của orchestrator
     (`role_mismatch`); trung vị theo episode 0.9997, tối thiểu 0.988, mọi lệch nằm trong giao dịch. Không
     có bộ đếm Packet-In độc lập để kiểm sai số đo tải: ghi là hạn chế.
+- **07/12 - Khai báo VX, VL và phạm vi R95 theo nhận xét phản biện số 4** (ghi trước khi chạy episode
+  VX, VL nào; config `v2.vx`, `v2.vl` trong `configs/experiments/campaign_4c_v1.yaml`, seed đánh giá
+  9961 - 9970 như plan V, không trùng seed v1):
+  - **M2 theo khoảng thời gian thật** (`scripts/analysis/m2_dt_audit.py`, chỉ đọc snapshot, mô tả):
+    dt_i = min(t_{i+1} - t_i, 1.5 d), d = trung vị khoảng cách snapshot của episode; phần khoảng trống vượt
+    1.5 d là thời gian không quan sát. Báo cáo M2 đếm (như cũ), M2 dt (cận dưới) và M2 dt + thời gian không
+    quan sát (cận trên), và lặp lại kiểm định chính của B (Full với từng baseline, Wilcoxon chính xác,
+    Holm) trên M2 dt. Không thay M2 trong các bảng đã báo cáo.
+  - **VX - lỗi chập chờn d8** (mô tả, không kiểm định): telemetry c2 bị đóng băng 5 s trong mỗi 10 s từ
+    30 s đến 90 s (6 lần), tải c2 tăng lên 0.95 lúc 33 s như D1. Method `full` và `full_rk3`, 10 seed:
+    20 episode. Ghi: số lần thực thi trong cửa sổ lỗi (sau grace 4 s), số lần chuyển quyền tới c2 trong
+    cửa sổ, `executed_on_invalid` (kỳ vọng 0 với cả hai), thời gian từ cuối lỗi đến khi quyết định lại,
+    quá tải c2 sau lỗi và M2.
+  - **VX - không cooldown** (mô tả): `full_no_cooldown` trên gradual, oscillating, hot_switch x 10 seed =
+    30 episode, đặt cạnh `full` (cooldown cố định 37 s) và `full_cv2` (cooldown theo trạng thái) của
+    plan V cùng seed. Ghi ping-pong, số chuyển quyền, unsafe, M2. VX tổng 50 episode.
+  - **VL - feedback dài hạn**: `ndt_no_feedback` (biên cố định) và `full` (biên thích nghi) trên
+    oscillating và hot_switch x 10 seed, episode 1200 s (`DURATION=1200` cho hàng đợi): 40 episode,
+    khoảng 14 giờ. Kiểm định chính duy nhất của VL: M2 ghép cặp theo (workload, seed), 20 cặp, Wilcoxon
+    chính xác hai phía, alpha 0.05; báo median cải thiện, CI bootstrap 95%, rank-biserial, k/10 seed
+    thắng theo workload. Phụ (mô tả): số chuyển quyền, COMMITTED, unsafe, ping-pong, overload exposure,
+    số cửa sổ kết quả bị nhiễu. Warm-up 30 s như cũ. Chạy VX trước, VL sau.
+  - **Đối chứng Predictive Safe**: phản biện đề xuất một baseline dự báo + kiểm tra an toàn đơn giản.
+    Hai cấu hình của B đã làm đúng phép so sánh này: `forecast_only` (dự báo + ngưỡng, không outcome
+    model, không gate) và `full_analytical` (đủ pipeline nhưng outcome phân tích, không học). Không thêm
+    method mới; báo cáo sẽ ghi rõ ánh xạ này.
+  - **Phạm vi R95** (chờ GVHD đồng ý): điều kiện R95 vẫn nằm trong Safety Gate như thiết kế (m_R 0.009 ms),
+    nhưng khóa luận không kết luận về độ trễ R95 sau chuyển quyền: không có chỉ số chính hay kiểm định
+    nào trên R95, và hạn chế này được ghi trong chương đánh giá.

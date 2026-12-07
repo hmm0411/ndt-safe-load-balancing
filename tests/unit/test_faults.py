@@ -96,7 +96,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(F.fault_spec("d6", CFG).actions[0].params["then"], "KILL")
         d7 = F.fault_spec("d7-u080", CFG)
         self.assertEqual((d7.dst_level, d7.actions), (0.8, ()))
-        for bad in ("d8", "d7-u075", "stable", "d6w"):
+        for bad in ("d9", "d7-u075", "stable", "d6w"):
             with self.assertRaises(ValueError):
                 F.fault_spec(bad, CFG)
 

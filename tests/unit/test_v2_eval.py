@@ -114,3 +114,59 @@ class PairedTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExtensionPlanTest(unittest.TestCase):
+    """Plans VX and VL (07/12) and the d8 flapping fault."""
+
+    def test_vx_vl_counts_and_seeds(self) -> None:
+        vx, vl = v2.plan_vx(CFG), v2.plan_vl(CFG)
+        x, lng = CFG["v2"]["vx"], CFG["v2"]["vl"]
+        n = len(CFG["v2"]["seeds"])
+        self.assertEqual(len(vx), n * (len(x["fault_methods"]) * len(x["scenarios"])
+                                       + len(x["cooldown_methods"]) * len(x["workloads"])))
+        self.assertEqual(len(vl), n * len(lng["methods"]) * len(lng["workloads"]))
+        self.assertTrue(all(e.episode_id.startswith("VX-") for e in vx))
+        self.assertTrue(all(e.episode_id.startswith("VL-") for e in vl))
+        self.assertFalse(v2.used_seeds(CFG) & {e.seed for e in vx + vl})
+        self.assertEqual(len({e.episode_id for e in vx + vl}), len(vx) + len(vl))
+
+    def test_d8_actions_and_window(self) -> None:
+        from src.experiments.final_evaluation.faults import fault_spec
+        f = CFG["faults"]
+        spec = fault_spec("d8", f)
+        period, on = float(f["d8_period_s"]), float(f["d8_on_s"])
+        self.assertEqual(len(spec.actions), int(float(f["window_s"]) // period))
+        self.assertEqual([a.at_s for a in spec.actions][:2],
+                         [float(f["start_s"]), float(f["start_s"]) + period])
+        self.assertTrue(all(a.params["seconds"] == on and a.params["controller_id"] == "c2"
+                            for a in spec.actions))
+        self.assertEqual(spec.window, (float(f["start_s"]),
+                                       float(f["start_s"]) + float(f["window_s"])))
+        self.assertIsNotNone(spec.dst_step)                      # the d1 step of c2
+        with self.assertRaises(ValueError):
+            fault_spec("d8", dict(f, d8_on_s=10, d8_period_s=10))
+
+
+class ExtensionReportTest(unittest.TestCase):
+    def test_vx_and_vl_reports(self) -> None:
+        seeds = CFG["v2"]["seeds"]
+        vx = [fault_row(m, "d8", s, 6.0, in_window=1 if m == "full" else 0)
+              for m in CFG["v2"]["vx"]["fault_methods"] for s in seeds]
+        vx += [dict(fault_row("full_no_cooldown", w, s, None), ping_pongs=1,
+                    unsafe_migrations=0) for w in CFG["v2"]["vx"]["workloads"] for s in seeds]
+        v = [dict(fault_row(m, w, s, None), ping_pongs=0, unsafe_migrations=0)
+             for m in ("full", "full_cv2") for w in CFG["v2"]["vx"]["workloads"] for s in seeds]
+        res = v2_report.vx_report(vx, v, CFG["v2"], "full_rk3")
+        self.assertEqual(res["d8"]["full"]["episodes_executed_in_window"], len(seeds))
+        self.assertEqual(res["d8"]["full_rk3"]["executed_in_window"], 0)
+        self.assertEqual(res["d8"]["full"]["ready_after_fault_median"], 6.0)
+        key = f"{CFG['v2']['vx']['workloads'][0]} full_no_cooldown"
+        self.assertEqual(res["cooldown"][key]["ping_pongs"], len(seeds))
+        self.assertIn("d8 flapping", v2_report.vx_md(res))
+        fixed, adaptive = CFG["v2"]["vl"]["methods"]
+        vl = [dict(fault_row(m, w, s, None), overload_time_s=50.0 if m == fixed else 40.0)
+              for m in (fixed, adaptive) for w in CFG["v2"]["vl"]["workloads"] for s in seeds]
+        out = v2_report.vl_report(vl, CFG["v2"])
+        self.assertEqual(out["primary"]["won"], len(vl) // 2)
+        self.assertIn("1200 s", v2_report.vl_md(out))

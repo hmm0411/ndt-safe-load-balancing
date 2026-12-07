@@ -25,6 +25,8 @@ done
 source ~/ndt-venv/bin/activate
 export PYTHONPATH="$PWD"
 CONFIG="${CONFIG:-configs/experiments/campaign_4c_v1.yaml}"
+# DURATION=1200 (plan VL, 07/12): episode length instead of the config's duration_s
+DURATION="${DURATION:-}"
 [[ -f "$CONFIG" ]] || { echo "!! no config $CONFIG"; exit 2; }
 CONFIG_OUT=$(python3 -c "import sys, yaml; print(yaml.safe_load(open(sys.argv[1])).get('out_root') or '')" "$CONFIG")
 OUT_ROOT="${OUT_ROOT:-${CONFIG_OUT:-data/experiment_runs/campaign_4c}}"
@@ -38,7 +40,7 @@ flock -n 9 || { echo "!! another queue (or an orphaned episode) holds $LOCK: STO
 LOG="$OUT_ROOT/queue_$(date -u +%Y%m%dT%H%M%SZ).log"
 exec > >(tee -a "$LOG") 2>&1
 GIT_COMMIT="$(git rev-parse HEAD)"; GIT_BRANCH="$(git branch --show-current)"
-echo "== queue $(date -u +%FT%TZ) plan $PLAN config $CONFIG out $OUT_ROOT git ${GIT_COMMIT:0:7} $GIT_BRANCH"
+echo "== queue $(date -u +%FT%TZ) plan $PLAN config $CONFIG out $OUT_ROOT duration ${DURATION:-config} git ${GIT_COMMIT:0:7} $GIT_BRANCH"
 [[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "!! tracked files changed: STOP"; exit 1; }
 
 clean_leftover_links() {  # never mn -c (it would kill someone else's run)
@@ -62,7 +64,7 @@ while IFS=, read -r order episode_id method workload seed; do
     echo "-- [$order] $episode_id $(date -u +%T)"
     clean_leftover_links
     if python3 scripts/experiments/run_campaign_episode.py --config "$CONFIG" --plan "$PLAN" \
-            --episode-id "$episode_id" --out-root "$OUT_ROOT"; then
+            --episode-id "$episode_id" --out-root "$OUT_ROOT" ${DURATION:+--duration "$DURATION"}; then
         DONE=$((DONE + 1)); CONSECUTIVE=0; echo "PASS: $episode_id"
     else
         FAILED=$((FAILED + 1)); CONSECUTIVE=$((CONSECUTIVE + 1)); echo "!! FAIL: $episode_id"

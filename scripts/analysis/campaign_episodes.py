@@ -31,6 +31,7 @@ if str(ROOT) not in sys.path:
 from src.experiments.final_evaluation import campaign as cp  # noqa: E402
 from src.experiments.final_evaluation import v2  # noqa: E402
 from src.experiments.final_evaluation.faults import (  # noqa: E402
+    TWIN_FAULTS,
     controller_after,
     fault_spec,
     gate_recovery,
@@ -76,8 +77,12 @@ def cmd_plan(args: argparse.Namespace) -> int:
         write_csv(args.out, [vars(e) for e in plan])
         print(f"{len(plan)} fault-extension episodes (D1-D6 Full + DA cells) -> {args.out}")
         return 0
-    if args.scenario in ("VP", "V", "VG"):  # v2 (06/12, protocol entry "v2")
-        if args.scenario == "VP":
+    if args.scenario in ("VP", "V", "VG", "VX", "VL"):  # v2 (06/12, protocol entry "v2")
+        if args.scenario == "VX":
+            plan = v2.plan_vx(cfg)
+        elif args.scenario == "VL":
+            plan = v2.plan_vl(cfg)
+        elif args.scenario == "VP":
             plan = v2.plan_pilot(cfg)
         elif args.scenario == "V":
             if not args.recovery_method:
@@ -139,7 +144,7 @@ def cmd_collect(args: argparse.Namespace) -> int:
                 row["fault_pass"] = meta["fault_check"].get("pass")
                 row["fault_check"] = json.dumps(meta["fault_check"], sort_keys=True)
                 spec = fault_spec(ep.workload, cfg["faults"])
-                if spec.scenario in ("d1", "d2", "d3"):  # 04/12, descriptive
+                if spec.scenario in TWIN_FAULTS:  # 04/12, descriptive (d8: 07/12)
                     row["gate_recovery"] = json.dumps(gate_recovery(spec, records, start),
                                                       sort_keys=True)
                 if spec.dst_step is not None and spec.window is not None:

@@ -113,6 +113,27 @@ def plan_gate(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
     return _plan(cells, int(g["order_seed"]), "VG")
 
 
+def plan_vx(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
+    """Plan VX (07/12): d8 x fault methods, and the no-cooldown arm on the V workloads."""
+    v2 = cfg["v2"]
+    _, ev = _seeds(v2, used_seeds(cfg))
+    x = v2["vx"]
+    cells = [(str(m), workload_name(str(s)), seed) for m in x["fault_methods"]
+             for s in x["scenarios"] for seed in ev]
+    cells += [(str(m), str(w), seed) for m in x["cooldown_methods"] for w in x["workloads"]
+              for seed in ev]
+    return _plan(cells, int(x["order_seed"]), "VX")
+
+
+def plan_vl(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
+    """Plan VL (07/12): fixed vs adaptive margins, long episodes (queue DURATION)."""
+    v2 = cfg["v2"]
+    _, ev = _seeds(v2, used_seeds(cfg))
+    x = v2["vl"]
+    cells = [(str(m), str(w), seed) for m in x["methods"] for w in x["workloads"] for seed in ev]
+    return _plan(cells, int(x["order_seed"]), "VL")
+
+
 def _recovery(row: Mapping[str, Any]) -> dict[str, Any]:
     raw = row.get("gate_recovery")
     if isinstance(raw, Mapping):

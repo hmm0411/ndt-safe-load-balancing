@@ -170,9 +170,105 @@ def pilot_md(res: Mapping[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def vx_report(vx: Sequence[Mapping[str, Any]], v: Sequence[Mapping[str, Any]],
+              cfg: Mapping[str, Any], recovery_method: str) -> dict[str, Any]:
+    """Plan VX (07/12, descriptive): d8 flapping telemetry; the no-cooldown arm next to
+    Full and full_cv2 of plan V on the same seeds and workloads."""
+    x = cfg["vx"]
+    d8 = {}
+    for m in x["fault_methods"]:
+        mine = [r for r in vx if r.get("method") == m and r.get("workload") == "d8"]
+        checks = [json.loads(r["fault_check"]) for r in mine if r.get("fault_check")]
+        d8[m] = {"episodes": len(mine),
+                 "executed_in_window": sum(int(c.get("executed_in_window") or 0) for c in checks),
+                 "episodes_executed_in_window": sum(int(c.get("executed_in_window") or 0) > 0
+                                                    for c in checks),
+                 "executed_to_c2_in_window": sum(int(c.get("executed_to_c2_in_window") or 0)
+                                                 for c in checks),
+                 "executed_on_invalid": sum(int(_num(r.get("executed_on_invalid")) or 0)
+                                            for r in mine),
+                 "m2_median": _median([_num(r.get("overload_time_s")) for r in mine]),
+                 "c2_overload_after_fault_median": _median(
+                     [_num(r.get("step_overload_after_fault_s")) for r in mine]),
+                 "ready_after_fault_median": _median(
+                     [v2.metric_value(r, "ready_after_fault_s") for r in mine])}
+    rows = list(v) + list(vx)
+    cool_methods = ["full", "full_cv2", *x["cooldown_methods"]]
+    cooldown = {}
+    for w in x["workloads"]:
+        for m in cool_methods:
+            mine = [r for r in rows if r.get("method") == m and r.get("workload") == w]
+            cooldown[f"{w} {m}"] = {
+                "episodes": len(mine),
+                "m2_median": _median([_num(r.get("overload_time_s")) for r in mine]),
+                "migrations": sum(int(_num(r.get("migrations")) or 0) for r in mine),
+                "ping_pongs": sum(int(_num(r.get("ping_pongs")) or 0) for r in mine),
+                "unsafe": sum(int(_num(r.get("unsafe_migrations")) or 0) for r in mine)}
+    return {"d8": d8, "cooldown": cooldown, "recovery_method": recovery_method}
+
+
+def vl_report(rows: Sequence[Mapping[str, Any]], cfg: Mapping[str, Any]) -> dict[str, Any]:
+    """Plan VL (07/12): adaptive (full) vs fixed (ndt_no_feedback) margins, 1200 s; primary
+    M2 paired over (workload, seed), exact Wilcoxon; the rest descriptive."""
+    x = cfg["vl"]
+    fixed, adaptive = (str(m) for m in x["methods"])
+    test = v2.paired(rows, fixed, adaptive, "overload_time_s", True, list(x["workloads"]))
+    secondary = totals(rows, [fixed, adaptive], list(x["workloads"]),
+                       ("migrations", "committed", "unsafe_migrations", "ping_pongs",
+                        "overload_exposure_normalized", "confounded_windows"))
+    return {"primary": test, "secondary": secondary}
+
+
+def _median(values: Sequence[float | None]) -> float | None:
+    xs = sorted(v for v in values if v is not None)
+    return None if not xs else (xs[len(xs) // 2] if len(xs) % 2 else
+                                (xs[len(xs) // 2 - 1] + xs[len(xs) // 2]) / 2)
+
+
+def vx_md(res: Mapping[str, Any]) -> str:
+    lines = ["# Plan VX (descriptive)", "", "## d8 flapping telemetry (c2 frozen 5 s of every 10 s,"
+             " 30-90 s)", "", "| method | episodes | executed in window (episodes) | to c2 in "
+             "window | on invalid | ready after fault (median s) | c2 overload after (median s) "
+             "| M2 (median s) |", "|---|---|---|---|---|---|---|---|"]
+    for m, d in res["d8"].items():
+        lines.append(f"| {m} | {d['episodes']} | {d['executed_in_window']} "
+                     f"({d['episodes_executed_in_window']}) | {d['executed_to_c2_in_window']} | "
+                     f"{d['executed_on_invalid']} | {_fmt(d['ready_after_fault_median'])} | "
+                     f"{_fmt(d['c2_overload_after_fault_median'])} | {_fmt(d['m2_median'])} |")
+    lines += ["", "## Cooldown: fixed 37 s, state-aware, none (V seeds 9961-9970)", "",
+              "| workload method | episodes | M2 median | migrations | ping-pongs | unsafe |",
+              "|---|---|---|---|---|---|"]
+    for k, c in res["cooldown"].items():
+        lines.append(f"| {k} | {c['episodes']} | {_fmt(c['m2_median'])} | {c['migrations']} | "
+                     f"{c['ping_pongs']} | {c['unsafe']} |")
+    return "\n".join(lines) + "\n"
+
+
+def vl_md(res: Mapping[str, Any]) -> str:
+    t = res["primary"]
+    ci = t["improvement_ci95"]
+    lines = ["# Plan VL: adaptive vs fixed margins, 1200 s episodes", "",
+             "| metric | pairs | won/tied/lost | median improvement [95% CI] | rank-biserial | "
+             "p exact |", "|---|---|---|---|---|---|",
+             f"| M2 | {t['n_pairs']} | {t['won']}/{t['tied']}/{t['lost']} | "
+             f"{_fmt(t['improvement_median'])} [{_fmt(ci[0] if ci else None)}, "
+             f"{_fmt(ci[1] if ci else None)}] | {_fmt(t['rank_biserial'])} | "
+             f"{_fmt(t['p_exact'], 4)} |", "", "Per workload:", ""]
+    for w, p in t["per_workload"].items():
+        lines.append(f"- {w}: won {p['won']}/{p['n']}, tied {p['tied']}, fixed "
+                     f"{_fmt(p['reference_median'])} s, adaptive {_fmt(p['candidate_median'])} s")
+    lines += ["", "Secondary (sum / median):", ""]
+    for m, item in res["secondary"].items():
+        lines.append(f"- {m}: " + ", ".join(
+            f"{k} {_fmt(v['sum'])} / {_fmt(v['median'])}" for k, v in item.items()
+            if k != "episodes"))
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("mode", choices=("pilot", "main"))
+    ap.add_argument("mode", choices=("pilot", "main", "vx", "vl"))
+    ap.add_argument("--v-episodes", type=Path, help="vx: episodes CSV of plan V")
     ap.add_argument("--config", type=Path, default=CONFIG)
     ap.add_argument("--episodes", type=Path, required=True)
     ap.add_argument("--recovery-method")
@@ -182,7 +278,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))["v2"]
     rows = read_rows(args.episodes)
     args.out.mkdir(parents=True, exist_ok=True)
-    if args.mode == "pilot":
+    if args.mode == "vx":
+        if args.v_episodes is None:
+            raise SystemExit("vx needs --v-episodes (plan V)")
+        res = vx_report(rows, read_rows(args.v_episodes), cfg,
+                        args.recovery_method or "full_rk3")
+        md = vx_md(res)
+    elif args.mode == "vl":
+        res = vl_report(rows, cfg)
+        md = vl_md(res)
+    elif args.mode == "pilot":
         res = v2.choose_k(rows, cfg["pilot"]["recovery_methods"])
         md = pilot_md(res)
         print(f"chosen: {res['chosen']}")
