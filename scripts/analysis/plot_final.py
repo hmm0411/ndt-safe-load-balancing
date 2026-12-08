@@ -96,7 +96,7 @@ def gate_value(row: Mapping[str, str], key: str) -> float | None:
 
 def gate_share(row: Mapping[str, str]) -> float | None:
     """Share of the decisions inside the fault window that passed the Hard Gate (08/12)."""
-    raw = row.get("fault_check") or ""
+    raw = row.get("gate_window") or ""
     check = json.loads(raw) if raw else {}
     n, ok = num(check.get("decisions_in_window")), num(check.get("valid_decisions_in_window"))
     return None if not n or ok is None else ok / n
