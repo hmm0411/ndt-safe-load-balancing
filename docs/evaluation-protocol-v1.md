@@ -574,3 +574,29 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
     D3 (D full 103.0 so với 117.6 s; V full 141.0 so với 155.6 s; V full_rk3 54.0 so với 68.5 s, trung
     vị). Mọi số M2 của D3 trong báo cáo kèm M2 Δt và cận trên. Kiểm định R của v2 dùng thời gian sẵn
     sàng, không dùng M2, nên không bị ảnh hưởng.
+- **08/12 - Kết quả VX và VL** (`results/campaign/v2_vx.md`, `v2_vl.md`, `VL/vl_feedback.md`; mô tả,
+  trừ kiểm định chính của VL đã khai báo ngày 07/12):
+  - **D8 (10 seed mỗi method)**: không chuyển quyền nào trong cửa sổ 34-90 s và 0 thực thi trên snapshot
+    không hợp lệ ở cả `full` và `full_rk3`. Full (v1) giữ cổng đóng suốt cửa sổ: 584 quyết định
+    INVALID_SNAPSHOT, 1 quyết định qua cổng, 10 lần cổng đổi trạng thái (1 mỗi episode). Recovery Gate v2
+    đóng và mở theo nhịp lỗi: 295 INVALID_SNAPSHOT, 287 quyết định qua cổng (NO_RISK hoặc NOT_READY),
+    120 lần đổi trạng thái (12 mỗi episode, tức 6 lần đóng băng x 2). Số đếm này lấy trên 30-94 s.
+    9 lần COMMITTED mỗi method đều ở 30.0-31.2 s, trước khi lỗi có hiệu lực (snapshot đóng băng chỉ quá
+    hạn sau 2.5 s, tải c2 tăng lúc 33 s). Trung vị thời gian sẵn sàng sau lần đóng băng cuối 0.40 s so
+    với 44.85 s; c2 quá tải sau lỗi 12 s so với 18 s; M2 86.5 s so với 127.5 s.
+  - **Cooldown (cùng seed 9961-9970, M2 trung vị / tổng chuyển quyền / ping-pong)**: gradual cố định
+    14 / 30 / 0, theo trạng thái 3 / 46 / 0, không cooldown 2.5 / 47 / 0; oscillating 1 / 30 / 0,
+    1 / 35 / 0, 0.5 / 37 / 0; hot-switch 8 / 26 / 0, 3.5 / 61 / 0, 9 / 67 / 2. 0 chuyển quyền không an
+    toàn ở mọi dòng. Cooldown theo trạng thái đạt gần hết lợi ích của việc bỏ cooldown ở gradual và
+    oscillating; ở hot-switch bỏ cooldown kém hơn và sinh ping-pong.
+  - **VL, kiểm định chính**: M2 ghép cặp 20 cặp, thắng/hòa/thua 9/2/9, trung vị cải thiện 0.00 s
+    [-1.00, 2.00], rank-biserial 0.12, p chính xác 0.68: không có khác biệt. Theo workload: oscillating
+    3/10 thắng (cố định 1 s, thích nghi 2 s), hot-switch 6/10 (10 s so với 8 s).
+  - **VL, mô tả**: m_f thích nghi thu hẹp ở hot-switch (0.100 xuống 0.023 ở pha cuối) với độ phủ 0.964,
+    trong khi biên cố định phủ thừa (0.983); ở oscillating m_f nới lên 0.148-0.156 và độ phủ từ 0.920
+    (cố định, dưới mục tiêu 0.95) lên 0.956. m_U cập nhật 43 và 42 lần, gần như không đổi (0.135), độ phủ
+    m_U 1.000 ở cả hai chế độ. Chuyển quyền 85 so với 109, ping-pong 0 so với 1, 0 không an toàn. Toàn
+    bộ thời gian quá tải nằm ở pha 30-300 s.
+  - Diễn giải: feedback có tác dụng ở mức hiệu chỉnh (độ phủ m_f về gần mục tiêu ở cả hai workload) nhưng
+    không cải thiện M2 vòng kín; tải sau 300 s không còn quá tải nên phần dài của episode không phân biệt
+    được hai chế độ. Không kết luận về thích nghi trước trôi phân phối (giới hạn đã khai báo).
