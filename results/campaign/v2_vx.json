@@ -1,0 +1,90 @@
+{
+  "cooldown": {
+    "gradual full": {
+      "episodes": 10,
+      "m2_median": 14.0,
+      "migrations": 30,
+      "ping_pongs": 0,
+      "unsafe": 0
+    },
+    "gradual full_cv2": {
+      "episodes": 10,
+      "m2_median": 3.0,
+      "migrations": 46,
+      "ping_pongs": 0,
+      "unsafe": 0
+    },
+    "gradual full_no_cooldown": {
+      "episodes": 10,
+      "m2_median": 2.5,
+      "migrations": 47,
+      "ping_pongs": 0,
+      "unsafe": 0
+    },
+    "hot_switch full": {
+      "episodes": 10,
+      "m2_median": 8.0,
+      "migrations": 26,
+      "ping_pongs": 0,
+      "unsafe": 0
+    },
+    "hot_switch full_cv2": {
+      "episodes": 10,
+      "m2_median": 3.5,
+      "migrations": 61,
+      "ping_pongs": 0,
+      "unsafe": 0
+    },
+    "hot_switch full_no_cooldown": {
+      "episodes": 10,
+      "m2_median": 9.0,
+      "migrations": 67,
+      "ping_pongs": 2,
+      "unsafe": 0
+    },
+    "oscillating full": {
+      "episodes": 10,
+      "m2_median": 1.0,
+      "migrations": 30,
+      "ping_pongs": 0,
+      "unsafe": 0
+    },
+    "oscillating full_cv2": {
+      "episodes": 10,
+      "m2_median": 1.0,
+      "migrations": 35,
+      "ping_pongs": 0,
+      "unsafe": 0
+    },
+    "oscillating full_no_cooldown": {
+      "episodes": 10,
+      "m2_median": 0.5,
+      "migrations": 37,
+      "ping_pongs": 0,
+      "unsafe": 0
+    }
+  },
+  "d8": {
+    "full": {
+      "c2_overload_after_fault_median": 18.0,
+      "episodes": 10,
+      "episodes_executed_in_window": 0,
+      "executed_in_window": 0,
+      "executed_on_invalid": 0,
+      "executed_to_c2_in_window": 0,
+      "m2_median": 127.5,
+      "ready_after_fault_median": 44.849999999999994
+    },
+    "full_rk3": {
+      "c2_overload_after_fault_median": 12.0,
+      "episodes": 10,
+      "episodes_executed_in_window": 0,
+      "executed_in_window": 0,
+      "executed_on_invalid": 0,
+      "executed_to_c2_in_window": 0,
+      "m2_median": 86.5,
+      "ready_after_fault_median": 0.4
+    }
+  },
+  "recovery_method": "full_rk3"
+}
