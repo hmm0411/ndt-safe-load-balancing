@@ -70,7 +70,7 @@
       "decisions_in_window": 531,
       "episodes": 10,
       "episodes_executed_in_window": 0,
-      "executed_before_effect": 0,
+      "executed_before_effect": 9,
       "executed_in_window": 0,
       "executed_on_invalid": 0,
       "executed_to_c2_in_window": 0,
@@ -85,15 +85,15 @@
       "decisions_in_window": 531,
       "episodes": 10,
       "episodes_executed_in_window": 0,
-      "executed_before_effect": 0,
+      "executed_before_effect": 9,
       "executed_in_window": 0,
       "executed_on_invalid": 0,
       "executed_to_c2_in_window": 0,
-      "gate_changes_in_window": 0,
+      "gate_changes_in_window": 110,
       "m2_median": 86.5,
       "ready_after_fault_median": 0.4,
       "unsafe": 2,
-      "valid_decisions_in_window": 0
+      "valid_decisions_in_window": 246
     }
   },
   "recovery_method": "full_rk3"
