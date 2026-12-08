@@ -285,6 +285,14 @@ def check_episode(spec: FaultSpec, events: Sequence[Mapping[str, Any]],
         out["decisions_in_window"] = len(inside)
         out["executed_in_window"] = sum(r.get("status") in EXECUTED for r in inside)
         out["invalid_in_window"] = sum(r.get("status") == "INVALID_SNAPSHOT" for r in inside)
+        # 08/12 (review #5): decisions that passed the Hard Gate inside the window, how often
+        # the gate switched between blocking and passing, and migrations executed between the
+        # fault start and the end of the grace (decided before the fault took effect)
+        out["valid_decisions_in_window"] = len(inside) - out["invalid_in_window"]
+        gate = [r.get("status") == "INVALID_SNAPSHOT" for r in inside]
+        out["gate_changes_in_window"] = sum(a != b for a, b in zip(gate, gate[1:]))
+        out["executed_before_effect"] = sum(
+            spec.window[0] <= _t(r["decided_at"], start) < lo for r in executed)
         # an ablation without the Hard Gate executes on the invalid snapshots: the fault
         # took effect when the twin marked them invalid, whatever was decided on them
         invalid = [r for r in inside

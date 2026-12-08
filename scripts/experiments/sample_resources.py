@@ -141,8 +141,8 @@ def report(samples_path: Path, runs: Path, prefix: str, warmup_s: float,
     lines = ["# CPU and RAM per method (decision phase, median over episodes)", "",
              "| method | group | episodes | CPU % (one core) | RSS / used RAM (MB) |",
              "|---|---|---|---|---|"]
-    for method, groups in by_method.items():
-        for g, v in groups.items():
+    for method, method_groups in by_method.items():
+        for g, v in method_groups.items():
             lines.append(f"| {method} | {g} | {int(v['episodes'])} | {v['cpu_percent']:.1f} | "
                          f"{v['rss_mb']:.0f} |")
     (out / "resources.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -18,8 +18,8 @@ function el(tag, attrs = {}, parent = null) {
 }
 
 export class Topology {
-  constructor(host, ep, { onCtl, onSw } = {}) {
-    this.ep = ep; this.host = host; this.onCtl = onCtl; this.onSw = onSw;
+  constructor(host, ep, { onCtl, onSw, twin } = {}) {
+    this.ep = ep; this.host = host; this.onCtl = onCtl; this.onSw = onSw; this.twin = !!twin;
     const N = ep.controllers.length, ns = ep.switches.length;
     W = Math.max(600, N * 190);
     this.W = W;
@@ -92,7 +92,10 @@ export class Topology {
   }
 
   update(t) {
-    const ep = this.ep, f = frameAt(ep, t), fc = forecastAt(ep, t), dec = decisionAt(ep, t);
+    const ep = this.ep, f0 = frameAt(ep, t), fc = forecastAt(ep, t), dec = decisionAt(ep, t);
+    // Left panel = what the controllers report (observed roles), right panel = ownership held by the Twin.
+    const f = !this.twin && f0.obs ? { ...f0, owner: f0.obs } : f0;
+    this.diff = f0.obs ? f0.owner.map((o, j) => f0.obs[j] !== o) : [];
     this.f = f; this.fc = fc;
     const risk = new Set(dec?.at_risk || []);
     this.ctl.forEach((c) => {
@@ -110,19 +113,22 @@ export class Topology {
     });
     const slot = new Array(ep.controllers.length).fill(0);
     const ex = recentExec(ep, t, S.set.migrationGlowS);
+    // LIVE: the scale was fixed from the first snapshot (tiny) and the dots grew huge; keep it growing with the data, floor 150 pps
+    if (ep.live) this.maxPps = Math.max(this.maxPps, 150, ...f.swPps.filter((v) => v > 0));
     this.sw.forEach((s, j) => {
       const cid = f.owner[j], k = ep.controllers.indexOf(cid);
       const n = slot[Math.max(0, k)]++;
       const x = (k < 0 ? 0 : k * this.cw) + 9 + CELL / 2 + (n % this.cols) * CELL + (this.cw - 18 - this.cols * CELL) / 2;
       const y = TOP + BOX_H + 26 + Math.floor(n / this.cols) * CELL;
       s.g.style.transform = `translate(${x}px,${y}px)`;
-      const r = 5 + 6 * Math.sqrt(Math.max(0, f.swPps[j] || 0) / this.maxPps);
+      const r = (ep.live ? 4 : 5) + (ep.live ? 3.5 : 6) * Math.min(1, Math.sqrt(Math.max(0, f.swPps[j] || 0) / this.maxPps));
       s.c.setAttribute('r', r.toFixed(1));
       s.c.setAttribute('fill', k < 0 ? '#3b4d61' : ctlColor(ep, cid));
       s.t.style.display = r > 8.5 ? '' : 'none';
       const hot = ex && ex.selected?.switch === s.sid;
-      s.c.setAttribute('stroke', hot ? '#fff' : '#070c13');
-      s.c.setAttribute('stroke-width', hot ? 3 : 1.5);
+      const bad = this.diff[j];  // observed owner differs from the Twin's
+      s.c.setAttribute('stroke', hot ? '#fff' : bad ? '#ff6b6b' : '#070c13');
+      s.c.setAttribute('stroke-width', hot ? 3 : bad ? 3 : 1.5);
       s.g.classList.toggle('sel', S.sel.sw === s.sid);
     });
     if (!this.placed) {   // first placement without the move animation
