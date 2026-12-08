@@ -52,6 +52,9 @@ faults:
   # D1: c2's real load steps from dst_level to 0.95 at 33 s, 3 s into the freeze, so the
   # frozen sample (0.60) hides it; c2 at 0.95 plus one switch of c1 (~0.12) is overloaded.
   d1_step: {controller: c2, level: 0.95, at_s: 33}
+  # d8 (07/12, plan VX): c2 frozen 5 s out of every 10 s in the window, with the d1 step
+  d8_on_s: 5
+  d8_period_s: 10
   verification_delay_s: 4.0   # D6v: wait between role change and verification
   # Plan DA (fault ablations, protocol 4.C): Full's D1/D2 come from plan D, D6v has its own
   # Full reference here. 4 cells x 3 seeds = 12 episodes.
@@ -75,3 +78,48 @@ oracle:
   workloads: [gradual, hot_switch]
   seeds: [9801, 9802, 9803]
   order_seed: 20261206
+# v2 (declared 06/12, before any v2 episode; docs/evaluation-protocol-v1.md, entry 06/12 "v2"):
+# review #2 of the 03/12 report. v1 results stay as they are; v2 adds paired comparisons on
+# NEW seeds (never used before: not 101-105, 9201-9205, 9701-9705, 9801-9810, 9901-9905,
+# 9921-9925). Both arms run on the same seeds in the same week, in one shuffled queue.
+v2:
+  dev_seeds: [9951, 9952]                 # pilot only (choice of k), never reported as a result
+  seeds: [9961, 9962, 9963, 9964, 9965, 9966, 9967, 9968, 9969, 9970]
+  # Plan VP (pilot): recovery k in {3, 5, 10} on D1-D3; the state cooldown once per workload
+  # (a smoke test of the new code path; its thresholds are fixed, nothing is chosen on it).
+  pilot:
+    order_seed: 20261208
+    recovery_methods: [full_rk3, full_rk5, full_rk10]
+    scenarios: [d1, d2, d3]
+    cooldown_methods: [full_cv2]
+    workloads: [gradual, oscillating, hot_switch]
+    cooldown_seeds: [9951]
+  # Plan V (evaluation): R = Full vs Full with the chosen k on D1-D3; K = Full vs full_cv2
+  # on the workloads with migrations in B. 60 + 60 episodes.
+  main:
+    order_seed: 20261209
+    recovery: {reference: full, scenarios: [d1, d2, d3]}     # candidate = --recovery-method
+    cooldown: {methods: [full, full_cv2], workloads: [gradual, oscillating, hot_switch]}
+  # Plan VG (optional, only if VM time is left after V): Gate-no-risk at the D7 levels where
+  # the destination-at-risk check decides. 60 episodes.
+  gate:
+    order_seed: 20261210
+    methods: [full, full_no_dst_risk]
+    levels: [0.7, 0.8, 0.9]
+  # Plan VX (declared 07/12, review #3/#4; before any VX episode): d8 flapping telemetry with
+  # Full and the chosen Recovery Gate v2; no-cooldown on the V seeds and workloads, read next to
+  # Full and full_cv2 of plan V (descriptive, a third arm of K). 20 + 30 episodes.
+  vx:
+    order_seed: 20261211
+    fault_methods: [full, full_rk3]
+    scenarios: [d8]
+    cooldown_methods: [full_no_cooldown]
+    workloads: [gradual, oscillating, hot_switch]
+  # Plan VL (declared 07/12): fixed vs adaptive margins over long episodes (1200 s, queue
+  # DURATION=1200); oscillating (in distribution) and hot-switch (out of distribution for the
+  # forecaster). 2 x 2 x 10 = 40 episodes, about 14 h.
+  vl:
+    order_seed: 20261212
+    methods: [ndt_no_feedback, full]
+    workloads: [oscillating, hot_switch]
+    duration_s: 1200

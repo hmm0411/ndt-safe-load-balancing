@@ -96,7 +96,7 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(F.fault_spec("d6", CFG).actions[0].params["then"], "KILL")
         d7 = F.fault_spec("d7-u080", CFG)
         self.assertEqual((d7.dst_level, d7.actions), (0.8, ()))
-        for bad in ("d8", "d7-u075", "stable", "d6w"):
+        for bad in ("d9", "d7-u075", "stable", "d6w"):
             with self.assertRaises(ValueError):
                 F.fault_spec(bad, CFG)
 
@@ -109,6 +109,13 @@ class CheckTest(unittest.TestCase):
         ok = F.check_episode(spec, [], [rec(31, "COMMITTED"), rec(40, "INVALID_SNAPSHOT"),
                                         rec(95, "COMMITTED")], self.start)
         self.assertTrue(ok["pass"])          # 31 s is inside the grace, 95 s after the fault
+        self.assertEqual(ok["executed_before_effect"], 1)
+        self.assertEqual((ok["valid_decisions_in_window"], ok["gate_changes_in_window"]), (0, 0))
+        flap = F.check_episode(spec, [], [rec(40, "INVALID_SNAPSHOT"), rec(46, "NO_RISK"),
+                                          rec(47, "NO_RISK"), rec(50, "INVALID_SNAPSHOT")],
+                               self.start)
+        self.assertEqual((flap["valid_decisions_in_window"], flap["gate_changes_in_window"]),
+                         (2, 2))
         bad = F.check_episode(spec, [], [rec(40, "INVALID_SNAPSHOT"), rec(60, "COMMITTED")],
                               self.start)
         self.assertFalse(bad["pass"])

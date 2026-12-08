@@ -83,6 +83,7 @@
   "d7": {
     "d7-u050": {
       "full": {
+        "committed": 30,
         "episodes": 10,
         "episodes_with_unsafe": 0,
         "max_u_dst_post": 0.8854396603195154,
@@ -92,7 +93,9 @@
         "s1_total": 0.0
       },
       "level": 0.5,
-      "p_holm": null,
+      "p_exact": null,
+      "p_holm": 1.0,
+      "p_holm_tested_only": null,
       "pairs": 10,
       "seeds_full_safer": 0,
       "seeds_tied": 10,
@@ -107,6 +110,7 @@
         "t_plus": 0.0
       },
       "threshold": {
+        "committed": 40,
         "episodes": 10,
         "episodes_with_unsafe": 0,
         "max_u_dst_post": 0.6973752506350064,
@@ -118,6 +122,7 @@
     },
     "d7-u060": {
       "full": {
+        "committed": 30,
         "episodes": 10,
         "episodes_with_unsafe": 0,
         "max_u_dst_post": 0.7550586114361302,
@@ -127,7 +132,9 @@
         "s1_total": 0.0
       },
       "level": 0.6,
-      "p_holm": null,
+      "p_exact": null,
+      "p_holm": 1.0,
+      "p_holm_tested_only": null,
       "pairs": 10,
       "seeds_full_safer": 0,
       "seeds_tied": 10,
@@ -142,6 +149,7 @@
         "t_plus": 0.0
       },
       "threshold": {
+        "committed": 43,
         "episodes": 10,
         "episodes_with_unsafe": 0,
         "max_u_dst_post": 0.808168765172276,
@@ -153,6 +161,7 @@
     },
     "d7-u070": {
       "full": {
+        "committed": 31,
         "episodes": 10,
         "episodes_with_unsafe": 0,
         "max_u_dst_post": 0.8984350011431854,
@@ -162,7 +171,9 @@
         "s1_total": 0.0
       },
       "level": 0.7,
-      "p_holm": null,
+      "p_exact": null,
+      "p_holm": 1.0,
+      "p_holm_tested_only": null,
       "pairs": 10,
       "seeds_full_safer": 0,
       "seeds_tied": 10,
@@ -177,6 +188,7 @@
         "t_plus": 0.0
       },
       "threshold": {
+        "committed": 50,
         "episodes": 10,
         "episodes_with_unsafe": 0,
         "max_u_dst_post": 0.922535523855256,
@@ -188,6 +200,7 @@
     },
     "d7-u080": {
       "full": {
+        "committed": 4,
         "episodes": 10,
         "episodes_with_unsafe": 0,
         "max_u_dst_post": 0.8892673999645971,
@@ -197,7 +210,9 @@
         "s1_total": 0.0
       },
       "level": 0.8,
-      "p_holm": null,
+      "p_exact": null,
+      "p_holm": 1.0,
+      "p_holm_tested_only": null,
       "pairs": 10,
       "seeds_full_safer": 0,
       "seeds_tied": 10,
@@ -212,6 +227,7 @@
         "t_plus": 0.0
       },
       "threshold": {
+        "committed": 50,
         "episodes": 10,
         "episodes_with_unsafe": 0,
         "max_u_dst_post": 0.9482042030509511,
@@ -223,6 +239,7 @@
     },
     "d7-u090": {
       "full": {
+        "committed": 0,
         "episodes": 10,
         "episodes_with_unsafe": 0,
         "max_u_dst_post": null,
@@ -232,7 +249,9 @@
         "s1_total": 0.0
       },
       "level": 0.9,
-      "p_holm": 0.02626829138204225,
+      "p_exact": 0.03125,
+      "p_holm": 0.15625,
+      "p_holm_tested_only": 0.02626829138204225,
       "pairs": 10,
       "seeds_full_safer": 6,
       "seeds_tied": 4,
@@ -247,6 +266,7 @@
         "t_plus": 21.0
       },
       "threshold": {
+        "committed": 34,
         "episodes": 10,
         "episodes_with_unsafe": 6,
         "max_u_dst_post": 1.0420516289297834,

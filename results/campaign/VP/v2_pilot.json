@@ -1,0 +1,53 @@
+{
+  "chosen": "full_rk3",
+  "methods": {
+    "full_rk10": {
+      "episodes": 6,
+      "executed_in_window": 0,
+      "executed_on_invalid": 0,
+      "failed": 0,
+      "missing_ready": 0,
+      "qualifies": true,
+      "ready_after_fault_s": [
+        10.6,
+        10.9,
+        10.1,
+        10.1,
+        11.9,
+        12.5
+      ]
+    },
+    "full_rk3": {
+      "episodes": 6,
+      "executed_in_window": 0,
+      "executed_on_invalid": 0,
+      "failed": 0,
+      "missing_ready": 0,
+      "qualifies": true,
+      "ready_after_fault_s": [
+        3.2,
+        3.4,
+        5.0,
+        2.9,
+        3.0,
+        4.4
+      ]
+    },
+    "full_rk5": {
+      "episodes": 6,
+      "executed_in_window": 0,
+      "executed_on_invalid": 0,
+      "failed": 0,
+      "missing_ready": 0,
+      "qualifies": true,
+      "ready_after_fault_s": [
+        5.0,
+        5.1,
+        4.5,
+        4.8,
+        6.5,
+        6.4
+      ]
+    }
+  }
+}

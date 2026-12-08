@@ -177,6 +177,26 @@ class TwinQualityAssessorTests(unittest.TestCase):
 
 		self.assertFalse(quality.consistent)
 
+	def test_recovery_streak_replaces_the_twinning_rate(self):
+		streak = [2]
+		assessor = self.assessor(0.4)  # one twinning window after a fault
+		assessor.configure_recovery(3, lambda: streak[0])
+		self.assertFalse(assessor.assess(self.snapshot()).valid)
+		streak[0] = 3
+		quality = assessor.assess(self.snapshot())
+		self.assertTrue(quality.valid)
+		self.assertEqual(quality.twinning_rate, 0.4)  # still reported
+		stale = self.created_at - timedelta(milliseconds=2501)
+		snapshot = self.snapshot(controllers=[self.controller("c1", stale),
+											  self.controller("c2", self.created_at)])
+		self.assertFalse(assessor.assess(snapshot).valid)  # snapshot checks stay
+		assessor.configure_recovery(None)
+		self.assertFalse(assessor.assess(self.snapshot()).valid)  # back to v1
+		with self.assertRaises(ValueError):
+			assessor.configure_recovery(0, lambda: 1)
+		with self.assertRaises(ValueError):
+			assessor.configure_recovery(3)
+
 
 if __name__ == "__main__":
 	unittest.main()

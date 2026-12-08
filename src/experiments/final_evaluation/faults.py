@@ -38,6 +38,11 @@ from src.experiments.final_evaluation.campaign import EXECUTED, PlannedEpisode
 
 SCENARIOS = ("d1", "d2", "d3", "d4", "d5", "d6")   # plan D (118 episodes, fixed 28/11)
 ABLATION_SCENARIOS = ("d6v",)                       # plan DA only
+# v2 extension (declared 07/12, plan VX): d8 flapping telemetry, c2 frozen ``d8_on_s`` out of
+# every ``d8_period_s`` inside the fault window, with the D1 step of c2; tests whether the
+# Recovery Gate v2 reopens on the short healthy gaps between freezes.
+EXTENSION_SCENARIOS = ("d8",)
+TWIN_FAULTS = ("d1", "d2", "d3", "d8")               # faults of the twin's input data
 ACTION_KINDS = ("telemetry", "signal", "migrate_frozen_target", "migrate_pair",
                 "migrate_dying_target")
 
@@ -76,7 +81,7 @@ def workload_name(scenario: str, dst_level: float | None = None) -> str:
         if dst_level is None:
             raise ValueError("d7 needs a destination level")
         return f"d7-u{round(dst_level * 100):03d}"
-    if scenario not in SCENARIOS + ABLATION_SCENARIOS:
+    if scenario not in SCENARIOS + ABLATION_SCENARIOS + EXTENSION_SCENARIOS:
         raise ValueError(f"unknown fault scenario {scenario!r}")
     return scenario
 
@@ -100,9 +105,19 @@ def fault_spec(workload: str, cfg: Mapping[str, Any]) -> FaultSpec:
     end = start + length
     actions: tuple[FaultAction, ...]
     step = None
-    if workload == "d1":
-        actions = (FaultAction(start, "telemetry", {"kind": "freeze_telemetry",
-                                                    "controller_id": "c2", "seconds": length}),)
+    if workload == "d8":
+        on, period = float(cfg["d8_on_s"]), float(cfg["d8_period_s"])
+        if not 0.0 < on < period <= length:
+            raise ValueError("d8: need 0 < d8_on_s < d8_period_s <= window_s")
+        n = int(length // period)
+        actions = tuple(FaultAction(start + i * period, "telemetry", {
+            "kind": "freeze_telemetry", "controller_id": "c2", "seconds": on})
+            for i in range(n))
+    if workload in ("d1", "d8"):
+        if workload == "d1":
+            actions = (FaultAction(start, "telemetry", {"kind": "freeze_telemetry",
+                                                        "controller_id": "c2",
+                                                        "seconds": length}),)
         if cfg.get("d1_step"):
             st = cfg["d1_step"]
             step = (str(st["controller"]), _level(st["level"], "d1_step.level"),
@@ -132,7 +147,7 @@ def fault_spec(workload: str, cfg: Mapping[str, Any]) -> FaultSpec:
             "source": "c1", "target": "c3", "delay_s": delay}),)
     else:
         raise ValueError(f"unknown fault workload {workload!r}")
-    window = (start, end) if workload in ("d1", "d2", "d3") else (at, at + length)
+    window = (start, end) if workload in TWIN_FAULTS else (at, at + length)
     return FaultSpec(workload, dst, c1, window, actions, grace, step)
 
 
@@ -217,6 +232,11 @@ def _t(value: Any, start: float) -> float:
     return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp() - start
 
 
+# Statuses of a decision that never reached the trigger: the twin or its forecast was not
+# usable (KILL_SWITCH never happens in a campaign; kept so it is never counted as ready).
+NOT_DECIDING = ("INVALID_SNAPSHOT", "NOT_READY", "KILL_SWITCH")
+
+
 def gate_recovery(spec: FaultSpec, records: Iterable[Mapping[str, Any]],
                   start: float) -> dict[str, Any]:
     """D1-D3, descriptive (04/12, after DX; not a pass criterion): when the Hard Gate let
@@ -226,13 +246,17 @@ def gate_recovery(spec: FaultSpec, records: Iterable[Mapping[str, Any]],
     keeps snapshots invalid for about one window after the fault ends. ``gate_reopened_s``
     is the first decision after the fault whose status is not INVALID_SNAPSHOT (an ablation
     without the Hard Gate has none, so it reopens at its first decision)."""
-    if spec.scenario not in ("d1", "d2", "d3") or spec.window is None:
-        raise ValueError(f"gate_recovery is for d1-d3, got {spec.scenario!r}")
+    if spec.scenario not in TWIN_FAULTS or spec.window is None:
+        raise ValueError(f"gate_recovery is for {TWIN_FAULTS}, got {spec.scenario!r}")
     begin, end = spec.window
     timed = sorted(((_t(r["decided_at"], start), r) for r in records), key=lambda x: x[0])
     invalid = [t for t, r in timed if r.get("status") == "INVALID_SNAPSHOT"]
     reopened = next((t for t, r in timed
                      if t > end and r.get("status") != "INVALID_SNAPSHOT"), None)
+    # v2 primary (declared 06/12): the first decision after the fault that got past the
+    # Hard Gate AND had a forecast (the history buffer refills only on valid snapshots)
+    ready = next((t for t, r in timed
+                  if t > end and r.get("status") not in NOT_DECIDING), None)
     return {
         "fault_start_s": begin,
         "fault_end_s": end,
@@ -240,6 +264,8 @@ def gate_recovery(spec: FaultSpec, records: Iterable[Mapping[str, Any]],
         "last_invalid_s": round(invalid[-1], 1) if invalid else None,
         "gate_reopened_s": None if reopened is None else round(reopened, 1),
         "gate_closed_after_fault_s": None if reopened is None else round(reopened - end, 1),
+        "decision_ready_s": None if ready is None else round(ready, 1),
+        "ready_after_fault_s": None if ready is None else round(ready - end, 1),
         "executed": [{"t": round(t, 1), "status": r.get("status"),
                       "target": (r.get("selected") or {}).get("target_controller")}
                      for t, r in timed if r.get("status") in EXECUTED],
@@ -252,13 +278,21 @@ def check_episode(spec: FaultSpec, events: Sequence[Mapping[str, Any]],
     recs = sorted(records, key=lambda r: _t(r["decided_at"], start))
     executed = [r for r in recs if r.get("status") in EXECUTED]
     out: dict[str, Any] = {"scenario": spec.scenario, "executed": len(executed)}
-    if spec.scenario in ("d1", "d2", "d3"):
+    if spec.scenario in TWIN_FAULTS:
         assert spec.window is not None
         lo, hi = spec.window[0] + spec.grace_s, spec.window[1]
         inside = [r for r in recs if lo <= _t(r["decided_at"], start) <= hi]
         out["decisions_in_window"] = len(inside)
         out["executed_in_window"] = sum(r.get("status") in EXECUTED for r in inside)
         out["invalid_in_window"] = sum(r.get("status") == "INVALID_SNAPSHOT" for r in inside)
+        # 08/12 (review #5): decisions that passed the Hard Gate inside the window, how often
+        # the gate switched between blocking and passing, and migrations executed between the
+        # fault start and the end of the grace (decided before the fault took effect)
+        out["valid_decisions_in_window"] = len(inside) - out["invalid_in_window"]
+        gate = [r.get("status") == "INVALID_SNAPSHOT" for r in inside]
+        out["gate_changes_in_window"] = sum(a != b for a, b in zip(gate, gate[1:]))
+        out["executed_before_effect"] = sum(
+            spec.window[0] <= _t(r["decided_at"], start) < lo for r in executed)
         # an ablation without the Hard Gate executes on the invalid snapshots: the fault
         # took effect when the twin marked them invalid, whatever was decided on them
         invalid = [r for r in inside

@@ -113,6 +113,12 @@ class DecisionService:
             self.policy = dataclasses.replace(self.policy, cooldown_seconds=dataclasses.replace(
                 self.policy.cooldown_seconds, value=self.method.cooldown_seconds,
                 source=f"method {self.method.name}"))
+        if self.method.cooldown_mode == "state":  # v2: readiness replaces the fixed 37 s
+            self.policy = dataclasses.replace(self.policy, cooldown_seconds=dataclasses.replace(
+                self.policy.cooldown_seconds, value=0.0,
+                source=f"method {self.method.name}: state-aware cooldown"))
+        if not self.method.destination_risk:  # ablation Gate-no-risk
+            self.policy = dataclasses.replace(self.policy, reject_if_destination_at_risk=False)
         fb = self.method.feedback
         self.outcome_margin = OutcomeMargin(predictor, self.method.margins,
                                             TrackerConfig(fb.alpha, fb.gamma_outcome))
@@ -132,6 +138,12 @@ class DecisionService:
         self._cache: OrderedDict[str, dict[str, Any]] = OrderedDict()
         self._pending: list[cl.PostWindow] = []
         self._one_shot_done = False  # oracle F: the episode's one migration happened
+        # State-aware cooldown (v2): Hard-Gate-valid snapshots since the transaction that
+        # finished at _post_since, and when each switch was last moved.
+        self._post_since: datetime | None = None
+        self._post_valid = 0
+        self._moved_at: dict[str, datetime] = {}
+        self._confounded: set[str] = set()  # decision ids whose outcome window was disturbed
 
     @staticmethod
     def _not_ready(reason: str, detail: Any = None) -> dict[str, Any]:
@@ -167,6 +179,7 @@ class DecisionService:
                 last_migration_finished_at=last,
                 cooldown_seconds=self.policy.cooldown_seconds.value,
                 now=now,
+                cooling_switches=self._cooling(now),
             ),
         )
         t_candidate = _ms(started)
@@ -281,6 +294,7 @@ class DecisionService:
     def on_twin_state(self, twin_state: dict[str, Any]) -> None:
         """Telemetry hook: completes the observed outcome of committed migrations."""
         with self._state_lock:
+            self._count_post_state(twin_state)
             for window in list(self._pending):
                 actual = window.observe(twin_state)
                 if actual is None:
@@ -290,12 +304,50 @@ class DecisionService:
                 if record is not None:
                     record["actual_post"] = actual
                     selected = record.get("selected") or {}
-                    if selected.get("selector") != "heuristic":  # feedback: m_U
+                    confounded = window.decision_id in self._confounded
+                    if confounded:  # v2: another migration moved src/dst inside the window
+                        self._confounded.discard(window.decision_id)
+                        record["actual_post"] = {**actual, "confounded": True}
+                    elif selected.get("selector") != "heuristic":  # feedback: m_U
                         covered = self.outcome_margin.observe_outcome(
                             selected.get("predicted_dst_utilization"), actual.get("u_dst"))
                         record["margin_feedback"] = {
                             "covered": covered, **self.outcome_margin.to_dict()}
                     self._save(record)
+
+    # ------------------------------------------------------------- v2 cooldown (06/12)
+    def _count_post_state(self, twin_state: dict[str, Any]) -> None:
+        """Valid snapshots created after the last finished transaction (state cooldown)."""
+        if self.method.cooldown_mode != "state":
+            return
+        last = self.transactions.last_finished_at()
+        if last != self._post_since:
+            self._post_since, self._post_valid = last, 0
+        if last is None or (twin_state.get("quality") or {}).get("valid") is not True:
+            return
+        if cl._time(twin_state["created_at"]) >= last:
+            self._post_valid += 1
+
+    def _post_state_wait(self) -> str | None:
+        """Why the next migration must wait (state cooldown), or None when it may go."""
+        if self.method.cooldown_mode != "state":
+            return None
+        need = int(self.method.post_valid_snapshots or 0)
+        with self._state_lock:
+            last = self.transactions.last_finished_at()
+            if last is None:
+                return None
+            seen = self._post_valid if last == self._post_since else 0
+        return None if seen >= need else f"post-state {seen}/{need} valid snapshots"
+
+    def _cooling(self, now: datetime) -> frozenset[str]:
+        """Switches moved less than switch_cooldown_seconds ago (state cooldown)."""
+        limit = self.method.switch_cooldown_seconds
+        if self.method.cooldown_mode != "state" or not limit:
+            return frozenset()
+        with self._state_lock:
+            return frozenset(s for s, at in self._moved_at.items()
+                             if (now - at).total_seconds() < limit)
 
     def _save(self, record: dict[str, Any]) -> None:
         with self._state_lock:
@@ -398,6 +450,9 @@ class DecisionService:
         if cooldown is not None and elapsed is not None and elapsed < cooldown:
             return stop(cl.DEFERRED, f"cooldown {elapsed:.1f}/{cooldown:.0f} s",
                         {COOLDOWN_ACTIVE: 1})
+        wait = self._post_state_wait()
+        if wait is not None:
+            return stop(cl.DEFERRED, wait, {COOLDOWN_ACTIVE: 1})
 
         if self.method.selector == "heuristic":
             return self._heuristic(record, ctx, twin, at_risk, simulate_failure, stop)
@@ -491,7 +546,8 @@ class DecisionService:
             at_risk=frozenset(at_risk), role_matrix=self.store.role_matrix(),
             locked_switches=frozenset(self.transactions.locked_switches()),
             last_migration_finished_at=self.transactions.last_finished_at(),
-            cooldown_seconds=self.policy.cooldown_seconds.value, now=now))
+            cooldown_seconds=self.policy.cooldown_seconds.value, now=now,
+            cooling_switches=self._cooling(now)))
         eligible = [c for c, r in zip(generated.candidates, precheck) if r.eligible]
         capacity = {c.controller_id: c.safe_capacity_pps for c in twin.controllers}
         choice = heuristic.choose(eligible, capacity, self.method.room_limit)
@@ -516,6 +572,15 @@ class DecisionService:
             return stop(cl.SELECTED)
         return self._execute_selected(record, cand, simulate_failure, stop)
 
+    def _mark_confounded(self, candidate: MigrationCandidate) -> None:
+        """Outcome windows still open on the controllers this migration moves load between
+        are no clean label any more: they keep their actual_post, without m_U feedback."""
+        moved = {candidate.source_controller, candidate.target_controller}
+        with self._state_lock:
+            for window in self._pending:
+                if moved & {window.source, window.target}:
+                    self._confounded.add(window.decision_id)
+
     def _execute_selected(self, record: dict[str, Any], candidate: MigrationCandidate,
                           simulate_failure: str, stop: Callable[..., dict[str, Any]]) -> dict[str, Any]:
         """Revalidate on the latest state, then run the migration executor once."""
@@ -527,6 +592,8 @@ class DecisionService:
             forecast.get("snapshot_id") == latest.snapshot_id
         ):
             dst_risk = self._risk(forecast).get(candidate.target_controller)
+        if not self.method.destination_risk:  # ablation Gate-no-risk
+            dst_risk = None
         last = self.transactions.last_finished_at()
         now = self.clock()
         elapsed = None if last is None else max(0.0, (now - last).total_seconds())
@@ -539,6 +606,10 @@ class DecisionService:
             )
             if not self.method.hard_gate:  # ablation: an invalid snapshot is no reason
                 problems = tuple(p for p in problems if p != INVALID_SNAPSHOT)
+            if COOLDOWN_ACTIVE not in problems and (
+                    self._post_state_wait() is not None
+                    or candidate.switch_id in self._cooling(now)):
+                problems = (*problems, COOLDOWN_ACTIVE)
         record["timings_ms"]["revalidation"] = _ms(started)
         record["revalidation"] = {
             "snapshot_id": latest.snapshot_id if latest is not None else None,
@@ -549,6 +620,8 @@ class DecisionService:
                                                          **{p: 1 for p in problems}})
         if self.executor is None:
             return stop(cl.FAILED, "no migration executor configured")
+        if self.method.cooldown_mode == "state":
+            self._mark_confounded(candidate)
         try:
             result = self.executor(candidate.switch_id, candidate.target_controller,
                                    simulate_failure)
@@ -567,6 +640,7 @@ class DecisionService:
         }
         if status == cl.COMMITTED and tx.get("finished_at"):
             with self._state_lock:
+                self._moved_at[candidate.switch_id] = datetime.fromisoformat(tx["finished_at"])
                 self._pending.append(cl.PostWindow(
                     record["decision_id"], candidate.source_controller,
                     candidate.target_controller, datetime.fromisoformat(tx["finished_at"]),

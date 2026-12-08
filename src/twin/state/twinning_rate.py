@@ -29,10 +29,17 @@ class TwinningRateTracker:
         # Snapshots left out of the rate because a migration was changing their roles
         # (migration_transient); counted for the audit, never a success or a failure.
         self.skipped = 0
+        # Recovery Gate v2 (06/12): valid snapshots in a row, newest last. A failure resets
+        # it, a skipped (migration_transient) snapshot leaves it as it is.
+        self.streak = 0
 
     def skip(self) -> None:
         """A snapshot that neither succeeds nor fails (see migration_transient)."""
         self.skipped += 1
+
+    def consecutive_successes(self) -> int:
+        """Valid snapshots in a row up to the latest recorded one (Recovery Gate v2)."""
+        return self.streak
 
     def record(
         self,
@@ -51,6 +58,7 @@ class TwinningRateTracker:
                 bool(success),
             )
         )
+        self.streak = self.streak + 1 if success else 0
 
         self._prune(now)
 
@@ -77,6 +85,7 @@ class TwinningRateTracker:
         """Clear observations from the current twinning-rate window."""
         self._attempts.clear()
         self.skipped = 0
+        self.streak = 0
 
     def rate(
         self,

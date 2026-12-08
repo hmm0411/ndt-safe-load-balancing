@@ -51,3 +51,19 @@ methods:
   full_rank3: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, forced_rank: 3}
   full_rank4: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, forced_rank: 4}
   full_rank5: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, forced_rank: 5}
+  # v2 (declared 06/12 before any v2 episode; docs/evaluation-protocol-v1.md "v2", review #2).
+  # Each changes ONE part of Full; everything else is Full v1 (same forecaster, outcome model,
+  # margins, ranking). Recovery Gate v2: the twin is valid again after k valid snapshots in a
+  # row (v1: twinning rate >= 0.95 over 60 s); k is chosen on the dev seeds by the declared
+  # rule, then only that method runs on the evaluation seeds.
+  full_rk3:  {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, recovery_streak: 3}
+  full_rk5:  {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, recovery_streak: 5}
+  full_rk10: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, recovery_streak: 10}
+  # State-aware cooldown: wait for 5 Hard-Gate-valid snapshots after the last transaction
+  # (the event whose P95 time set the 37 s of v1: settle_s = transaction end -> 5th valid
+  # post snapshot) instead of 37 s; a moved switch is not moved again for 60 s (the
+  # ping-pong window of metrics.ping_pongs). Not tuned: both values are fixed here.
+  full_cv2: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, cooldown_mode: state, post_valid_snapshots: 5, switch_cooldown_seconds: 60}
+  # Gate-no-risk (ablation, optional plan VG): no destination-at-risk check (U_dst_hat + m_f
+  # >= 1); the outcome check U_dst_post + m_U <= 1 and every other check stay.
+  full_no_dst_risk: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, destination_risk: false}

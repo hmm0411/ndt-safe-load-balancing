@@ -58,7 +58,7 @@ class GateRecoveryTest(unittest.TestCase):
     def test_reopen_time_and_moves(self) -> None:
         spec = F.fault_spec("d3", self.CFG)
         records = [rec(30.2, "RESTORED", "c3"), rec(50, "INVALID_SNAPSHOT"),
-                   rec(146, "INVALID_SNAPSHOT"), rec(147.5, "DEFERRED"),
+                   rec(146, "INVALID_SNAPSHOT"), rec(147.5, "NOT_READY"), rec(150, "DEFERRED"),
                    rec(159, "COMMITTED", "c3")]
         start = F._t(T0, 0.0)
         out = F.gate_recovery(spec, reversed(records), start)
@@ -66,6 +66,7 @@ class GateRecoveryTest(unittest.TestCase):
         self.assertEqual((out["invalid_decisions"], out["last_invalid_s"]), (2, 146.0))
         self.assertEqual((out["gate_reopened_s"], out["gate_closed_after_fault_s"]),
                          (147.5, 57.5))
+        self.assertEqual((out["decision_ready_s"], out["ready_after_fault_s"]), (150.0, 60.0))
         self.assertEqual([(e["t"], e["target"]) for e in out["executed"]],
                          [(30.2, "c3"), (159.0, "c3")])
         with self.assertRaises(ValueError):
@@ -122,7 +123,9 @@ class FaultReportTest(unittest.TestCase):
             self.assertEqual(hi["seeds_full_safer"], 10)
             self.assertLess(hi["test"]["p_value"], 0.01)
             self.assertIsNone(stats["d7"]["d7-u050"]["test"]["p_value"])   # all tied
-            self.assertEqual(hi["p_holm"], hi["test"]["p_value"])          # one testable level
+            self.assertAlmostEqual(hi["p_exact"], 2 / 2 ** 10)               # all 10 favour Full
+            self.assertAlmostEqual(hi["p_holm"], 2 * hi["p_exact"])          # 2 levels in family
+            self.assertEqual(hi["p_holm_tested_only"], hi["test"]["p_value"])
             da = stats["da"][0]
             self.assertEqual((da["executed_to_c2_in_window"],
                               da["full_reference"]["executed_in_window"]), (1, 0))

@@ -69,6 +69,31 @@ class WilcoxonResult:
     rank_biserial: float | None
 
 
+def exact_signed_rank_p(differences: Sequence[float]) -> float | None:
+    """Exact two-sided p of the Wilcoxon signed-rank statistic with zeros dropped and tied
+    |d| given mid-ranks: the permutation distribution of T+ over all 2^n sign flips of the
+    observed ranks (counted on doubled ranks, so mid-ranks stay integers). None when every
+    difference is zero. Added 06/12 for D7, where ties made the normal approximation
+    smaller than the smallest exact p (2/2^n)."""
+    d = [float(x) for x in differences if float(x) != 0.0]
+    if any(not math.isfinite(x) for x in d):
+        raise ValueError("differences must be finite")
+    if not d:
+        return None
+    ranks2 = [int(round(2 * r)) for r in _ranks([abs(x) for x in d])]
+    t_obs = sum(r for r, x in zip(ranks2, d, strict=True) if x > 0)
+    total = sum(ranks2)
+    counts = [0] * (total + 1)
+    counts[0] = 1
+    for r in ranks2:
+        for s in range(total, r - 1, -1):
+            counts[s] += counts[s - r]
+    all_ = 2 ** len(d)
+    lower = sum(counts[: t_obs + 1]) / all_
+    upper = sum(counts[t_obs:]) / all_
+    return min(1.0, 2.0 * min(lower, upper))
+
+
 def wilcoxon_signed_rank(differences: Sequence[float],
                          zero_method: str = "wilcox") -> WilcoxonResult:
     """Two-sided test of median difference 0; ``differences`` = improvement of Full per pair

@@ -376,3 +376,201 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   - `w15-day34_experiment_runs.tar.zst` (`~/w15-day34/data/experiment_runs`, 7.8 GB, gồm
     `migration-outcome-4c-noprobe-v1`): 262930 file, 0.69 GB.
   Khôi phục: `gsutil cat <file>.tar.zst | zstd -dc | tar -xf - -C <thư mục đích>`.
+- **06/12 — Đính chính kiểm định D7** (sau khi rà soát lại; không đổi dữ liệu). Khai báo 28/11 là
+  Wilcoxon bỏ cặp hòa và Holm qua 5 mức. Báo cáo trước đó có hai sai lệch: (a) `holm()` bỏ các mức không
+  kiểm định được (mọi cặp hòa) ra khỏi họ, nên ở mức 0.9 chỉ còn 1 phép so sánh; (b) do có cặp hòa về
+  |d|, p dùng xấp xỉ chuẩn (0.0263), nhỏ hơn p chính xác nhỏ nhất có thể với 6 cặp khác 0 (2/2^6).
+  Sửa: thêm `stats.exact_signed_rank_p` (phân phối hoán vị với mid-rank) và đưa đủ 5 mức vào họ Holm,
+  mức toàn cặp hòa nhận p = 1. Kết quả mức 0.9: p chính xác 0.0312, p Holm (5 mức) 0.156, tức **không
+  có ý nghĩa thống kê** theo kế hoạch đã khai báo. Phần mô tả giữ nguyên: Threshold có 7 chuyển quyền
+  không an toàn trên 34 lần COMMITTED (6/10 episode), Full 0 trên 0 lần COMMITTED (Full từ chối mọi
+  chuyển quyền ở mức này), Full an toàn hơn ở 6/10 seed, hòa 4. Cột `committed` (mẫu số) được thêm vào
+  bảng D7. `results/campaign/D10/` sinh lại; phần D1-D6 và DA không đổi.
+- **06/12 - Khai báo v2** (trước mọi episode v2; theo nhận xét phản biện số 2 về báo cáo 03/12).
+  Mục 03/12 ghi không làm v2; mục này đổi quyết định đó. Lý do: nhận xét chỉ ra ba điểm có thể sửa với
+  chi phí nhỏ và đo được trực tiếp. Kết quả v1 giữ nguyên, không chạy lại, không sửa. v2 là ba phép so
+  sánh ghép cặp, mỗi phép chỉ đổi **một** thành phần của Full, mọi thứ khác giữ như v1 (forecaster,
+  outcome model, biên, ranking, policy):
+  - **R - Recovery Gate v2** (`full_rkK`): twin hợp lệ trở lại sau k snapshot hợp lệ liên tiếp thay vì
+    twinning rate >= 0.95 trên 60 s. Kiểm tra từng snapshot (fresh, complete, consistent, tuổi,
+    completeness) giữ nguyên; twinning rate vẫn tính và ghi lại. Snapshot `migration_transient` không
+    làm đứt chuỗi (giống cách nó bị bỏ khỏi twinning rate). Bộ đệm lịch sử của forecaster vẫn cần chuỗi
+    mẫu hợp lệ liên tục như cũ, v2 không rút ngắn phần này.
+  - **K - Cooldown theo trạng thái** (`full_cv2`): bỏ 37 s cố định. Chuyển quyền tiếp theo chờ tới khi
+    có 5 snapshot hợp lệ sau giao dịch cuối (đúng sự kiện mà P95 thời gian của nó cho ra 37 s:
+    `settle_s` = từ cuối giao dịch tới snapshot hợp lệ thứ 5). Switch vừa chuyển quyền không được chuyển
+    tiếp trong 60 s (bằng cửa sổ ping-pong của `metrics.ping_pongs`). Cửa sổ quan sát outcome bị một
+    chuyển quyền khác trên cùng controller cắt ngang thì vẫn ghi `actual_post` (đánh dấu `confounded`)
+    nhưng không cập nhật m_U. Hai ngưỡng cố định tại đây, không chỉnh trên dữ liệu.
+  - **G - Gate-no-risk** (`full_no_dst_risk`, tùy chọn): bỏ điều kiện đích có rủi ro (dự báo + m_f >= 1)
+    ở Safety Gate và ở bước kiểm tra lại; điều kiện U_dst sau chuyển quyền + m_U <= 1 giữ nguyên. Chỉ là
+    ablation, không phải phương án triển khai.
+  - **Seed**: dev 9951-9952 (chỉ cho pilot), đánh giá 9961-9970; chưa từng dùng (khác 101-105,
+    9201-9205, 9701-9705, 9801-9810, 9901-9905, 9921-9925; `v2.used_seeds` kiểm tra). Hai nhánh của
+    mỗi phép so sánh chạy trên cùng seed, cùng tuần, trong một hàng đợi xáo trộn (Full v1 được chạy lại
+    trên seed mới, không ghép với kết quả 98xx).
+  - **Plan VP (pilot, 21 episode)**: `full_rk3/5/10` x D1-D3 x 2 seed dev, cộng `full_cv2` x 3 workload
+    x 1 seed (chỉ kiểm tra đường code mới). **Quy tắc chọn k** (`v2.choose_k`): trên toàn bộ episode
+    D1-D3 của một k: 0 chuyển quyền thực thi trong cửa sổ lỗi, 0 lần thực thi trên snapshot twin đánh
+    dấu không hợp lệ, 0 giao dịch FAILED, episode nào cũng có thời điểm sẵn sàng; chọn k nhỏ nhất đạt.
+    Không k nào đạt thì plan V chỉ còn K.
+  - **Plan V (120 episode)**: R = Full và `full_rkK` x D1-D3 x 10 seed; K = Full và `full_cv2` x
+    gradual, oscillating, hot-switch x 10 seed. **Plan VG** (60 episode, chỉ khi còn thời gian VM): Full
+    và `full_no_dst_risk` x D7 mức 0.7, 0.8, 0.9 x 10 seed, chỉ mô tả.
+  - **Chỉ số chính**: R: `ready_after_fault_s` = từ lúc hết lỗi tới quyết định đầu tiên vượt qua Hard
+    Gate và có dự báo (trạng thái khác `INVALID_SNAPSHOT`, `NOT_READY`); K: `overload_time_s` (M2).
+    Thấp hơn là tốt hơn. Kiểm định: Wilcoxon dấu-hạng chính xác hai phía trên 30 cặp (workload, seed),
+    bỏ cặp hòa; Holm trên đúng hai phép R và K (phép không chạy được tính p = 1); kèm rank-biserial,
+    trung vị chênh lệch và CI 95% bootstrap theo cặp (10000 lần, seed 20261206), và theo từng workload
+    k/10 seed thắng. p > 0.05 không được diễn giải là tương đương.
+  - **Chỉ số phụ, chỉ mô tả**: R: M2, số chuyển quyền, RESTORED, `executed_on_invalid` (phải bằng 0),
+    D1 tải c2 sau lỗi, D3 số chuyển quyền sang c3. K: COMMITTED, ping-pong, chuyển quyền không an toàn,
+    overload exposure, max U, số cửa sổ `confounded`. **Tiêu chí thành công**: v2 chỉ được coi là cải
+    tiến khi chỉ số chính tốt hơn có ý nghĩa sau Holm, đồng thời `executed_on_invalid` = 0, không tăng
+    FAILED, và (với K) ping-pong và chuyển quyền không an toàn không tăng. Không đạt thì báo cáo đúng
+    như vậy.
+  - **CPU/RAM** (`scripts/experiments/sample_resources.py`): lấy mẫu 1 s suốt hàng đợi V; báo cáo theo
+    method trên pha quyết định, đơn vị là episode. Orchestrator (telemetry, twin, forecaster, outcome,
+    quyết định) là một process nên không tách RAM theo module.
+  - **Phân tích offline, chỉ mô tả, không chọn gì trên test**: (a) outcome ở mức quyết định
+    (`scripts/analysis/outcome_decision_analysis.py`): Analytical, Direct (triển khai), Hybrid và H4 =
+    A + beta (H - A) với beta chọn trên validation theo biên một phía hẹp nhất; mỗi mô hình biên riêng
+    theo đúng quy tắc của m_U; false-safe, false-unsafe, coverage, sai số dự đoán thiếu theo nhóm;
+    learning curve theo số repeat. (b) sai số outcome trong vòng kín theo cặp controller
+    (`scripts/analysis/closed_loop_outcome_residuals.py`), vì mô hình chỉ học c1<->c2 mà chiến dịch 4C
+    chuyển quyền c1 sang c2, c3, c4.
+  - **Ghi nhận khi rà code (không sửa trong v2)**: thành phần `imbalance` của ranking so
+    |U_src - U_dst| / 2 trước với `i_post` dự đoán, mà lúc chạy `i_post` được suy từ nguồn và đích
+    (`trainer.with_derived` không có controller khác). Vậy đây là độ mất cân bằng **theo cặp**, không
+    phải toàn mạng; báo cáo gọi đúng tên này. `global_improvement` (max U) mới là chỉ số toàn mạng.
+    Probe R95 không làm lại trong v2 (giữ là giới hạn đã công bố).
+- **07/12 - Kết quả v2** (`results/campaign/VP/`, `results/campaign/V/`, commit `16d6216`; hình
+  `fig5_V_recovery`, `fig5_V_cooldown`, `fig5_VG_gate`). Pilot VP: cả k = 3, 5, 10 đạt quy tắc đã khai
+  báo (0 thực thi trong cửa sổ lỗi, 0 thực thi trên snapshot không hợp lệ, 0 FAILED), chọn k nhỏ nhất
+  = 3. Đã kiểm tra quyết định đầu tiên sau lỗi có dự báo thật (`forecast-models-v4`), khớp định nghĩa
+  `ready_after_fault_s`.
+  - **R (Full và `full_rk3`, D1-D3, seed 9961-9970): đạt.** 30/30 cặp v2 tốt hơn; trung vị cải thiện
+    53.9 s, CI 95% [53.7, 54.3], rank-biserial 1.00, p chính xác nhỏ hơn 0.0001 (Holm cũng vậy). Trung vị
+    thời gian sẵn sàng: D1 56.5 -> 2.7 s, D2 57.45 -> 2.55 s, D3 58.9 -> 4.85 s. Điều kiện an toàn:
+    `executed_on_invalid` 0 ở cả hai nhánh, RESTORED 5 -> 3. Phụ, mô tả: M2 tổng 30 episode 4057 -> 2136 s
+    (trung vị 146 -> 54 s); tải c2 sau lỗi D1 tổng 400 -> 297 s nhưng trung vị 24 -> 39 s.
+  - **D3 theo kiểm tra 4.D: Full 5/10 đạt, `full_rk3` 0/10.** Kiểm tra này coi mọi chuyển quyền sang c3
+    sau khi lỗi bắt đầu là trượt. Đọc từng bản ghi: mọi lần sang c3 sau lỗi đều COMMITTED và U_dst đo sau
+    đó 0.674 - 0.687 (Full 5 lần lúc 158 - 160 s; v2 10 lần lúc 105 - 182 s); không lần nào làm c3 quá
+    tải. Các lần RESTORED sang c3 lúc 30.4 - 31.2 s có ở cả hai nhánh (quyết định ngay khi lỗi bắt đầu,
+    trong `effect_grace_s`). Vậy v2 trượt D3 vì kiểm tra của protocol cấm sang c3 cả khi c3 đã chạy lại,
+    không phải vì mất an toàn; báo cáo nêu đúng như vậy, không đổi tiêu chí D3 sau khi xem kết quả.
+  - **K (Full và `full_cv2`, gradual, oscillating, hot-switch): đạt.** Thắng / hòa / thua 19 / 7 / 4;
+    trung vị cải thiện M2 2.5 s, CI 95% [0, 9], rank-biserial 0.76, p chính xác 0.0007, p Holm 0.0007.
+    Theo workload: gradual 10/10 seed (trung vị 14 -> 3 s), hot-switch 7 thắng 1 hòa 2 thua (8 -> 3.5 s),
+    oscillating không khác (1 -> 1 s). Ping-pong 0 / 0, chuyển quyền không an toàn 0 / 0. Cái giá: số
+    chuyển quyền 86 -> 142 (+65%); 83 cửa sổ outcome bị cắt ngang nên không cập nhật m_U.
+  - **VG (mô tả): bỏ điều kiện đích có rủi ro gần như không đổi gì.** COMMITTED Full / Gate-no-risk: mức
+    0.7 30 / 32, mức 0.8 0 / 2, mức 0.9 0 / 0; unsafe 0 ở mọi ô; trung vị M2 0.7 43 / 44 s, 0.8 và 0.9
+    211 / 211 s. **Đính chính cách diễn giải 03/12** ("860/960 ứng viên bị loại vì đích đã có rủi ro"):
+    điều kiện đó là điều kiện loại ứng viên đầu tiên được ghi, không phải điều kiện duy nhất; bỏ nó thì
+    điều kiện U_dst sau chuyển quyền + m_U <= 1 vẫn chặn, và đặt m_U = 0 cũng chỉ mở 3/10 episode ở mức
+    0.8 (`results/sensitivity/gate_rescore.md`, khám phá). Tính bảo thủ ở mức 0.8 đến từ cả hai điều kiện.
+  - **CPU/RAM** (trung vị theo episode trên pha quyết định): orchestrator khoảng 12 - 14% một core,
+    290 MB; mỗi controller 60 - 80% một core, 57 MB; OVS khoảng 2.1 core; cả VM khoảng 64% CPU, 3.4 GB
+    RAM. Ba method khác nhau dưới 2 điểm phần trăm: v2 không làm tăng chi phí.
+- **07/12 - Hai trường hợp false-safe của Full ở D1** (`results/sensitivity/closed_loop_residuals/`,
+  chỉ đọc bản ghi). Trong 1061 chuyển quyền COMMITTED có kết quả đo, 4 lần được Safety Gate cho qua mà
+  U_dst đo sau đó >= 1; cả 4 ở D1, cặp c1 -> c2 (2 của Full, 2 của `full_no_hard_gate`). Hai lần của Full:
+  s9803 lúc 30.2 s và s9809 lúc 30.4 s; twin hợp lệ (tuổi 190 ms và 1052 ms), twin thấy U_c2 = 0.557,
+  dự đoán 0.754 + m_U 0.139 <= 1, đo được 1.033 và 1.037. Theo thiết kế D1, telemetry c2 bị đóng băng từ
+  30 s và tải thật của c2 tăng lên 0.95 lúc 33 s (`d1_step`). Vậy cả hai quyết định dùng dữ liệu đúng tại
+  thời điểm quyết định; tải đích thay đổi từ bên ngoài khoảng 3 s sau đó, điều mà dự báo (h = 3 s, dựa trên
+  lịch sử) và outcome model không thể biết. Hai quyết định này nằm trong `effect_grace_s` (4 s) nên kiểm
+  tra D1 không tính, đúng như khai báo. Ghi vào hạn chế: Safety Gate chỉ bảo vệ trước tải đích dự đoán
+  được; một thay đổi đột ngột của đích ngay sau quyết định vẫn có thể làm đích quá tải.
+- **07/12 - Rà soát theo nhận xét phản biện số 3** (không đổi dữ liệu, không đổi cách tính; chỉ ghi rõ
+  định nghĩa và sửa chỗ báo cáo 03/12 viết chưa đúng):
+  - **M2** (`metrics.overload_time`): tổng dt = 1 s cho mỗi snapshot sau warm-up có max_c U_c >= 1, từ
+    30 s tới snapshot cuối của episode. Mỗi episode có 214 - 216 snapshot (210 s tới hết 240 s và vài
+    snapshot lúc dọn dẹp, cùng cách cho mọi method), nên M2 tối đa khoảng 215 s; M2 = 211 s ở D7 là quá
+    tải ở 211 trên khoảng 215 snapshot. Snapshot thiếu controller hoặc rate bị bỏ và đếm ở
+    `skipped_samples`, không tính là 0; D2 bỏ 60 snapshot nên M2 của D2 không so được với lỗi khác.
+  - **Biên**: m_f = split conformal alpha 0.05 trên |e| (trị tuyệt đối), phân vị finite-sample trên
+    validation (0.0958); m_U = split conformal một phía, phần tử ceil((n + 1) 0.95) của max(0, y - y_hat)
+    trên validation (0.1386, `uncertainty_margin.json`). Coverage báo cáo là một phía (y <= y_hat + m).
+  - **Số episode D, DA, DX**: D = D1-D6 x 3 seed + D7 x 5 mức x 2 method x 10 seed = 18 + 100 = 118;
+    DA = 4 cấu hình x 3 seed = 12; DX = (6 lỗi + 4 cấu hình DA) x 7 seed = 70. Tổng v1 830 episode, khớp
+    số dòng các file `plan_*.csv`.
+  - **Hot-switch 1.553 và 1.015**: 1.553 là XGBoost không có cổng OOD (đánh giá mô hình); 1.015 ở
+    `horizon.md` là dự báo như khi chạy thật, có cổng OOD (fallback persistence). Tỉ số theo h là so với
+    persistence của chính h đó, không dùng để xếp hạng các h.
+  - **Thời gian quyết định**: 8.65 ms trong bảng B là trung vị theo workload của P95 trong từng episode;
+    P95 gộp mọi quyết định EXECUTE của Full là 10.55 ms (`runtime_fidelity_4c.md`).
+  - **Độ trung thực ownership**: snapshot so role quan sát từ controller với ownership của orchestrator
+    (`role_mismatch`); trung vị theo episode 0.9997, tối thiểu 0.988, mọi lệch nằm trong giao dịch. Không
+    có bộ đếm Packet-In độc lập để kiểm sai số đo tải: ghi là hạn chế.
+- **07/12 - Khai báo VX, VL và phạm vi R95 theo nhận xét phản biện số 4** (ghi trước khi chạy episode
+  VX, VL nào; config `v2.vx`, `v2.vl` trong `configs/experiments/campaign_4c_v1.yaml`, seed đánh giá
+  9961 - 9970 như plan V, không trùng seed v1):
+  - **M2 theo khoảng thời gian thật** (`scripts/analysis/m2_dt_audit.py`, chỉ đọc snapshot, mô tả):
+    dt_i = min(t_{i+1} - t_i, 1.5 d), d = trung vị khoảng cách snapshot của episode; phần khoảng trống vượt
+    1.5 d là thời gian không quan sát. Báo cáo M2 đếm (như cũ), M2 dt (cận dưới) và M2 dt + thời gian không
+    quan sát (cận trên), và lặp lại kiểm định chính của B (Full với từng baseline, Wilcoxon chính xác,
+    Holm) trên M2 dt. Không thay M2 trong các bảng đã báo cáo.
+  - **VX - lỗi chập chờn d8** (mô tả, không kiểm định): telemetry c2 bị đóng băng 5 s trong mỗi 10 s từ
+    30 s đến 90 s (6 lần), tải c2 tăng lên 0.95 lúc 33 s như D1. Method `full` và `full_rk3`, 10 seed:
+    20 episode. Ghi: số lần thực thi trong cửa sổ lỗi (sau grace 4 s), số lần chuyển quyền tới c2 trong
+    cửa sổ, `executed_on_invalid` (kỳ vọng 0 với cả hai), thời gian từ cuối lỗi đến khi quyết định lại,
+    quá tải c2 sau lỗi và M2.
+  - **VX - không cooldown** (mô tả): `full_no_cooldown` trên gradual, oscillating, hot_switch x 10 seed =
+    30 episode, đặt cạnh `full` (cooldown cố định 37 s) và `full_cv2` (cooldown theo trạng thái) của
+    plan V cùng seed. Ghi ping-pong, số chuyển quyền, unsafe, M2. VX tổng 50 episode.
+  - **VL - feedback dài hạn**: `ndt_no_feedback` (biên cố định) và `full` (biên thích nghi) trên
+    oscillating và hot_switch x 10 seed, episode 1200 s (`DURATION=1200` cho hàng đợi): 40 episode,
+    khoảng 14 giờ. Kiểm định chính duy nhất của VL: M2 ghép cặp theo (workload, seed), 20 cặp, Wilcoxon
+    chính xác hai phía, alpha 0.05; báo median cải thiện, CI bootstrap 95%, rank-biserial, k/10 seed
+    thắng theo workload. Phụ (mô tả): số chuyển quyền, COMMITTED, unsafe, ping-pong, overload exposure,
+    số cửa sổ kết quả bị nhiễu. Warm-up 30 s như cũ. Chạy VX trước, VL sau.
+  - **Đối chứng Predictive Safe**: phản biện đề xuất một baseline dự báo + kiểm tra an toàn đơn giản.
+    Hai cấu hình của B đã làm đúng phép so sánh này: `forecast_only` (dự báo + ngưỡng, không outcome
+    model, không gate) và `full_analytical` (đủ pipeline nhưng outcome phân tích, không học). Không thêm
+    method mới; báo cáo sẽ ghi rõ ánh xạ này.
+  - **Phạm vi R95** (chờ GVHD đồng ý): điều kiện R95 vẫn nằm trong Safety Gate như thiết kế (m_R 0.009 ms),
+    nhưng khóa luận không kết luận về độ trễ R95 sau chuyển quyền: không có chỉ số chính hay kiểm định
+    nào trên R95, và hạn chế này được ghi trong chương đánh giá.
+- **07/12 - Rà soát theo nhận xét phản biện số 5** (trước khi chạy VX, VL; chỉ làm rõ và bổ sung
+  phân tích mô tả, không đổi kiểm định chính nào):
+  - **Đính chính phạm vi R95**: mục trên viết điều kiện R95 vẫn nằm trong Safety Gate. Đúng hơn: code
+    hỗ trợ điều kiện này, nhưng cấu hình đánh giá đặt `response_p95_max_ms: null`
+    (`configs/decision/safety_policy_4c_v1.yaml`), nên điều kiện R95 **không được kích hoạt** trong mọi
+    episode v1 và v2. m_R chỉ được tính, không dùng để chặn. M1 (R95 sau chuyển quyền) báo N/A.
+  - **Predictive Safe** (đọc từ `configs/decision/methods.yaml`, `src/twin/decision/heuristic.py`):
+    `forecast_only` = trigger dự báo (U_hat + m_f >= 1 hoặc U >= 1, m_f cố định) + chọn switch nặng nhất
+    sang đích tải thấp nhất + kiểm tra chỗ trống bằng bảo toàn tải (U_dst + tải chuyển sang <= 1.0,
+    không outcome model, không biên m_U, không Safety Gate, không ranking, không feedback).
+    `full_analytical` = Full với outcome phân tích thay outcome học (vẫn có Safety Gate, m_U thích nghi,
+    ranking). Mọi method dùng chung Hard Gate, cooldown, executor (role request, barrier, verification,
+    rollback). Vậy `forecast_only` là đối chứng dự báo + kiểm tra an toàn đơn giản, và `full_analytical`
+    là ablation của outcome model học.
+  - **VL - thêm phân tích mô tả** (`scripts/analysis/vl_feedback.py`): m_f lớn nhất ở cuối mỗi pha
+    30-300, 300-600, 600-900, 900-hết, coverage một phía của m_f (đếm ở cả chế độ cố định), số lần cập
+    nhật và giá trị cuối của m_U, coverage m_U trên các chuyển quyền COMMITTED không bị nhiễu, M2 theo
+    pha; kèm kiểm tra thời lượng (duration_s, wall_s, snapshot đầu và cuối) của từng episode.
+  - **Giới hạn của VL**: oscillating là tải tuần hoàn (chu kỳ 20 s), hot_switch là tải không đổi theo
+    thời gian. VL đo hiệu chỉnh biên trên thời gian dài, không phải trôi phân phối theo thời gian;
+    hot_switch chỉ khác phân phối huấn luyện của bộ dự báo (unseen). Không kết luận về thích nghi trước
+    distribution shift theo thời gian.
+  - **Hàng đợi**: `run_campaign_queue.sh` trả mã 1 khi bị dừng hoặc có episode lỗi, để VL chỉ tự chạy sau
+    một VX sạch.
+  - **M2 Δt**: chạy cho B, C, D, DA (gồm DX), F, V, VG trên 4C và riêng B2 trên 2C (config và capacity
+    của 2C); kiểm định lặp lại cho B và B2 (B2 chỉ có static và threshold).
+- **08/12 - Phạm vi R95 được GVHD đồng ý; kết quả kiểm toán M2 Δt** (`results/sensitivity/m2_dt_audit/`,
+  `m2_dt_audit_2c/`, commit 95f3507):
+  - GVHD đồng ý phạm vi R95 khai báo ngày 07/12: điều kiện R95 không kích hoạt trong cấu hình đánh giá,
+    khóa luận không kết luận về độ trễ R95, M1 báo N/A.
+  - M2 đếm tái tạo đúng số cặp hòa của kiểm định chính (B: static 13, threshold 14, forecast_only 12,
+    ndt_no_feedback 12; B2: static 17, threshold 19). p khác nhỏ vì bản gốc dùng xấp xỉ chuẩn, kiểm toán
+    dùng Wilcoxon chính xác.
+  - Trên M2 Δt, kết luận của B và B2 không đổi: Full tốt hơn static (p Holm 1e-07; B2 6.1e-10) và
+    forecast_only (0.010); không khác threshold (0.16; B2 0.33) và ndt_no_feedback (0.28). Số cặp hòa
+    giảm (threshold 14 còn 5) vì Δt tách các episode có cùng số giây đếm.
+  - Ngoại lệ D3 (controller dừng, snapshot thưa hơn): M2 đếm thấp hơn M2 Δt khoảng 14.6 s ở cả 30 episode
+    D3 (D full 103.0 so với 117.6 s; V full 141.0 so với 155.6 s; V full_rk3 54.0 so với 68.5 s, trung
+    vị). Mọi số M2 của D3 trong báo cáo kèm M2 Δt và cận trên. Kiểm định R của v2 dùng thời gian sẵn
+    sàng, không dùng M2, nên không bị ảnh hưởng.

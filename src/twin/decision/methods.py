@@ -25,6 +25,7 @@ SELECTORS = ("heuristic", "pipeline")
 OUTCOMES = ("model", "analytical")
 MARGINS = ("fixed", "adaptive", "zero")
 RANKINGS = ("policy", "random")
+COOLDOWN_MODES = ("time", "state")
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,20 @@ class MethodSpec:
     # Oracle F (added 29/11): at the first decision with a beneficial safe candidate, take
     # the k-th of them in ranking order (k = forced_rank), then never migrate again.
     forced_rank: int | None = None
+    # v2 (06/12, docs/evaluation-protocol-v1.md "v2"), each off by default (= v1):
+    # recovery_streak: the twin is valid again after k valid snapshots in a row instead of
+    # a twinning rate >= 0.95 over 60 s (TwinQualityAssessor.configure_recovery).
+    recovery_streak: int | None = None
+    # cooldown_mode "state": no fixed global cooldown; the next migration waits until
+    # post_valid_snapshots Hard-Gate-valid snapshots followed the last finished transaction,
+    # and a switch moved less than switch_cooldown_seconds ago is not a candidate. An
+    # outcome window that another migration interrupts gives no feedback to m_U.
+    cooldown_mode: str = "time"
+    post_valid_snapshots: int | None = None
+    switch_cooldown_seconds: float | None = None
+    # destination_risk False (ablation Gate-no-risk): no destination-at-risk check in the
+    # Safety Gate nor in the revalidation; every other check stays.
+    destination_risk: bool = True
 
     def __post_init__(self) -> None:
         for value, allowed, field_name in (
@@ -75,6 +90,24 @@ class MethodSpec:
                                              or self.ranking != "policy"):
             raise ValueError(f"method {self.name}: forced_rank needs k >= 1, the pipeline "
                              "selector and policy ranking")
+        if self.recovery_streak is not None and (isinstance(self.recovery_streak, bool)
+                                                 or self.recovery_streak < 1):
+            raise ValueError(f"method {self.name}: recovery_streak must be >= 1")
+        if self.cooldown_mode not in COOLDOWN_MODES:
+            raise ValueError(f"method {self.name}: cooldown_mode {self.cooldown_mode!r} not in "
+                             f"{COOLDOWN_MODES}")
+        if self.cooldown_mode == "state":
+            if self.cooldown_seconds is not None:
+                raise ValueError(f"method {self.name}: a state cooldown has no cooldown_seconds")
+            if self.post_valid_snapshots is None or self.post_valid_snapshots < 1:
+                raise ValueError(f"method {self.name}: post_valid_snapshots must be >= 1")
+            if self.switch_cooldown_seconds is None or self.switch_cooldown_seconds < 0:
+                raise ValueError(f"method {self.name}: switch_cooldown_seconds must be >= 0")
+        elif self.post_valid_snapshots is not None or self.switch_cooldown_seconds is not None:
+            raise ValueError(f"method {self.name}: post_valid_snapshots and "
+                             "switch_cooldown_seconds need cooldown_mode state")
+        if not self.destination_risk and self.selector != "pipeline":
+            raise ValueError(f"method {self.name}: destination_risk false needs the pipeline")
 
     @property
     def migrates(self) -> bool:
@@ -92,6 +125,15 @@ def _flag(spec: Mapping[str, Any], name: str) -> bool:
     value = spec.get(name, True)
     if not isinstance(value, bool):
         raise ValueError(f"{name} must be true or false, got {value!r}")
+    return value
+
+
+def _int_or_none(spec: Mapping[str, Any], name: str) -> int | None:
+    value = spec.get(name)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"{name} must be an integer, got {value!r}")
     return value
 
 
@@ -116,7 +158,13 @@ def parse_methods(data: Mapping[str, Any]) -> dict[str, MethodSpec]:
             room_limit=float(spec.get("room_limit", defaults["room_limit"])),
             feedback=feedback, version=version,
             hard_gate=_flag(spec, "hard_gate"), verification=_flag(spec, "verification"),
-            forced_rank=None if spec.get("forced_rank") is None else int(spec["forced_rank"]))
+            forced_rank=None if spec.get("forced_rank") is None else int(spec["forced_rank"]),
+            recovery_streak=_int_or_none(spec, "recovery_streak"),
+            cooldown_mode=str(spec.get("cooldown_mode", "time")),
+            post_valid_snapshots=_int_or_none(spec, "post_valid_snapshots"),
+            switch_cooldown_seconds=(None if spec.get("switch_cooldown_seconds") is None
+                                     else float(spec["switch_cooldown_seconds"])),
+            destination_risk=_flag(spec, "destination_risk"))
     if DEFAULT_METHOD not in out:
         raise ValueError(f"methods config must define {DEFAULT_METHOD}")
     return out

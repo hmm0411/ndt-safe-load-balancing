@@ -36,7 +36,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.analysis.campaign_report import ACCENT, GRAY, STYLE, _value  # noqa: E402
-from src.experiments.final_evaluation.stats import holm, wilcoxon_signed_rank  # noqa: E402
+from src.experiments.final_evaluation.stats import (  # noqa: E402
+    exact_signed_rank_p,
+    holm,
+    wilcoxon_signed_rank,
+)
 
 SCENARIOS = ("d1", "d2", "d3", "d4", "d5", "d6")
 D7_METHODS = ("full", "threshold")
@@ -165,13 +169,15 @@ def d7(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         diffs = [s1(by["threshold"][s]) - s1(by["full"][s]) for s in seeds]
         test = wilcoxon_signed_rank(diffs) if seeds else None
         item: dict[str, Any] = {"level": d7_level(w), "pairs": len(seeds),
-                                "test": None if test is None else vars(test)}
+                                "test": None if test is None else vars(test),
+                                "p_exact": exact_signed_rank_p(diffs) if seeds else None}
         for m in D7_METHODS:
             eps = list(by[m].values())
             item[m] = {
                 "episodes": len(eps),
                 "s1_total": sum(s1(r) for r in eps),
                 "episodes_with_unsafe": sum(s1(r) > 0 for r in eps),
+                "committed": sum(int(_value(r.get("committed")) or 0) for r in eps),
                 "migrations_median": _med([_value(r.get("migrations")) for r in eps]),
                 "max_u_dst_post": max((float(r["check"]["max_u_dst_post"]) for r in eps
                                        if r["check"].get("max_u_dst_post") is not None),
@@ -182,9 +188,13 @@ def d7(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         item["seeds_full_safer"] = sum(d > 0 for d in diffs)
         item["seeds_tied"] = sum(d == 0 for d in diffs)
         out[w] = item
+    # Holm over every declared level (protocol 28/11: "Holm qua 5 mức"); a level where all
+    # pairs tie has no test and enters the family with p = 1 (06/12, it was left out before).
     adjusted = holm({w: (v["test"] or {}).get("p_value") for w, v in out.items()})
+    family = holm({w: 1.0 if v["p_exact"] is None else v["p_exact"] for w, v in out.items()})
     for w, v in out.items():
-        v["p_holm"] = adjusted.get(w)
+        v["p_holm_tested_only"] = adjusted.get(w)
+        v["p_holm"] = family.get(w)
     return out
 
 
@@ -290,19 +300,24 @@ def report_md(table: Sequence[Mapping[str, Any]], d7r: Mapping[str, Any],
                      f"{t['fault_took_effect']}/{t['episodes']} | {'; '.join(detail)} |")
     lines += recovery_md(rec or {})
     lines += ["", "## D7: no safe destination, Full vs Threshold", "",
-              "S1 = committed migrations whose observed U_dst after the move is >= 1. Wilcoxon "
-              "on Threshold - Full per level (zero pairs dropped), Holm over the levels.", "",
-              "| level | S1 Full | S1 Threshold | episodes unsafe F / T | seeds Full safer, tied "
-              "| p | p (Holm) | M2 F / T (s) | peak U F / T |",
-              "|---|---|---|---|---|---|---|---|---|"]
+              "S1 = committed migrations whose observed U_dst after the move is >= 1; "
+              "committed = all committed migrations (the denominator). Wilcoxon on Threshold - "
+              "Full per level, zero pairs dropped: p exact = permutation distribution with "
+              "mid-ranks, p normal = normal approximation used before 06/12. Holm over all 5 "
+              "declared levels, a level with every pair tied counted as p = 1.", "",
+              "| level | S1 Full | S1 Threshold | committed F / T | episodes unsafe F / T | "
+              "seeds Full safer, tied | p exact | p normal | p (Holm, 5 levels) | M2 F / T (s) "
+              "| peak U F / T |",
+              "|---|---|---|---|---|---|---|---|---|---|---|"]
     for v in d7r.values():
         f, t = v["full"], v["threshold"]
         p = (v["test"] or {}).get("p_value")
         lines.append(
             f"| {v['level']:.2f} | {_fmt(f['s1_total'], 0)} | {_fmt(t['s1_total'], 0)} | "
+            f"{f['committed']} / {t['committed']} | "
             f"{f['episodes_with_unsafe']} / {t['episodes_with_unsafe']} | "
             f"{v['seeds_full_safer']}, {v['seeds_tied']} of {v['pairs']} | "
-            f"{_fmt(p, 4)} | {_fmt(v['p_holm'], 4)} | "
+            f"{_fmt(v['p_exact'], 4)} | {_fmt(p, 4)} | {_fmt(v['p_holm'], 4)} | "
             f"{_fmt(f['overload_time_median'])} / {_fmt(t['overload_time_median'])} | "
             f"{_fmt(f['peak_u_median'])} / {_fmt(t['peak_u_median'])} |")
     lines += ["", "## DA: fault ablations (descriptive)", "",
