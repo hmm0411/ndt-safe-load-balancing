@@ -94,6 +94,14 @@ def gate_value(row: Mapping[str, str], key: str) -> float | None:
     return num(json.loads(raw).get(key)) if raw else None
 
 
+def gate_share(row: Mapping[str, str]) -> float | None:
+    """Share of the decisions inside the fault window that passed the Hard Gate (08/12)."""
+    raw = row.get("fault_check") or ""
+    check = json.loads(raw) if raw else {}
+    n, ok = num(check.get("decisions_in_window")), num(check.get("valid_decisions_in_window"))
+    return None if not n or ok is None else ok / n
+
+
 def spread(values: Sequence[float | None]) -> tuple[float, float, float] | None:
     xs = [v for v in values if v is not None]
     return (median(xs), min(xs), max(xs)) if xs else None
@@ -179,24 +187,26 @@ def fig_vx_d8(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
     """d8: time from the last freeze to the first decision with a forecast, c2 overload after
     the fault, and M2, Full (v1) vs Recovery Gate v2 (median, min-max over 10 seeds)."""
     methods = (("full", GRAYS[1]), ("full_rk3", ACCENT))
-    metrics = (("ready after the last freeze (s)", lambda r: gate_value(r, "ready_after_fault_s")),
-               ("c2 overload after the fault (s)",
+    metrics = (("passed the Hard Gate\nin the window (share)", gate_share),
+               ("ready after the\nlast freeze (s)", lambda r: gate_value(r, "ready_after_fault_s")),
+               ("c2 overload after\nthe fault (s)",
                 lambda r: num(r.get("step_overload_after_fault_s"))),
-               ("overload time M2 (s)", lambda r: num(r.get("overload_time_s"))))
-    fig, axes = plt.subplots(1, 3, figsize=(7.4, 2.5))
+               ("overload time\nM2 (s)", lambda r: num(r.get("overload_time_s"))))
+    fig, axes = plt.subplots(1, 4, figsize=(7.6, 2.5))
+    fig.subplots_adjust(wspace=0.45)
     for ax, (name, get) in zip(axes, metrics):
         series = [(label(m), c, [spread([get(r) for r in rows
                                          if r["method"] == m and r["workload"] == "d8"])])
                   for m, c in methods]
         _bars(ax, [""], series)
         ax.set_xticks([])
-        ax.set_title(name, loc="left", fontsize=8.5)
+        ax.set_title(name, loc="left", fontsize=8)
     handles, names = axes[0].get_legend_handles_labels()
     fig.legend(handles, names, ncol=2, loc="upper left", bbox_to_anchor=(0.02, 0.02), fontsize=7.5)
     invalid = int(sum(num(r.get("executed_on_invalid")) or 0.0 for r in rows
                       if r["workload"] == "d8"))
     fig.suptitle("D8 flapping telemetry (c2 frozen 5 s of every 10 s, 30-90 s); migrations "
-                 f"executed on an invalid snapshot: {invalid}", x=0.01, y=1.04, ha="left",
+                 f"executed on an invalid snapshot: {invalid}", x=0.01, y=1.08, ha="left",
                  fontsize=9)
     return save(fig, out, "fig5_VX_d8")
 

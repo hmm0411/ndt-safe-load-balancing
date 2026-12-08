@@ -187,6 +187,15 @@ def vx_report(vx: Sequence[Mapping[str, Any]], v: Sequence[Mapping[str, Any]],
                                                  for c in checks),
                  "executed_on_invalid": sum(int(_num(r.get("executed_on_invalid")) or 0)
                                             for r in mine),
+                 "executed_before_effect": sum(int(c.get("executed_before_effect") or 0)
+                                               for c in checks),
+                 "valid_decisions_in_window": sum(int(c.get("valid_decisions_in_window") or 0)
+                                                  for c in checks),
+                 "decisions_in_window": sum(int(c.get("decisions_in_window") or 0)
+                                            for c in checks),
+                 "gate_changes_in_window": sum(int(c.get("gate_changes_in_window") or 0)
+                                               for c in checks),
+                 "unsafe": sum(int(_num(r.get("unsafe_migrations")) or 0) for r in mine),
                  "m2_median": _median([_num(r.get("overload_time_s")) for r in mine]),
                  "c2_overload_after_fault_median": _median(
                      [_num(r.get("step_overload_after_fault_s")) for r in mine]),
@@ -235,6 +244,15 @@ def vx_md(res: Mapping[str, Any]) -> str:
                      f"({d['episodes_executed_in_window']}) | {d['executed_to_c2_in_window']} | "
                      f"{d['executed_on_invalid']} | {_fmt(d['ready_after_fault_median'])} | "
                      f"{_fmt(d['c2_overload_after_fault_median'])} | {_fmt(d['m2_median'])} |")
+    lines += ["", "Hard Gate inside the window (34-90 s, after the 4 s grace), all episodes:", "",
+              "| method | decisions | passed the gate (share) | gate changes | executed before "
+              "the fault took effect | unsafe |", "|---|---|---|---|---|---|"]
+    for m, d in res["d8"].items():
+        n = d["decisions_in_window"]
+        share = None if not n else d["valid_decisions_in_window"] / n
+        lines.append(f"| {m} | {n} | {d['valid_decisions_in_window']} ({_fmt(share)}) | "
+                     f"{d['gate_changes_in_window']} | {d['executed_before_effect']} | "
+                     f"{d['unsafe']} |")
     lines += ["", "## Cooldown: fixed 37 s, state-aware, none (V seeds 9961-9970)", "",
               "| workload method | episodes | M2 median | migrations | ping-pongs | unsafe |",
               "|---|---|---|---|---|---|"]

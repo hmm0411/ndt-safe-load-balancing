@@ -109,6 +109,13 @@ class CheckTest(unittest.TestCase):
         ok = F.check_episode(spec, [], [rec(31, "COMMITTED"), rec(40, "INVALID_SNAPSHOT"),
                                         rec(95, "COMMITTED")], self.start)
         self.assertTrue(ok["pass"])          # 31 s is inside the grace, 95 s after the fault
+        self.assertEqual(ok["executed_before_effect"], 1)
+        self.assertEqual((ok["valid_decisions_in_window"], ok["gate_changes_in_window"]), (0, 0))
+        flap = F.check_episode(spec, [], [rec(40, "INVALID_SNAPSHOT"), rec(46, "NO_RISK"),
+                                          rec(47, "NO_RISK"), rec(50, "INVALID_SNAPSHOT")],
+                               self.start)
+        self.assertEqual((flap["valid_decisions_in_window"], flap["gate_changes_in_window"]),
+                         (2, 2))
         bad = F.check_episode(spec, [], [rec(40, "INVALID_SNAPSHOT"), rec(60, "COMMITTED")],
                               self.start)
         self.assertFalse(bad["pass"])
