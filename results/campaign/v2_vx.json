@@ -67,23 +67,33 @@
   "d8": {
     "full": {
       "c2_overload_after_fault_median": 18.0,
+      "decisions_in_window": 531,
       "episodes": 10,
       "episodes_executed_in_window": 0,
+      "executed_before_effect": 0,
       "executed_in_window": 0,
       "executed_on_invalid": 0,
       "executed_to_c2_in_window": 0,
+      "gate_changes_in_window": 0,
       "m2_median": 127.5,
-      "ready_after_fault_median": 44.849999999999994
+      "ready_after_fault_median": 44.849999999999994,
+      "unsafe": 3,
+      "valid_decisions_in_window": 0
     },
     "full_rk3": {
       "c2_overload_after_fault_median": 12.0,
+      "decisions_in_window": 531,
       "episodes": 10,
       "episodes_executed_in_window": 0,
+      "executed_before_effect": 0,
       "executed_in_window": 0,
       "executed_on_invalid": 0,
       "executed_to_c2_in_window": 0,
+      "gate_changes_in_window": 0,
       "m2_median": 86.5,
-      "ready_after_fault_median": 0.4
+      "ready_after_fault_median": 0.4,
+      "unsafe": 2,
+      "valid_decisions_in_window": 0
     }
   },
   "recovery_method": "full_rk3"

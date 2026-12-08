@@ -7,6 +7,13 @@
 | full | 10 | 0 (0) | 0 | 0 | 44.85 | 18.00 | 127.50 |
 | full_rk3 | 10 | 0 (0) | 0 | 0 | 0.40 | 12.00 | 86.50 |
 
+Hard Gate inside the window (34-90 s, after the 4 s grace), all episodes:
+
+| method | decisions | passed the gate (share) | gate changes | executed before the fault took effect | unsafe |
+|---|---|---|---|---|---|
+| full | 531 | 0 (0.00) | 0 | 0 | 3 |
+| full_rk3 | 531 | 0 (0.00) | 0 | 0 | 2 |
+
 ## Cooldown: fixed 37 s, state-aware, none (V seeds 9961-9970)
 
 | workload method | episodes | M2 median | migrations | ping-pongs | unsafe |
