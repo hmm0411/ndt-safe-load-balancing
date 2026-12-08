@@ -32,6 +32,7 @@ from src.experiments.final_evaluation import campaign as cp  # noqa: E402
 from src.experiments.final_evaluation import v2  # noqa: E402
 from src.experiments.final_evaluation.faults import (  # noqa: E402
     TWIN_FAULTS,
+    check_episode,
     controller_after,
     fault_spec,
     gate_recovery,
@@ -42,6 +43,9 @@ from src.experiments.final_evaluation.faults import (  # noqa: E402
 from src.experiments.final_evaluation.oracle import oracle_row  # noqa: E402
 
 CONFIG = ROOT / "configs/experiments/campaign_4c_v1.yaml"
+
+GATE_WINDOW_KEYS = ("decisions_in_window", "valid_decisions_in_window",
+                    "gate_changes_in_window", "executed_before_effect")
 
 
 def load_config(path: Path) -> dict[str, Any]:
@@ -147,6 +151,12 @@ def cmd_collect(args: argparse.Namespace) -> int:
                 if spec.scenario in TWIN_FAULTS:  # 04/12, descriptive (d8: 07/12)
                     row["gate_recovery"] = json.dumps(gate_recovery(spec, records, start),
                                                       sort_keys=True)
+                    # 08/12: the Hard Gate inside the window, recomputed from the records
+                    # (meta fault_check was written by the runner of that time; the declared
+                    # pass criterion stays the one in meta)
+                    recheck = check_episode(spec, [], records, start)
+                    row["gate_window"] = json.dumps({k: recheck.get(k) for k in GATE_WINDOW_KEYS},
+                                                    sort_keys=True)
                 if spec.dst_step is not None and spec.window is not None:
                     # D1 (30/11): the stepped controller once its telemetry is back
                     samples, _ = cp.utilization_samples(snapshots, capacity, start, 0.0)

@@ -1,0 +1,110 @@
+{
+  "primary": {
+    "candidate": "full",
+    "dropped": [],
+    "improvement_ci95": [
+      -1.0,
+      2.0
+    ],
+    "improvement_median": 0.0,
+    "lost": 9,
+    "lower_is_better": true,
+    "metric": "overload_time_s",
+    "n_pairs": 20,
+    "p_exact": 0.6773147583007812,
+    "per_workload": {
+      "hot_switch": {
+        "candidate_median": 8.0,
+        "improvement_max": 15.0,
+        "improvement_median": 1.5,
+        "improvement_min": -12.0,
+        "n": 10,
+        "reference_median": 10.0,
+        "tied": 1,
+        "won": 6
+      },
+      "oscillating": {
+        "candidate_median": 2.0,
+        "improvement_max": 2.0,
+        "improvement_median": -1.0,
+        "improvement_min": -7.0,
+        "n": 10,
+        "reference_median": 1.0,
+        "tied": 1,
+        "won": 3
+      }
+    },
+    "rank_biserial": 0.11695906432748537,
+    "reference": "ndt_no_feedback",
+    "tied": 2,
+    "won": 9
+  },
+  "secondary": {
+    "full": {
+      "committed": {
+        "median": 4.0,
+        "n": 20,
+        "sum": 85.0
+      },
+      "confounded_windows": {
+        "median": 0.0,
+        "n": 20,
+        "sum": 0.0
+      },
+      "episodes": 20,
+      "migrations": {
+        "median": 4.0,
+        "n": 20,
+        "sum": 85.0
+      },
+      "overload_exposure_normalized": {
+        "median": 5.064040256958881e-05,
+        "n": 20,
+        "sum": 0.0016869553450207615
+      },
+      "ping_pongs": {
+        "median": 0.0,
+        "n": 20,
+        "sum": 0.0
+      },
+      "unsafe_migrations": {
+        "median": 0.0,
+        "n": 20,
+        "sum": 0.0
+      }
+    },
+    "ndt_no_feedback": {
+      "committed": {
+        "median": 5.0,
+        "n": 20,
+        "sum": 109.0
+      },
+      "confounded_windows": {
+        "median": 0.0,
+        "n": 20,
+        "sum": 0.0
+      },
+      "episodes": 20,
+      "migrations": {
+        "median": 5.0,
+        "n": 20,
+        "sum": 109.0
+      },
+      "overload_exposure_normalized": {
+        "median": 5.6135174783022233e-05,
+        "n": 20,
+        "sum": 0.0018630704435437088
+      },
+      "ping_pongs": {
+        "median": 0.0,
+        "n": 20,
+        "sum": 1.0
+      },
+      "unsafe_migrations": {
+        "median": 0.0,
+        "n": 20,
+        "sum": 0.0
+      }
+    }
+  }
+}

@@ -179,6 +179,7 @@ def vx_report(vx: Sequence[Mapping[str, Any]], v: Sequence[Mapping[str, Any]],
     for m in x["fault_methods"]:
         mine = [r for r in vx if r.get("method") == m and r.get("workload") == "d8"]
         checks = [json.loads(r["fault_check"]) for r in mine if r.get("fault_check")]
+        gates = [json.loads(r["gate_window"]) for r in mine if r.get("gate_window")]
         d8[m] = {"episodes": len(mine),
                  "executed_in_window": sum(int(c.get("executed_in_window") or 0) for c in checks),
                  "episodes_executed_in_window": sum(int(c.get("executed_in_window") or 0) > 0
@@ -188,13 +189,13 @@ def vx_report(vx: Sequence[Mapping[str, Any]], v: Sequence[Mapping[str, Any]],
                  "executed_on_invalid": sum(int(_num(r.get("executed_on_invalid")) or 0)
                                             for r in mine),
                  "executed_before_effect": sum(int(c.get("executed_before_effect") or 0)
-                                               for c in checks),
+                                               for c in gates),
                  "valid_decisions_in_window": sum(int(c.get("valid_decisions_in_window") or 0)
-                                                  for c in checks),
+                                                  for c in gates),
                  "decisions_in_window": sum(int(c.get("decisions_in_window") or 0)
-                                            for c in checks),
+                                            for c in gates),
                  "gate_changes_in_window": sum(int(c.get("gate_changes_in_window") or 0)
-                                               for c in checks),
+                                               for c in gates),
                  "unsafe": sum(int(_num(r.get("unsafe_migrations")) or 0) for r in mine),
                  "m2_median": _median([_num(r.get("overload_time_s")) for r in mine]),
                  "c2_overload_after_fault_median": _median(

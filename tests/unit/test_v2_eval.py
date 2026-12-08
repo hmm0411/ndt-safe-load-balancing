@@ -170,3 +170,15 @@ class ExtensionReportTest(unittest.TestCase):
         out = v2_report.vl_report(vl, CFG["v2"])
         self.assertEqual(out["primary"]["won"], len(vl) // 2)
         self.assertIn("1200 s", v2_report.vl_md(out))
+
+
+class GateWindowTest(unittest.TestCase):
+    def test_vx_reads_the_recomputed_gate_window(self) -> None:
+        gate = json.dumps({"decisions_in_window": 50, "valid_decisions_in_window": 25,
+                           "gate_changes_in_window": 12, "executed_before_effect": 1})
+        vx = [dict(fault_row(m, "d8", s, 1.0), gate_window=gate, unsafe_migrations=1)
+              for m in CFG["v2"]["vx"]["fault_methods"] for s in CFG["v2"]["seeds"][:2]]
+        res = v2_report.vx_report(vx, [], CFG["v2"], "full_rk3")["d8"]["full_rk3"]
+        self.assertEqual((res["decisions_in_window"], res["valid_decisions_in_window"],
+                          res["gate_changes_in_window"], res["executed_before_effect"],
+                          res["unsafe"]), (100, 50, 24, 2, 2))

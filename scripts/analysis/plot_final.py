@@ -96,7 +96,7 @@ def gate_value(row: Mapping[str, str], key: str) -> float | None:
 
 def gate_share(row: Mapping[str, str]) -> float | None:
     """Share of the decisions inside the fault window that passed the Hard Gate (08/12)."""
-    raw = row.get("fault_check") or ""
+    raw = row.get("gate_window") or ""
     check = json.loads(raw) if raw else {}
     n, ok = num(check.get("decisions_in_window")), num(check.get("valid_decisions_in_window"))
     return None if not n or ok is None else ok / n
@@ -286,6 +286,9 @@ def fig_workloads(runs: Path, capacity: Mapping[str, float], out: Path,
         start = cp._time(meta["workload_started_at"])
         samples, _ = cp.utilization_samples(cp.read_jsonl(run / "snapshots.jsonl"), capacity,
                                             start, 0.0)
+        # drop the teardown after the workload ends (U falls to 0 there)
+        end = float(meta.get("duration_s") or 240.0) - 2.0
+        samples = [(t, u) for t, u in samples if t <= end]
         for k, cid in enumerate(sorted(capacity)):
             ax.plot([t for t, _ in samples], [u.get(cid, float("nan")) for _, u in samples],
                     color=ACCENT if cid == "c1" else GRAYS[min(k, 3)],
@@ -297,7 +300,7 @@ def fig_workloads(runs: Path, capacity: Mapping[str, float], out: Path,
     axes[0].set_ylabel("U under Static")
     axes[0].legend(fontsize=6.5, ncol=2, loc="upper left")
     fig.suptitle(f"Offered load per controller, Static, seed {seed} (warm-up shaded)", x=0.01,
-                 ha="left", fontsize=9)
+                 y=1.1, ha="left", fontsize=9)
     return save(fig, out, "fig5_workloads")
 
 
