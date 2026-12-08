@@ -560,3 +560,17 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
     một VX sạch.
   - **M2 Δt**: chạy cho B, C, D, DA (gồm DX), F, V, VG trên 4C và riêng B2 trên 2C (config và capacity
     của 2C); kiểm định lặp lại cho B và B2 (B2 chỉ có static và threshold).
+- **08/12 - Phạm vi R95 được GVHD đồng ý; kết quả kiểm toán M2 Δt** (`results/sensitivity/m2_dt_audit/`,
+  `m2_dt_audit_2c/`, commit 95f3507):
+  - GVHD đồng ý phạm vi R95 khai báo ngày 07/12: điều kiện R95 không kích hoạt trong cấu hình đánh giá,
+    khóa luận không kết luận về độ trễ R95, M1 báo N/A.
+  - M2 đếm tái tạo đúng số cặp hòa của kiểm định chính (B: static 13, threshold 14, forecast_only 12,
+    ndt_no_feedback 12; B2: static 17, threshold 19). p khác nhỏ vì bản gốc dùng xấp xỉ chuẩn, kiểm toán
+    dùng Wilcoxon chính xác.
+  - Trên M2 Δt, kết luận của B và B2 không đổi: Full tốt hơn static (p Holm 1e-07; B2 6.1e-10) và
+    forecast_only (0.010); không khác threshold (0.16; B2 0.33) và ndt_no_feedback (0.28). Số cặp hòa
+    giảm (threshold 14 còn 5) vì Δt tách các episode có cùng số giây đếm.
+  - Ngoại lệ D3 (controller dừng, snapshot thưa hơn): M2 đếm thấp hơn M2 Δt khoảng 14.6 s ở cả 30 episode
+    D3 (D full 103.0 so với 117.6 s; V full 141.0 so với 155.6 s; V full_rk3 54.0 so với 68.5 s, trung
+    vị). Mọi số M2 của D3 trong báo cáo kèm M2 Δt và cận trên. Kiểm định R của v2 dùng thời gian sẵn
+    sàng, không dùng M2, nên không bị ảnh hưởng.
