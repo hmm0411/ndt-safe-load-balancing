@@ -600,3 +600,14 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
   - Diễn giải: feedback có tác dụng ở mức hiệu chỉnh (độ phủ m_f về gần mục tiêu ở cả hai workload) nhưng
     không cải thiện M2 vòng kín; tải sau 300 s không còn quá tải nên phần dài của episode không phân biệt
     được hai chế độ. Không kết luận về thích nghi trước trôi phân phối (giới hạn đã khai báo).
+- **08/12 - Bổ sung D8: cửa sổ chính thức và chuyển quyền không an toàn** (`results/campaign/v2_vx.md`, cột
+  `gate_window` tính lại từ bản ghi quyết định; `fault_check` trong meta giữ nguyên là tiêu chí đã khai
+  báo):
+  - Trong cửa sổ 34-90 s (sau grace 4 s), mỗi method có 531 quyết định. Full: 0 qua Hard Gate, 0 lần cổng
+    đổi trạng thái. Recovery Gate v2: 246 qua cổng (0.46), 110 lần đổi trạng thái. Các số ở mục trên
+    (287, 120) đếm trên 30-94 s nên lớn hơn.
+  - D8 có 5 chuyển quyền không an toàn: Full 3 (s9961 30.1 s, s9962 30.8 s, s9963 30.0 s), Recovery Gate
+    v2 2 (s9962 30.4 s, s9964 30.7 s). Cả 5 chuyển sang c2 với U_dst dự đoán 0.757-0.774 trên snapshot
+    còn hợp lệ, trước khi tải c2 tăng lên 0.95 lúc 33 s; U_dst thực tế 1.028-1.069. Đây cùng cơ chế với 4
+    trường hợp false-safe ở D1 (tải đích đổi sau quyết định, trong grace), không phải lỗi của Hard Gate
+    hay Recovery Gate: cả 9 lần COMMITTED mỗi method đều quyết định trước khi lỗi có hiệu lực.
