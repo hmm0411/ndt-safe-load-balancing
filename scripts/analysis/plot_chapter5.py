@@ -186,7 +186,10 @@ def fig_win_tie_loss(rows: Sequence[Mapping[str, str]], others: Sequence[str],
                      pvals: Mapping[str, str], title: str, out: Path, name: str) -> list[Path]:
     """Horizontal stacked bars: of the paired (workload, seed) episodes, how often Full had
     less / equal / more overload time than each other method."""
-    fig, ax = plt.subplots(figsize=(7.2, 0.55 * len(others) + 0.9))
+    height = 0.55 * len(others) + 1.4
+    fig, ax = plt.subplots(figsize=(7.2, height))
+    # room under the axis for ticks and the x label, so the legend below never covers them
+    fig.subplots_adjust(bottom=0.8 / height, top=1 - 0.35 / height)
     for i, o in enumerate(others):
         w, t, lo = win_tie_loss(rows, "full", o)
         n = w + t + lo

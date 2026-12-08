@@ -121,7 +121,7 @@ def fig_m2_audit(episodes: Sequence[Mapping[str, Any]], out: Path) -> list[Path]
         ax.plot([e["m2_count_s"]] * 2, [e["m2_dt_s"], e["m2_upper_s"]], color=LOSS,
                 linewidth=0.6, alpha=0.6, zorder=2)
     ax.scatter([e["m2_count_s"] for e in d3], [e["m2_dt_s"] for e in d3], s=14, color=LOSS,
-               linewidths=0, label=f"D3 controller stopped ({len(d3)}), bar to upper bound",
+               linewidths=0, label=f"controller stopped fault ({len(d3)}), bar to upper bound",
                zorder=3)
     top = max([e["m2_upper_s"] for e in episodes] + [1.0]) * 1.04
     ax.plot([0, top], [0, top], color="black", linewidth=0.7, linestyle=":", label="y = x",
@@ -132,7 +132,7 @@ def fig_m2_audit(episodes: Sequence[Mapping[str, Any]], out: Path) -> list[Path]
     ax.set_xlabel("M2 counted, 1 s per overloaded snapshot (s)")
     ax.set_ylabel("M2 over real snapshot intervals (s)")
     ax.legend(fontsize=7, loc="upper left")
-    ax.set_title("M2 audit: counted vs time-weighted, per episode", loc="left")
+    ax.set_title("Overload time: 1 s per snapshot vs. real snapshot intervals", loc="left")
     return save(fig, out, "fig5_M2_audit")
 
 
@@ -144,11 +144,12 @@ def fig_status_mix(b_rows: Sequence[Mapping[str, str]], d_rows: Sequence[Mapping
                and r["episode_id"].startswith("D-")]
     levels = sorted({r["workload"] for r in full_d7})
     d7 = status_shares(full_d7, "workload", levels)
-    panels = [("Plan B, 5 workloads pooled", b, [label(m) for m in b]),
-              ("Full under D7 (destination load level)", d7,
-               [f"U_dst {lvl.split('-u')[1][0]}.{lvl.split('-u')[1][1:]}" for lvl in d7])]
+    panels = [("(a) Normal operation, 5 workloads pooled", b, [label(m) for m in b]),
+              ("(b) Full, destinations preloaded to a fixed load", d7,
+               [f"dest. load {lvl.split('-u')[1][0]}.{lvl.split('-u')[1][1:]}" for lvl in d7])]
     fig, axes = plt.subplots(1, 2, figsize=(7.6, 2.8), sharex=True)
-    fig.subplots_adjust(wspace=0.42)
+    # bottom room for ticks and x label, so the legend below never covers them
+    fig.subplots_adjust(wspace=0.42, bottom=0.24)
     for ax, (title, data, names) in zip(axes, panels):
         left = [0.0] * len(data)
         for j, ((name, _), color) in enumerate(zip(STATUS_GROUPS, STATUS_COLORS)):
@@ -205,7 +206,7 @@ def fig_vx_d8(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
     fig.legend(handles, names, ncol=2, loc="upper left", bbox_to_anchor=(0.02, 0.02), fontsize=7.5)
     invalid = int(sum(num(r.get("executed_on_invalid")) or 0.0 for r in rows
                       if r["workload"] == "d8"))
-    fig.suptitle("D8 flapping telemetry (c2 frozen 5 s of every 10 s, 30-90 s); migrations "
+    fig.suptitle("Flapping telemetry: c2 data freezes 5 s in every 10 s for 60 s; migrations "
                  f"executed on an invalid snapshot: {invalid}", x=0.01, y=1.08, ha="left",
                  fontsize=9)
     return save(fig, out, "fig5_VX_d8")
@@ -240,7 +241,7 @@ def fig_vx_cooldown(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
     handles, names_ = a1.get_legend_handles_labels()
     fig.legend(handles, names_, ncol=3, loc="upper left", bbox_to_anchor=(0.02, 0.02),
                fontsize=7.5)
-    fig.suptitle("Cooldown strategies on the same seeds (9961-9970)", x=0.01, y=1.02, ha="left",
+    fig.suptitle("Fixed, state-aware and no cooldown between migrations (same 10 seeds)", x=0.01, y=1.02, ha="left",
                  fontsize=9)
     return save(fig, out, "fig5_VX_cooldown")
 
@@ -268,7 +269,7 @@ def fig_vl_feedback(groups: Mapping[str, Mapping[str, Any]], out: Path) -> list[
     axes[0][0].set_ylabel("forecast margin m_f\n(largest controller)")
     axes[1][0].set_ylabel("overload time in phase (s)")
     axes[0][0].legend(fontsize=7)
-    fig.suptitle("Plan VL, 1200 s episodes: fixed vs adaptive margins (medians over 10 seeds)",
+    fig.suptitle("20-minute runs: fixed vs. online-calibrated margins (median of 10 seeds)",
                  x=0.01, ha="left", fontsize=9)
     return save(fig, out, "fig5_VL_feedback")
 
@@ -299,7 +300,8 @@ def fig_workloads(runs: Path, capacity: Mapping[str, float], out: Path,
         ax.set_xlabel("time (s)")
     axes[0].set_ylabel("U under Static")
     axes[0].legend(fontsize=6.5, ncol=2, loc="upper left")
-    fig.suptitle(f"Offered load per controller, Static, seed {seed} (warm-up shaded)", x=0.01,
+    fig.suptitle(f"Load of each controller without migration (Static), seed {seed}; "
+                 "warm-up shaded", x=0.01,
                  y=1.1, ha="left", fontsize=9)
     return save(fig, out, "fig5_workloads")
 
@@ -330,7 +332,7 @@ def fig_data_age(runs: Path, warmup_s: float, limit_ms: float, out: Path) -> lis
     ax.set_xlim(0, max(limit_ms * 1.1, ages[-1]))
     ax.grid(linewidth=0.4, color="#e3e3e3", zorder=0)
     ax.legend(fontsize=7, loc="lower right")
-    ax.set_title(f"Snapshot data age, plan B ({len(ages)} snapshots)", loc="left")
+    ax.set_title(f"Snapshot data age in normal operation ({len(ages)} snapshots)", loc="left")
     return save(fig, out, "fig5_data_age")
 
 
