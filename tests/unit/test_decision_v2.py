@@ -51,6 +51,18 @@ class V2ConfigTest(unittest.TestCase):
         self.assertEqual((methods["full_cv2"].post_valid_snapshots,
                           methods["full_cv2"].switch_cooldown_seconds), (5, 60.0))
 
+    def test_full_v2_is_exactly_rk3_plus_cv2(self) -> None:
+        """Plan VC (09/12): the combination changes the union of the two parts, same values."""
+        methods = parse_methods(yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8")))
+        full, v2m = methods["full"].to_dict(), methods["full_v2"].to_dict()
+        diff = {k for k, v in v2m.items() if full[k] != v} - {"name"}
+        self.assertEqual(diff, {"recovery_streak", "cooldown_mode", "post_valid_snapshots",
+                                "switch_cooldown_seconds"})
+        for part in ("full_rk3", "full_cv2"):
+            other = methods[part].to_dict()
+            for k in {k for k, v in other.items() if full[k] != v} - {"name"}:
+                self.assertEqual(v2m[k], other[k], (part, k))
+
     def test_invalid_v2_specs(self) -> None:
         data = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
         for extra in ({"recovery_streak": 0}, {"recovery_streak": True},

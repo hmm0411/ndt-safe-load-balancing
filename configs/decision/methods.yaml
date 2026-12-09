@@ -64,6 +64,9 @@ methods:
   # post snapshot) instead of 37 s; a moved switch is not moved again for 60 s (the
   # ping-pong window of metrics.ping_pongs). Not tuned: both values are fixed here.
   full_cv2: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, cooldown_mode: state, post_valid_snapshots: 5, switch_cooldown_seconds: 60}
+  # Plan VC (declared 09/12, before any VC episode): both v2 changes together, everything else
+  # as Full v1. Same values as full_rk3 and full_cv2, nothing tuned for the combination.
+  full_v2: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, recovery_streak: 3, cooldown_mode: state, post_valid_snapshots: 5, switch_cooldown_seconds: 60}
   # Gate-no-risk (ablation, optional plan VG): no destination-at-risk check (U_dst_hat + m_f
   # >= 1); the outcome check U_dst_post + m_U <= 1 and every other check stay.
   full_no_dst_risk: {trigger: forecast, selector: pipeline, outcome: model, margins: adaptive, ranking: policy, cooldown_seconds: null, destination_risk: false}

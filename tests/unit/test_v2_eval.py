@@ -182,3 +182,43 @@ class GateWindowTest(unittest.TestCase):
         self.assertEqual((res["decisions_in_window"], res["valid_decisions_in_window"],
                           res["gate_changes_in_window"], res["executed_before_effect"],
                           res["unsafe"]), (100, 50, 24, 2, 2))
+
+
+class CombinedPlanTest(unittest.TestCase):
+    """Plan VC (09/12): full_v2 on the V/VX cells, read against Full, full_rk3, full_cv2."""
+
+    def test_vc_plan_cells(self) -> None:
+        vc = v2.plan_vc(CFG)
+        x, seeds = CFG["v2"]["vc"], CFG["v2"]["seeds"]
+        cells = len(x["recovery_scenarios"]) + len(x["flapping_scenarios"]) + len(x["workloads"])
+        self.assertEqual(len(vc), cells * len(seeds))
+        self.assertTrue(all(e.episode_id.startswith("VC-") and e.method == x["method"]
+                            for e in vc))
+        self.assertEqual({e.seed for e in vc}, set(seeds))
+        self.assertFalse(v2.used_seeds(CFG) & {e.seed for e in vc})
+        prior = {e.episode_id for e in v2.plan_vx(CFG) + v2.plan_vl(CFG)}
+        self.assertFalse(prior & {e.episode_id for e in vc})
+
+    def test_vc_report_tests_and_conditions(self) -> None:
+        x, seeds = CFG["v2"]["vc"], CFG["v2"]["seeds"]
+        rec, wls = x["recovery_scenarios"], x["workloads"]
+        v = [fault_row(m, s, seed, 50.0 if m == "full" else 3.0)
+             for m in ("full", "full_rk3") for s in rec for seed in seeds]
+        v += [dict(fault_row(m, w, seed, None), overload_time_s=10.0 if m == "full" else 4.0,
+                   ping_pongs=0, unsafe_migrations=0)
+              for m in ("full", "full_cv2") for w in wls for seed in seeds]
+        vx = [fault_row(m, "d8", seed, 1.0, unsafe_migrations=0) for m in ("full", "full_rk3")
+              for seed in seeds]
+        vc = [fault_row(x["method"], s, seed, 3.0) for s in rec for seed in seeds]
+        vc += [fault_row(x["method"], "d8", seed, 1.0, unsafe_migrations=0) for seed in seeds]
+        vc += [dict(fault_row(x["method"], w, seed, None), overload_time_s=4.0,
+                    ping_pongs=1 if seed == seeds[0] else 0, unsafe_migrations=0)
+               for w in wls for seed in seeds]
+        res = v2_report.vc_report(vc, v, vx, CFG["v2"])
+        n = len(rec) * len(seeds)
+        self.assertEqual((res["primary"]["RC"]["won"], res["primary"]["KC"]["won"]), (n, n))
+        self.assertEqual(res["versus_parts"]["recovery"]["tied"], n)
+        self.assertEqual(res["conditions"]["ping_pongs"], len(wls))
+        self.assertFalse(res["conditions"]["all_hold"])
+        self.assertEqual(res["d8"][x["method"]]["episodes"], len(seeds))
+        self.assertIn("full_v2", v2_report.vc_md(res))

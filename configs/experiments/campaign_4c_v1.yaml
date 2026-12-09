@@ -123,3 +123,13 @@ v2:
     methods: [ndt_no_feedback, full]
     workloads: [oscillating, hot_switch]
     duration_s: 1200
+  # Plan VC (declared 09/12, docs/evaluation-protocol-v1.md, before any VC episode): the two
+  # v2 changes together (full_v2) on the V/VX seeds, read against Full, full_rk3 and full_cv2
+  # episodes already run on the same seeds and cells. 7 cells x 10 seeds = 70 episodes.
+  vc:
+    order_seed: 20261213
+    method: full_v2
+    reference: full
+    recovery_scenarios: [d1, d2, d3]       # primary RC: ready_after_fault_s vs full (plan V)
+    flapping_scenarios: [d8]               # descriptive vs full and full_rk3 (plan VX)
+    workloads: [gradual, oscillating, hot_switch]   # primary KC: overload_time_s vs full (V)

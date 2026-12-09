@@ -81,8 +81,10 @@ def cmd_plan(args: argparse.Namespace) -> int:
         write_csv(args.out, [vars(e) for e in plan])
         print(f"{len(plan)} fault-extension episodes (D1-D6 Full + DA cells) -> {args.out}")
         return 0
-    if args.scenario in ("VP", "V", "VG", "VX", "VL"):  # v2 (06/12, protocol entry "v2")
-        if args.scenario == "VX":
+    if args.scenario in ("VP", "V", "VG", "VX", "VL", "VC"):  # v2 (06/12, protocol "v2")
+        if args.scenario == "VC":  # 09/12: both v2 changes together
+            plan = v2.plan_vc(cfg)
+        elif args.scenario == "VX":
             plan = v2.plan_vx(cfg)
         elif args.scenario == "VL":
             plan = v2.plan_vl(cfg)

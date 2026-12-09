@@ -611,3 +611,30 @@ Chưa có episode nào của campaign. Các mục dưới đây được chốt 
     còn hợp lệ, trước khi tải c2 tăng lên 0.95 lúc 33 s; U_dst thực tế 1.028-1.069. Đây cùng cơ chế với 4
     trường hợp false-safe ở D1 (tải đích đổi sau quyết định, trong grace), không phải lỗi của Hard Gate
     hay Recovery Gate: cả 9 lần COMMITTED mỗi method đều quyết định trước khi lỗi có hiệu lực.
+- **09/12 - Khai báo VC: hai cải tiến v2 bật cùng nhau** (ghi trước khi chạy episode VC nào; code:
+  `full_v2` trong `configs/decision/methods.yaml`, khối `v2.vc` trong `configs/experiments/campaign_4c_v1.yaml`,
+  `v2.plan_vc`, `scripts/analysis/v2_report.py vc`; kế hoạch `results/campaign/plan_VC.csv`):
+  - Lý do: Recovery Gate v2 (`full_rk3`) và cooldown theo trạng thái (`full_cv2`) mới được đánh giá riêng,
+    mỗi cái chỉ đổi một thành phần của Full. Chương phương pháp mô tả Full (v1) là hệ thống đề xuất (quyết
+    định 09/12); VC trả lời câu hỏi còn mở là hai cải tiến có cản nhau khi bật cùng lúc không. VC không thay
+    kết quả nào của v1, V, VX, VL.
+  - Method `full_v2` = Full + `recovery_streak: 3` + `cooldown_mode: state`, `post_valid_snapshots: 5`,
+    `switch_cooldown_seconds: 60`: đúng các giá trị của `full_rk3` và `full_cv2`, không chỉnh gì cho tổ hợp
+    (kiểm bằng test `test_full_v2_is_exactly_rk3_plus_cv2`).
+  - Ô và seed: `full_v2` trên D1, D2, D3, D8 và gradual, oscillating, hot-switch, seed đánh giá 9961-9970;
+    7 x 10 = 70 episode, thứ tự xáo trộn với order_seed 20261213. Mỗi ô đã có episode Full, `full_rk3` (V,
+    VX) hoặc `full_cv2` (V) trên cùng seed, nên ghép cặp với dữ liệu đã chạy; không chạy lại Full.
+  - Kiểm định chính (2 phép, Holm qua cả hai): RC = thời gian sẵn sàng sau lỗi `ready_after_fault_s`,
+    `full_v2` so với Full trên 30 cặp D1-D3; KC = M2, `full_v2` so với Full trên 30 cặp workload. Wilcoxon
+    dấu-hạng chính xác, rank-biserial, CI 95% bootstrap của trung vị chênh lệch, như V.
+  - Điều kiện khai báo (tất cả phải bằng 0): thực thi trên snapshot không hợp lệ (mọi ô), thực thi trong
+    cửa sổ lỗi D1-D3, giao dịch FAILED, ping-pong và chuyển quyền không an toàn trên 3 workload. Tổ hợp được
+    coi là không cản nhau khi RC và KC đều có ý nghĩa sau Holm và mọi điều kiện đều đạt.
+  - Mô tả, không kiểm định xác nhận: `full_v2` so với `full_rk3` (RC) và với `full_cv2` (KC); D8 so với
+    Full và `full_rk3` (quyết định qua cổng, số lần cổng đổi trạng thái, chuyển quyền không an toàn); số
+    chuyển quyền. Chuyển quyền không an toàn ở D8 trước khi lỗi có hiệu lực (cơ chế ghi ngày 08/12) báo cáo
+    riêng, không tính vào điều kiện.
+  - Biết trước: tiêu chí D3 ngày 26/11 cấm mọi chuyển quyền sang c3 sau lỗi, nên `full_v2` dự kiến trượt
+    như `full_rk3` (0/10); kết quả vẫn báo cáo theo tiêu chí gốc.
+  - Chạy trên VM bằng `run_campaign_queue.sh results/campaign/plan_VC.csv`, khoảng 70 x 261 s, tức khoảng
+    5-6 giờ; không chạy cùng lúc với hệ thống LIVE của dashboard (cùng port 6653-6656, 8081-8084, 9000).

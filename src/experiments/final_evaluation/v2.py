@@ -134,6 +134,19 @@ def plan_vl(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
     return _plan(cells, int(x["order_seed"]), "VL")
 
 
+def plan_vc(cfg: Mapping[str, Any]) -> list[PlannedEpisode]:
+    """Plan VC (09/12): full_v2 (both v2 changes) on every cell where Full, full_rk3 and
+    full_cv2 already ran on the evaluation seeds (V: D1-D3 and the cooldown workloads, VX: d8)."""
+    v2 = cfg["v2"]
+    _, ev = _seeds(v2, used_seeds(cfg))
+    x = v2["vc"]
+    m = str(x["method"])
+    scenarios = [*x["recovery_scenarios"], *x["flapping_scenarios"]]
+    cells = [(m, workload_name(str(s)), seed) for s in scenarios for seed in ev]
+    cells += [(m, str(w), seed) for w in x["workloads"] for seed in ev]
+    return _plan(cells, int(x["order_seed"]), "VC")
+
+
 def _recovery(row: Mapping[str, Any]) -> dict[str, Any]:
     raw = row.get("gate_recovery")
     if isinstance(raw, Mapping):

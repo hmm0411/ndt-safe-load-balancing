@@ -25,7 +25,9 @@ PROTOCOL = {"static", "threshold", "forecast_only", "ndt_no_feedback", "full",
             "full_no_hard_gate", "full_no_verification",
             "full_rank1", "full_rank2", "full_rank3", "full_rank4", "full_rank5",
             # added 06/12: v2 (tests/unit/test_decision_v2.py)
-            "full_rk3", "full_rk5", "full_rk10", "full_cv2", "full_no_dst_risk"}
+            "full_rk3", "full_rk5", "full_rk10", "full_cv2", "full_no_dst_risk",
+            # added 09/12: both v2 changes together (plan VC)
+            "full_v2"}
 
 
 def cand(switch: str, src: str, dst: str, u_src: float, u_dst: float,

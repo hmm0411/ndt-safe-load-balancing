@@ -7,6 +7,8 @@
       --recovery-method full_rk5 --out results/campaign/V [--gate results/campaign/episodes_VG.csv]
 
 pilot: the k of Recovery Gate v2 by v2.choose_k (rule fixed before the pilot).
+vc:    (09/12) full_v2 vs Full on RC (D1-D3 ready time) and KC (M2), Holm over both, declared
+       conditions; vs full_rk3 / full_cv2 and d8 descriptive (needs --v-episodes, --vx-episodes).
 main:  R (Full vs the chosen recovery method on D1-D3, primary ready_after_fault_s) and K
        (Full vs full_cv2, primary overload_time_s): exact Wilcoxon over the (workload, seed)
        pairs, Holm over R and K, rank-biserial, bootstrap CI of the median difference;
@@ -170,14 +172,13 @@ def pilot_md(res: Mapping[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def vx_report(vx: Sequence[Mapping[str, Any]], v: Sequence[Mapping[str, Any]],
-              cfg: Mapping[str, Any], recovery_method: str) -> dict[str, Any]:
-    """Plan VX (07/12, descriptive): d8 flapping telemetry; the no-cooldown arm next to
-    Full and full_cv2 of plan V on the same seeds and workloads."""
-    x = cfg["vx"]
+def d8_summary(rows: Sequence[Mapping[str, Any]], methods: Sequence[str]
+               ) -> dict[str, dict[str, Any]]:
+    """d8 flapping telemetry per method (descriptive): executions in the window, on
+    invalid snapshots, the Hard Gate inside the window, unsafe migrations, M2."""
     d8 = {}
-    for m in x["fault_methods"]:
-        mine = [r for r in vx if r.get("method") == m and r.get("workload") == "d8"]
+    for m in methods:
+        mine = [r for r in rows if r.get("method") == m and r.get("workload") == "d8"]
         checks = [json.loads(r["fault_check"]) for r in mine if r.get("fault_check")]
         gates = [json.loads(r["gate_window"]) for r in mine if r.get("gate_window")]
         d8[m] = {"episodes": len(mine),
@@ -202,6 +203,15 @@ def vx_report(vx: Sequence[Mapping[str, Any]], v: Sequence[Mapping[str, Any]],
                      [_num(r.get("step_overload_after_fault_s")) for r in mine]),
                  "ready_after_fault_median": _median(
                      [v2.metric_value(r, "ready_after_fault_s") for r in mine])}
+    return d8
+
+
+def vx_report(vx: Sequence[Mapping[str, Any]], v: Sequence[Mapping[str, Any]],
+              cfg: Mapping[str, Any], recovery_method: str) -> dict[str, Any]:
+    """Plan VX (07/12, descriptive): d8 flapping telemetry; the no-cooldown arm next to
+    Full and full_cv2 of plan V on the same seeds and workloads."""
+    x = cfg["vx"]
+    d8 = d8_summary(vx, list(x["fault_methods"]))
     rows = list(v) + list(vx)
     cool_methods = ["full", "full_cv2", *x["cooldown_methods"]]
     cooldown = {}
@@ -227,6 +237,77 @@ def vl_report(rows: Sequence[Mapping[str, Any]], cfg: Mapping[str, Any]) -> dict
                        ("migrations", "committed", "unsafe_migrations", "ping_pongs",
                         "overload_exposure_normalized", "confounded_windows"))
     return {"primary": test, "secondary": secondary}
+
+
+def vc_report(vc: Sequence[Mapping[str, Any]], v: Sequence[Mapping[str, Any]],
+              vx: Sequence[Mapping[str, Any]], cfg: Mapping[str, Any]) -> dict[str, Any]:
+    """Plan VC (declared 09/12): both v2 changes together (full_v2). Primary RC (ready time on
+    D1-D3) and KC (M2 on the cooldown workloads), each full_v2 vs Full of plan V, exact Wilcoxon
+    over the (workload, seed) pairs, Holm over RC and KC. Declared conditions: no execution on an
+    invalid snapshot, none inside the D1-D3 window, no FAILED transaction, no ping-pong and no
+    unsafe migration on the cooldown workloads. Against full_rk3 / full_cv2: descriptive."""
+    x = cfg["vc"]
+    m, ref = str(x["method"]), str(x["reference"])
+    rec, wls = list(x["recovery_scenarios"]), list(x["workloads"])
+    rows = [*v, *vx, *vc]
+    metric_r, lower_r = v2.PRIMARY["R"]
+    metric_k, lower_k = v2.PRIMARY["K"]
+    primary = {"RC": v2.paired(rows, ref, m, metric_r, lower_r, rec),
+               "KC": v2.paired(rows, ref, m, metric_k, lower_k, wls)}
+    mine = [r for r in vc if r.get("method") == m]
+    checks = [json.loads(r["fault_check"]) for r in mine
+              if r.get("fault_check") and r.get("workload") in rec]
+    statuses = [json.loads(r["statuses"]) for r in mine if r.get("statuses")]
+    cool = [r for r in mine if r.get("workload") in wls]
+    conditions = {
+        "executed_on_invalid": sum(int(_num(r.get("executed_on_invalid")) or 0) for r in mine),
+        "executed_in_fault_window": sum(int(c.get("executed_in_window") or 0) for c in checks),
+        "failed_transactions": sum(int(st.get("FAILED", 0)) for st in statuses),
+        "ping_pongs": sum(int(_num(r.get("ping_pongs")) or 0) for r in cool),
+        "unsafe_on_workloads": sum(int(_num(r.get("unsafe_migrations")) or 0) for r in cool)}
+    conditions["all_hold"] = not any(conditions.values())
+    return {"primary": primary, "holm": v2.holm_primary(primary), "conditions": conditions,
+            "versus_parts": {
+                "recovery": v2.paired(rows, "full_rk3", m, metric_r, lower_r, rec),
+                "cooldown": v2.paired(rows, "full_cv2", m, metric_k, lower_k, wls)},
+            "recovery_totals": totals(rows, [ref, "full_rk3", m], rec, SECONDARY_R),
+            "cooldown_totals": totals(rows, [ref, "full_cv2", m], wls, SECONDARY_K),
+            "d8": d8_summary(rows, [ref, "full_rk3", m]),
+            "d3": d3_to_c3(rows, [ref, "full_rk3", m])}
+
+
+def vc_md(res: Mapping[str, Any]) -> str:
+    lines = ["# Plan VC: both v2 changes together (full_v2)", "",
+             "| test | reference | pairs | won/tied/lost | median improvement [95% CI] | "
+             "rank-biserial | p exact | p Holm |", "|---|---|---|---|---|---|---|---|"]
+    rows = [(k, t, res["holm"].get(k)) for k, t in res["primary"].items()]
+    rows += [(f"{k} (descriptive)", t, None) for k, t in res["versus_parts"].items()]
+    for name, t, ph in rows:
+        ci = t["improvement_ci95"]
+        lines.append(f"| {name} {t['metric']} | {t['reference']} | {t['n_pairs']} | "
+                     f"{t['won']}/{t['tied']}/{t['lost']} | {_fmt(t['improvement_median'])} "
+                     f"[{_fmt(ci[0] if ci else None)}, {_fmt(ci[1] if ci else None)}] | "
+                     f"{_fmt(t['rank_biserial'])} | {_fmt(t['p_exact'], 4)} | {_fmt(ph, 4)} |")
+    c = res["conditions"]
+    lines += ["", "Declared conditions (all 0 = hold): " + ", ".join(
+        f"{k} {v}" for k, v in c.items() if k != "all_hold") + f"; all hold: {c['all_hold']}",
+        "", "Per workload / scenario (median reference -> candidate):", ""]
+    for k, t in [*res["primary"].items(), *res["versus_parts"].items()]:
+        for w, p in t["per_workload"].items():
+            lines.append(f"- {k} {w}: {t['reference']} {_fmt(p['reference_median'])} -> "
+                         f"{_fmt(p['candidate_median'])}, won {p['won']}/{p['n']}")
+    lines += ["", "## d8 flapping telemetry (descriptive)", "",
+              "| method | episodes | on invalid | passed gate / decisions in window | gate changes "
+              "| unsafe | ready (median s) | M2 (median s) |", "|---|---|---|---|---|---|---|---|"]
+    for m, d in res["d8"].items():
+        lines.append(f"| {m} | {d['episodes']} | {d['executed_on_invalid']} | "
+                     f"{d['valid_decisions_in_window']} / {d['decisions_in_window']} | "
+                     f"{d['gate_changes_in_window']} | {d['unsafe']} | "
+                     f"{_fmt(d['ready_after_fault_median'])} | {_fmt(d['m2_median'])} |")
+    lines += ["", "D3 (criterion of 26/11: no migration to c3 after the fault): " + ", ".join(
+        f"{m} {d['passed']}/{d['episodes']} passed, {d['executed_to_c3']} to c3"
+        for m, d in res["d3"].items())]
+    return "\n".join(lines) + "\n"
 
 
 def _median(values: Sequence[float | None]) -> float | None:
@@ -286,8 +367,9 @@ def vl_md(res: Mapping[str, Any]) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("mode", choices=("pilot", "main", "vx", "vl"))
-    ap.add_argument("--v-episodes", type=Path, help="vx: episodes CSV of plan V")
+    ap.add_argument("mode", choices=("pilot", "main", "vx", "vl", "vc"))
+    ap.add_argument("--v-episodes", type=Path, help="vx, vc: episodes CSV of plan V")
+    ap.add_argument("--vx-episodes", type=Path, help="vc: episodes CSV of plan VX")
     ap.add_argument("--config", type=Path, default=CONFIG)
     ap.add_argument("--episodes", type=Path, required=True)
     ap.add_argument("--recovery-method")
@@ -303,6 +385,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         res = vx_report(rows, read_rows(args.v_episodes), cfg,
                         args.recovery_method or "full_rk3")
         md = vx_md(res)
+    elif args.mode == "vc":
+        if args.v_episodes is None or args.vx_episodes is None:
+            raise SystemExit("vc needs --v-episodes (plan V) and --vx-episodes (plan VX)")
+        res = vc_report(rows, read_rows(args.v_episodes), read_rows(args.vx_episodes), cfg)
+        md = vc_md(res)
     elif args.mode == "vl":
         res = vl_report(rows, cfg)
         md = vl_md(res)
