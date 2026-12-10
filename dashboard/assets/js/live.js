@@ -129,12 +129,12 @@ async function pollTx(my) {
     const out = (st.transactions || []).filter((x) => ['COMMITTED', 'RESTORED', 'FAILED'].includes(x.state) && x.started_at && ts(x.started_at) >= t0 - 1).map((x) => {
       const last = (x.history || []).slice(-1)[0];
       let ver = null;
-      if (x.state === 'COMMITTED') { try { const v = JSON.parse(last && last.detail); if (v && typeof v === 'object') ver = v; } catch (_) { /* detail is not JSON */ } }
+      if (x.state === 'COMMITTED' || x.state === 'RESTORED') { try { const v = JSON.parse(last && last.detail); if (v && typeof v === 'object') ver = v; } catch (_) { /* detail is not JSON */ } }
       return { t: Math.round((ts(x.started_at) - t0) * 1000) / 1000, id: x.transaction_id, mode: 'MANUAL', status: x.state, detail: null, snapshot_id: null,
         at_risk: [], funnel: { raw: null, eligible: null, evaluated: null, safe: null }, reasons: {},
         selected: { candidate_id: null, switch: x.switch_id, src: x.source_controller, dst: x.target_controller, score: null, pred_src: null, pred_dst: null, margin: null },
         revalidation: null, actual_post: null, margin_feedback: null, oracle: null, timing_ms: null, candidates: [],
-        transaction: { transaction_id: x.transaction_id, status: x.state, failure_reason: x.failure_reason || null, history: x.history || [], verification: ver,
+        transaction: { transaction_id: x.transaction_id, status: x.state, failure_reason: x.failure_reason || null, history: x.history || [], verification: ver, simulate_failure: ((/simulated_([a-z_]+?)(_failure)?$/.exec(x.failure_reason || '') || [])[1]) || null,
           duration_s: x.finished_at ? Math.round((ts(x.finished_at) - ts(x.started_at)) * 1000) / 1000 : null } };
     }).sort((a, b) => a.t - b.t);
     const same = out.length === ep.exec.length && out.every((d, i) => d.id === ep.exec[i].id && d.status === ep.exec[i].status);
