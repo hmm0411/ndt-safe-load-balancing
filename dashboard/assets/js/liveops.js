@@ -32,9 +32,10 @@ export function liveOps(ep, kind, id) {
     const to = ep.controllers.filter((c) => c !== owner);
     return `<div class="lop-sep">LIVE · real action</div><div class="btns">${to.map((c) => `<button class="btn" data-lop="mig" data-sw="${esc(id)}" data-c="${c}">Safe migrate to ${up(c)}…</button><button class="btn red" data-lop="migo" data-sw="${esc(id)}" data-c="${c}">Override to ${up(c)}…</button>`).join('')}</div>`;
   }
-  return `<div class="lop-sep">LIVE · real action</div><div class="btns">
-    <button class="btn" data-lop="freeze" data-c="${esc(id)}">Freeze…</button><button class="btn" data-lop="resume" data-c="${esc(id)}">Resume</button>
-    <button class="btn red" data-lop="kill" data-c="${esc(id)}">Kill…</button>
+  const ap = S.live && S.live.autoPaused;
+  return `<div class="lop-sep">LIVE · process of ${up(id)}</div><div class="btns">
+    <button class="btn" data-lop="freeze" data-c="${esc(id)}">Freeze…</button><button class="btn" data-lop="resume" data-c="${esc(id)}">Continue</button>
+    <button class="btn red" data-lop="kill" data-c="${esc(id)}">Kill…</button></div><div class="lop-sep">LIVE · automatic decisions, whole system (not only ${up(id)}): ${ap === true ? 'PAUSED' : ap === false ? 'RUNNING' : 'not changed here'}</div><div class="btns">
     <button class="btn" data-lop="pause" data-c="">Pause auto decisions…</button><button class="btn" data-lop="unpause" data-c="">Resume auto decisions</button></div>`;
 }
 
@@ -59,7 +60,7 @@ document.addEventListener('click', async (e) => {
     if (pz && !(await ask('Pause automatic decisions?', `<ul><li>The Twin keeps running, but every plan / execute returns <b>KILL_SWITCH</b>: no automatic migration.</li>
       <li>Manual migrations still work. Undo with "Resume auto decisions".</li></ul><div class="asksafe">Affects only the running LIVE episode.</div>`, 'Pause'))) return;
     const r = await run('/ctl/pause', { paused: pz });
-    if (r) toast(pz ? 'Automatic decisions paused' : 'Automatic decisions resumed');
+    if (r) { if (S.live) S.live.autoPaused = pz; toast(pz ? 'Automatic decisions paused for the whole system' : 'Automatic decisions resumed for the whole system'); }
   } else if (act === 'freeze' || act === 'resume' || act === 'kill') {
     const txt = { freeze: 'SIGSTOP: the controller stops answering, its switches keep their role but get no handling. Telemetry goes stale and the Twin turns INVALID.',
       resume: 'SIGCONT: the controller continues where it stopped.', kill: 'SIGKILL: the controller process dies. It cannot be restarted in this episode.' }[act];

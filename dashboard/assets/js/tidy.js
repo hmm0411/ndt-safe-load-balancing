@@ -16,6 +16,7 @@ body.tidy.det header::after{content:'';order:2;flex-basis:100%;height:0}
 body.tidy.det #epPill,body.tidy.det #scalePill,body.tidy.det #runPill{order:3}
 body.tidy .lt:not(.open){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 body.tidy .lt::before{content:'\\24D8 ';color:var(--cyan)}
+body.tidy .lt{display:none}
 body.tidy .card.cc.cl > :not(.head){display:none}
 body.tidy .card.cc > .head{cursor:pointer}
 body.tidy .card.cc > .head .title::after{content:' \\25BE';color:var(--muted)}

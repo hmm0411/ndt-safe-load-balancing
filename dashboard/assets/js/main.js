@@ -256,6 +256,9 @@ function sbar() {
     chip('Auto decision', NR, 'dim'),
     chip('Last transaction', live ? NR : (last ? last.status : (ep ? 'none yet' : '—')), live ? 'dim' : ''),
     chip('Connection', conn[0], conn[1]),
+    ...(live && L && L.autoPaused != null ? [chip('Auto decisions', L.autoPaused ? 'PAUSED (whole system)' : 'RUNNING (resumed here)', L.autoPaused ? 'warn' : '')] : []),
+    ...(live ? [chip('Last API answer', age == null ? NR : `${fmt(age, 0)} s ago`, conn[0] === 'CONNECTED' ? '' : 'bad')] : []),
+    ...(live && conn[0] !== 'CONNECTED' ? [chip('LIVE data', 'OLD - the API is not answering; the values on this page are the last ones received, not the current state', 'bad')] : []),
   ].join('');
   const hd = document.querySelector('header'), sb = $('sbar');
   if (hd && sb) document.documentElement.style.setProperty('--hs', (hd.offsetHeight + sb.offsetHeight) + 'px');

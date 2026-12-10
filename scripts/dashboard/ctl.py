@@ -21,7 +21,10 @@ CFG = {
     "2C20S": "configs/experiments/campaign_2c_v1.yaml",
     "4C40S": "configs/experiments/campaign_4c_v1.yaml",
 }
-FAULTS = ["d1", "d2", "d3", "d4", "d5", "d6", "d6v"]  # protocol 4.D, 4C40S only
+FAULTS = [  # protocol 4.D and D7, 4C40S only
+    "d1", "d2", "d3", "d4", "d5", "d6", "d6v",
+    "d7-u050", "d7-u060", "d7-u070", "d7-u080", "d7-u090",
+]
 OPT = {
     "topology": list(CFG),
     "workload": ["stable", "gradual", "burst", "oscillating", "hot_switch"] + FAULTS,

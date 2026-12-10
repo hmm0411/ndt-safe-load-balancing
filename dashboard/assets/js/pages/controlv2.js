@@ -17,7 +17,7 @@ const FAULTS = [
   ['D5', 'Transaction conflict', 'Action rejected', 'episode', 'd5', 'Defined by the D5 episode.'],
   ['D6', 'Target controller dies mid-transaction', 'Verification fails', 'episode', 'd6', 'Defined by the D6 episode (the timing inside the transaction is part of the episode).'],
   ['D6v', 'Verification contribution check', 'Ablation comparison', 'episode', 'd6v', 'Ablation episode (plan DA).'],
-  ['D7', 'Raise the target controller load', 'Safety Gate rejects candidates', 'none', 'd7', 'D7 exists in the evaluation code with a load level, but Start does not offer it, so it cannot be run from here.'],
+  ['D7', 'Raise the target controller load', 'Safety Gate rejects candidates', 'episode', 'd7-u080', 'D7 holds c2-c4 at a load level while c1 stays overloaded; no fault is injected. Levels d7-u050 to d7-u090 (Full and Threshold); Use at Start picks d7-u080.'],
 ];
 
 function life(st) {
