@@ -43,7 +43,7 @@ export const forecast = {
     $('fc-sel').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { this.sel = b.dataset.c; this.mount(root); } });
     $('fc-zoom').addEventListener('click', (e) => { const b = e.target.closest('[data-z]'); if (b) { this.zoom = Number(b.dataset.z); this.mount(root); } });
     const list = this.sel === '*' ? ep.controllers : [this.sel];
-    $('fc-charts').innerHTML = `<div class="grid ${list.length > 1 ? 'g2' : ''}">${list.map((c) => `<div class="card"><div class="head"><span class="title"><span class="cdot" style="background:${ctlColor(ep, c)}"></span>${upper(c)}</span><span class="muted" id="fc-now-${c}"></span></div><div class="legend"><span class="lg"><i style="background:${ctlColor(ep, c)}"></i>measured U</span><span class="lg"><i class="dot-ring"></i>forecast Û, made h = ${h} s earlier (dashed)</span><span class="lg"><i style="background:var(--purple)"></i>upper bound Û + m_f (dotted)</span><span class="lg"><i style="background:var(--orange)"></i>OOD → persistence</span><span class="lg"><i style="background:var(--yellow)"></i>U = 1</span></div><div class="chart ${list.length > 1 ? 'tall' : 'xl'}" style="height:${Math.round((list.length > 1 ? 340 : 420) * (this.zoom || 1))}px" id="fc-${c}"></div></div>`).join('')}</div>`;
+    $('fc-charts').innerHTML = `<div class="grid ${list.length > 1 ? 'g2' : ''}">${list.map((c) => `<div class="card"><div class="head"><span class="title"><span class="cdot" style="background:${ctlColor(ep, c)}"></span>${upper(c)}</span><span class="muted" id="fc-now-${c}"></span></div><div class="legend"><span class="lg"><i style="background:${ctlColor(ep, c)}"></i>measured U</span><span class="lg"><i class="dot-ring"></i>forecast Û, made h = ${h} s earlier (dashed)</span><span class="lg"><i style="background:var(--purple)"></i>upper bound Û + m_f (dotted)</span><span class="lg"><i style="background:var(--purple);opacity:.35"></i>one-sided margin m_f (shaded)</span><span class="lg"><i style="background:var(--orange)"></i>OOD → persistence</span><span class="lg"><i style="background:var(--yellow)"></i>U = 1</span></div><div class="chart ${list.length > 1 ? 'tall' : 'xl'}" style="height:${Math.round((list.length > 1 ? 340 : 420) * (this.zoom || 1))}px" id="fc-${c}"></div><div class="muted" id="fc-why-${c}" style="margin-top:6px"></div></div>`).join('')}</div>`;
     const F = ep.forecast, shifted = F.t.map((t) => t + h);
     this.charts = list.map((c) => lineChart($(`fc-${c}`), {
       series: [
@@ -51,6 +51,7 @@ export const forecast = {
         { name: `forecast Û (made h=${h}s earlier)`, color: '#cfe3f5', values: F.u_hat[c], x: shifted, dash: '5 4', width: 1.6 },
         { name: 'upper bound Û + m_f', color: 'var(--purple)', values: F.upper[c], x: shifted, dash: '2 3', width: 1.6 },
       ],
+      ribbons: [{ x: shifted, lo: F.u_hat[c], hi: F.upper[c], color: '#a56bff', opacity: 0.22 }],
       refs: [{ y: 1, label: 'U = 1' }], bands: bands(ep), xLabel: 't (s)', yLabel: 'U', yMin: 0, onSeek: seek, cursor: S.t, noLabels: true,
       markers: F.t.map((t, i) => (F.ood[c][i] ? { x: t + h, color: 'var(--orange)', pos: 'bottom' } : null)).filter(Boolean),
     }));
@@ -62,6 +63,8 @@ export const forecast = {
     const ep = S.ep, fc = forecastAt(ep, t), f = frameAt(ep, t);
     ep.controllers.forEach((c) => {
       const el = $(`fc-now-${c}`);
+      const w = $(`fc-why-${c}`);
+      if (w) w.innerHTML = !fc || fc.uHat[c] == null ? 'Risk reason: NOT RECORDED, no forecast value at this time.' : f.u[c] >= 1 ? '<b>Risk reason:</b> measured U is already ≥ 1 (overloaded).' : fc.upper[c] >= 1 ? '<b>Risk reason:</b> forecast upper bound Û + m_f is ≥ 1 although the current U is below 1.' + (fc.ood[c] ? ' The model was out of range, so Û is the persistence fallback.' : '') : 'No risk: the upper bound Û + m_f stays below 1.';
       if (el) el.innerHTML = fc ? `now U ${fmt(f.u[c])} · Û ${fmt(fc.uHat[c])} + m_f ${fmt(fc.margin[c], 3)} = <b class="${fc.upper[c] >= 1 ? 'red' : ''}">${fmt(fc.upper[c])}</b>${fc.ood[c] ? ' · <span class="yellow">OOD → persistence</span>' : ''}` : '';
     });
     this.charts.forEach((c) => c?.setCursor(t));

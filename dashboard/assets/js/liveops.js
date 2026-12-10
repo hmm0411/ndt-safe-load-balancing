@@ -30,7 +30,7 @@ export function liveOps(ep, kind, id) {
   if (kind === 'sw') {
     const f = frameAt(ep, S.t), owner = f.owner[ep.switches.indexOf(id)];
     const to = ep.controllers.filter((c) => c !== owner);
-    return `<div class="lop-sep">LIVE · real action</div><div class="btns">${to.map((c) => `<button class="btn" data-lop="mig" data-sw="${esc(id)}" data-c="${c}">Migrate to ${up(c)}…</button>`).join('')}</div>`;
+    return `<div class="lop-sep">LIVE · real action</div><div class="btns">${to.map((c) => `<button class="btn" data-lop="mig" data-sw="${esc(id)}" data-c="${c}">Safe migrate to ${up(c)}…</button><button class="btn red" data-lop="migo" data-sw="${esc(id)}" data-c="${c}">Override to ${up(c)}…</button>`).join('')}</div>`;
   }
   return `<div class="lop-sep">LIVE · real action</div><div class="btns">
     <button class="btn" data-lop="freeze" data-c="${esc(id)}">Freeze…</button><button class="btn" data-lop="resume" data-c="${esc(id)}">Resume</button>
@@ -43,15 +43,16 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   const act = b.dataset.lop, c = b.dataset.c, sw = b.dataset.sw, ep = S.ep;
   document.querySelector('.pop')?.remove();
-  if (act === 'mig') {
+  if (act === 'mig' || act === 'migo') {
+    const ov = act === 'migo';
     const f = frameAt(ep, S.t), j = ep.switches.indexOf(sw), src = f.owner[j];
-    const yes = await ask('Migrate switch manually?', `<div class="askchips">${chip('switch', sw)}${chip('from', up(src))}${chip('to', up(c))}</div>
+    const yes = await ask((ov ? 'Override: migrate without the Safety Gate?' : 'Safe manual migration?'), `<div class="askchips">${chip('switch', sw)}${chip('from', up(src))}${chip('to', up(c))}</div>
       <ul><li>Runs the <b>real</b> migration: role change on the switch, then verification, then commit or rollback.</li>
-      <li>Load now: ${up(src)} U = <b>${fmt(f.u[src])}</b>, ${up(c)} U = <b>${fmt(f.u[c])}</b>. The Safety Gate is <b>not</b> consulted for a manual move.</li>
+      <li>Load now: ${up(src)} U = <b>${fmt(f.u[src])}</b>, ${up(c)} U = <b>${fmt(f.u[c])}</b>. ${ov ? 'EXPERIMENTAL OVERRIDE: the Safety Gate is <b>not</b> consulted; the move is marked override in the manual log.' : 'SAFE MANUAL: the backend Safety Gate is asked first and again right before the move; if the candidate is not safe the move is refused.'}</li>
       <li>If the automatic loop is moving the same switch the request is refused (409). Use "Pause auto decisions" first for a clean test.</li></ul>
       <div class="asksafe">Recorded in the LIVE episode only (~/ndt-live-out/logs/*.manual.jsonl). Old data is untouched.</div>`, 'Migrate ' + sw);
     if (!yes) return;
-    const r = await run('/ctl/migrate', { switch_id: sw, target_controller: c });
+    const r = await run('/ctl/migrate', { switch_id: sw, target_controller: c, mode: ov ? 'override' : 'safe' });
     if (r) toast(`${sw} → ${up(c)}: ${r.status || 'done'}${r.failure_reason ? ' (' + r.failure_reason + ')' : ''}`, r.status !== 'COMMITTED');
   } else if (act === 'pause' || act === 'unpause') {
     const pz = act === 'pause';

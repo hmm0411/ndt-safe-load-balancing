@@ -4,6 +4,7 @@ import { S, emit } from './store.js';
 
 const KEEP = 3600;                       // frames kept (about 1 h at 1 s)
 let timer = null, busy = false, t0 = null, gen = 0, hTimer = null, health = null;
+let xTimer = null;
 
 const num = (v, d = 2) => (typeof v === 'number' && Number.isFinite(v) ? Number(v.toFixed(d)) : null);
 const ts = (s) => Date.parse(s) / 1000;
@@ -117,6 +118,30 @@ async function pollHealth(my) {
   } catch (_) { /* keep the last answer; it expires after 8 s */ }
 }
 
+// Transactions from the orchestrator (GET /api/v1/state): real per-state history and verification.
+// Only transactions that started after this page opened are listed, so they sit on the LIVE time line.
+async function pollTx(my) {
+  const ep = S.ep;
+  if (!ep || !ep.live || t0 == null) return;
+  try {
+    const st = await get(S.live.base, '/api/v1/state');
+    if (my !== gen || S.ep !== ep) return;
+    const out = (st.transactions || []).filter((x) => ['COMMITTED', 'RESTORED', 'FAILED'].includes(x.state) && x.started_at && ts(x.started_at) >= t0 - 1).map((x) => {
+      const last = (x.history || []).slice(-1)[0];
+      let ver = null;
+      if (x.state === 'COMMITTED') { try { const v = JSON.parse(last && last.detail); if (v && typeof v === 'object') ver = v; } catch (_) { /* detail is not JSON */ } }
+      return { t: Math.round((ts(x.started_at) - t0) * 1000) / 1000, id: x.transaction_id, mode: 'MANUAL', status: x.state, detail: null, snapshot_id: null,
+        at_risk: [], funnel: { raw: null, eligible: null, evaluated: null, safe: null }, reasons: {},
+        selected: { candidate_id: null, switch: x.switch_id, src: x.source_controller, dst: x.target_controller, score: null, pred_src: null, pred_dst: null, margin: null },
+        revalidation: null, actual_post: null, margin_feedback: null, oracle: null, timing_ms: null, candidates: [],
+        transaction: { transaction_id: x.transaction_id, status: x.state, failure_reason: x.failure_reason || null, history: x.history || [], verification: ver,
+          duration_s: x.finished_at ? Math.round((ts(x.finished_at) - ts(x.started_at)) * 1000) / 1000 : null } };
+    }).sort((a, b) => a.t - b.t);
+    const same = out.length === ep.exec.length && out.every((d, i) => d.id === ep.exec[i].id && d.status === ep.exec[i].status);
+    if (!same) { ep.exec.splice(0, ep.exec.length, ...out); emit('live'); }
+  } catch (_) { /* keep the last list */ }
+}
+
 async function poll(my) {
   if (busy) return;
   busy = true;
@@ -151,6 +176,7 @@ export function startLive(base = '') {
   S.ep = null; S.cmp = null; S.t = 0; S.playing = false; t0 = null;
   poll(my);
   pollHealth(my); hTimer = setInterval(() => pollHealth(my), 2000);
+  pollTx(my); xTimer = setInterval(() => pollTx(my), 2000);
   timer = setInterval(() => poll(my), Math.max(500, Number(S.set.livePollMs) || 1000));
 }
 
@@ -158,5 +184,7 @@ export function stopLive() {
   gen++;
   if (timer) clearInterval(timer);
   if (hTimer) clearInterval(hTimer);
+  if (xTimer) clearInterval(xTimer);
+  xTimer = null;
   timer = null; hTimer = null; health = null; busy = false;
 }
