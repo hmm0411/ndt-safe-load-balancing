@@ -32,7 +32,7 @@ function blank(snap) {
     episode: { id: 'LIVE', scenario: 'live', method: 'live', workload: 'live', seed: 0, status: 'running',
       duration_s: 0, warmup_s: 0, config: null, config_version: null, git_commit: null, other_level: null },
     frames: { t: [], snapshot_id: [], valid: [], fresh: [], complete: [], consistent: [], twinning_rate: [],
-      quality_score: [], owner: [], obs: [], sw_pps: [], u: per(), pps: per(), rt_p95: per() },
+      quality_score: [], owner: [], obs: [], sw_pps: [], age_ms: [], u: per(), pps: per(), rt_p95: per() },
     forecast: { t: [], model_version: null, horizon_s: null, u_hat: per(), margin: per(), upper: per(),
       risk: per(), ood: per(), status: per() },
     decisions: [], decT: [], exec: [], events: [], faults: { spec: null, check: null, events: [] }, fault: null,
@@ -51,6 +51,7 @@ function addFrame(ep, snap) {
   const fresh = q.fresh ?? (q.age_of_twin_ms != null ? q.age_of_twin_ms <= 2500 : null);
   const complete = q.complete ?? (q.completeness_ratio != null ? q.completeness_ratio >= 1 : null);
   f.valid.push(q.valid ?? null); f.fresh.push(fresh); f.complete.push(complete); f.consistent.push(q.consistent ?? null);
+  f.age_ms.push(num(q.age_of_twin_ms));
   f.twinning_rate.push(num(q.twinning_rate)); f.quality_score.push(num(q.quality_score));
   const by = Object.fromEntries((snap.controllers || []).map((c) => [String(c.controller_id), c]));
   ep.controllers.forEach((c) => {
@@ -95,7 +96,7 @@ function trim(ep) {
   const n = ep.frames.t.length - KEEP;
   if (n <= 0) return;
   const cut = (a) => a.splice(0, n);
-  ['t', 'snapshot_id', 'valid', 'fresh', 'complete', 'consistent', 'twinning_rate', 'quality_score', 'owner', 'obs', 'sw_pps']
+  ['t', 'snapshot_id', 'valid', 'fresh', 'complete', 'consistent', 'twinning_rate', 'quality_score', 'owner', 'obs', 'sw_pps', 'age_ms']
     .forEach((k) => cut(ep.frames[k]));
   ['u', 'pps', 'rt_p95'].forEach((m) => ep.controllers.forEach((c) => cut(ep.frames[m][c])));
 }
@@ -115,6 +116,10 @@ async function pollHealth(my) {
       });
     });
     health = Object.keys(cs).length ? { m, at: Date.now() } : null;
+    const rch = Object.fromEntries(Object.entries(cs).map(([cid, v]) => [cid, !!(v && v.reachable)]));
+    const chg = JSON.stringify(rch) !== JSON.stringify((S.live || {}).reach);
+    if (S.live) { S.live.reach = rch; S.live.reachAt = Date.now(); }
+    if (chg) emit('live');
   } catch (_) { /* keep the last answer; it expires after 8 s */ }
 }
 

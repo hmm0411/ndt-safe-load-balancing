@@ -20,6 +20,7 @@ export const inspector = {
   update(t) {
     const ep = S.ep, F = ep.frames, f = frameAt(ep, t), i = f.i, C = ep.controllers;
     const q = f.quality;
+    const age = ep.live && F.age_ms ? F.age_ms[i] : null;
     // snapshots of the last 60 s (recorded frames) and the run of valid snapshots up to now
     let a = i; while (a > 0 && F.t[a - 1] >= f.t - 60) a--;
     const win = []; for (let k = a; k <= i; k++) win.push(F.valid[k]);
@@ -32,9 +33,9 @@ export const inspector = {
     const head = `<div class="card"><div class="head"><span class="title">Twin State Inspector</span><span class="status ${f.valid ? 'ok' : 'bad'}">${f.valid ? 'VALID' : 'INVALID'}</span></div>`
       + `<div class="grid g3"><div><div class="muted">Quality Score</div><div class="load ${(q ?? 0) >= 0.8 ? 'green' : 'yellow'}">${fmt(q, 3)}</div></div>`
       + `<div><div class="muted">Snapshot</div><div class="load" style="font-size:16px">${esc(f.id || '—')}</div><div class="muted">recorded at t = ${fmt(f.t, 1)} s</div></div>`
-      + `<div><div class="muted">Snapshot age</div><div class="load" style="font-size:16px">${NR}</div></div></div></div>`;
+      + `<div><div class="muted">Snapshot age</div><div class="load" style="font-size:16px">${age != null ? fmt(age / 1000, 2) + ' s' : NR}</div></div></div></div>`;
     const hg = `<div class="card section"><div class="head"><span class="title">Hard Gate</span><span class="muted">Valid = Fresh and Complete and Consistent (and twinning rate at least the configured minimum)</span></div>`
-      + gate('Freshness', 'age against the limit is not stored in the replay', !!f.fresh) + gate('Completeness', 'every expected controller and switch reported', !!f.complete) + gate('Consistency', 'ownership and role pairs agree', !!f.consistent) + '</div>';
+      + gate('Freshness', age != null ? `age ${fmt(age / 1000, 2)} s against the limit 2.5 s (configs/telemetry.yaml)` : 'age against the limit is not stored in the replay', !!f.fresh) + gate('Completeness', 'every expected controller and switch reported', !!f.complete) + gate('Consistency', 'ownership and role pairs agree', !!f.consistent) + '</div>';
     const qb = `<div class="card section"><div class="head"><span class="title">Quality Score breakdown</span><span class="muted">quality-score-v1: weights from configs/quality.yaml; per-component values are NOT RECORDED in replays</span></div>`
       + W.map(([n, w]) => `<div class="row"><span>${n}</span><span>weight ${fmt(w, 2)} · value ${NR}</span></div>`).join('')
       + `<div class="row"><b>Total (recorded)</b><b>${fmt(q, 3)}</b></div><div class="note">The score is soft information next to the Hard Gate; it never replaces it.</div></div>`;

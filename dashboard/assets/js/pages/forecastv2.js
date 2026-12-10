@@ -30,7 +30,7 @@ export const forecastV2 = {
       return `<div style="display:grid;grid-template-columns:42px 1fr;gap:8px;align-items:center;margin:4px 0"><b>${upper(c)}</b><div class="sg" style="display:flex;height:14px;border-radius:4px;overflow:hidden">${segs}</div></div>`;
     }).join('');
     $('fv-strip').onclick = (e) => { const i = e.target.closest('[data-t]'); if (i) seek(+i.dataset.t); };
-    $('fv-legend').innerHTML = Object.entries(COL).map(([k, v]) => `<span style="margin-right:12px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${v};margin-right:4px"></i>${k}</span>`).join('') + '<br>OVERLOADED = measured U ≥ 1. PREDICTED RISK = forecast upper bound Û + m_f ≥ 1 or the recorded risk flag. UNKNOWN = twin snapshot invalid or no forecast. DISCONNECTED is not recorded in replay, so it is never shown from replay data. Click a bar to jump to that time.';
+    $('fv-legend').innerHTML = Object.entries(COL).map(([k, v]) => `<span style="margin-right:12px"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${v};margin-right:4px"></i>${k}</span>`).join('') + '<br>OVERLOADED = measured U ≥ 1. PREDICTED RISK = forecast upper bound Û + m_f ≥ 1 or the recorded risk flag. UNKNOWN = twin snapshot invalid or no forecast. DISCONNECTED is not recorded in replay, so it is never shown from replay data; in LIVE a frozen or killed controller makes the twin INVALID and shows as UNKNOWN. Click a bar to jump to that time.';
     this.key = null;
     this.update(S.t);
   },
