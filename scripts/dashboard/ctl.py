@@ -21,7 +21,10 @@ CFG = {
     "2C20S": "configs/experiments/campaign_2c_v1.yaml",
     "4C40S": "configs/experiments/campaign_4c_v1.yaml",
 }
-FAULTS = ["d1", "d2", "d3", "d4", "d5", "d6", "d6v"]  # protocol 4.D, 4C40S only
+FAULTS = [  # protocol 4.D and D7, 4C40S only
+    "d1", "d2", "d3", "d4", "d5", "d6", "d6v",
+    "d7-u050", "d7-u060", "d7-u070", "d7-u080", "d7-u090",
+]
 OPT = {
     "topology": list(CFG),
     "workload": ["stable", "gradual", "burst", "oscillating", "hot_switch"] + FAULTS,
@@ -237,25 +240,76 @@ def _orch(path, payload):
         return 502, {"error": f"orchestrator not reachable: {e}"}
 
 
+def _gate(sw, tg):
+    # the backend's own Safety Gate (decision/evaluate), never re-implemented here; returns (entry, snapshot_id, error)
+    code, ev = _orch("/api/v1/twin/decision/evaluate", {})
+    if code != 200 or ev.get("status") != "OK":
+        return (
+            None,
+            None,
+            {
+                "error": f"Safety Gate not available: {ev.get('status') or ev.get('error')} {ev.get('reason') or ''}".strip()
+            },
+        )
+    for e in ev.get("candidates") or []:
+        v = [str(x) for x in (e.get("candidate") or {}).values()]
+        if sw in v and tg in v:
+            return e, ev.get("snapshot_id"), None
+    return (
+        None,
+        ev.get("snapshot_id"),
+        {
+            "error": f"{sw} -> {tg} is not a candidate of the backend (dropped or not generated): refused"
+        },
+    )
+
+
 def migrate(b):
     if _need_running():
         return _need_running()
-    sw, tg = b.get("switch_id"), b.get("target_controller")
+    sw, tg, mode = b.get("switch_id"), b.get("target_controller"), b.get("mode", "safe")
     if not (isinstance(sw, str) and re.fullmatch(r"s\d{1,3}", sw) and tg in CPORT):
         return 400, {"error": "switch_id sN and target_controller cN required"}
+    if mode not in ("safe", "override"):
+        return 400, {"error": "mode: 'safe' or 'override'"}
+    gate = None
+    if (
+        mode == "safe"
+    ):  # gate, then the same check again right before the move (the network may have changed meanwhile)
+        for step in ("gate", "revalidation"):
+            e, sid, err = _gate(sw, tg)
+            if err is None and not e.get("safe"):
+                err = {
+                    "error": f"Safety Gate rejected {sw} -> {tg} at {step}: {json.dumps(e.get('safety'))[:300]}"
+                }
+            if err:
+                _manual_log(
+                    {
+                        "action": "migrate",
+                        "mode": mode,
+                        "switch_id": sw,
+                        "target": tg,
+                        "refused": step,
+                        "result": err["error"],
+                    }
+                )
+                return 409, err
+        gate = {"safe": True, "snapshot_id": sid}
     code, r = _orch(
         "/api/v1/migrations", {"switch_id": sw, "target_controller": tg, "simulate_failure": "none"}
     )
     _manual_log(
         {
             "action": "migrate",
+            "mode": mode,
+            "gate": gate,
             "switch_id": sw,
             "target": tg,
             "http": code,
             "result": r.get("status") or r.get("error"),
         }
     )
-    return code, r
+    return code, (dict(r, mode=mode, gate=gate) if code == 200 and isinstance(r, dict) else r)
 
 
 def pause(b):
@@ -302,13 +356,93 @@ def proc_signal(b):
     return 200, {"ok": True, "controller": c, "action": a, "pid": pid, "controllers": controllers()}
 
 
+def preflight(b):
+    # read-only checks for the values on the Start form; nothing is started
+    t, wl, me, seed = b.get("topology"), b.get("workload"), b.get("method"), b.get("seed")
+    ck = []
+
+    def add(name, ok, detail=""):
+        ck.append({"name": name, "ok": bool(ok), "detail": detail})
+
+    add("Control service reachable (VM available)", True, "this answer came from the VM")
+    add("Repo present", (REPO / "scripts/experiments/run_campaign_episode.py").exists(), str(REPO))
+    add(
+        "Config for the topology",
+        t in CFG and (REPO / CFG[t]).exists(),
+        CFG.get(t, "unknown topology"),
+    )
+    add("Python interpreter", Path(PY).exists(), PY)
+    try:
+        sd = subprocess.run(["sudo", "-n", "true"], capture_output=True, timeout=5).returncode == 0
+    except Exception:
+        sd = False
+    add("sudo without password (Mininet)", sd, "")
+    bp = busy_ports()
+    add("Required ports free", not bp, f"in use: {bp}" if bp else "all free")
+    add("No episode running", status()["state"] != "running", status()["state"])
+    add("Output folder writable", os.access(OUT if OUT.exists() else OUT.parent, os.W_OK), str(OUT))
+    okv = (
+        t in OPT["topology"]
+        and wl in OPT["workload"]
+        and me in OPT["method"]
+        and isinstance(seed, int)
+    )
+    if okv:
+        eid = f"pilot-{me}-{wl.replace('_', '-')}-s{seed}"
+        add(
+            "Episode id unused",
+            not ((OUT / eid).exists() or any((REPO / "data").rglob(f"*{eid}*"))),
+            eid,
+        )
+    else:
+        add(
+            "Form values valid",
+            False,
+            "topology, workload, method and an integer seed are required",
+        )
+    if wl in FAULTS:
+        add("Fault workload on 4C40S", t == "4C40S", "d1..d6v run on 4C40S only")
+    return {"checks": ck}
+
+
+def whatif(path, b):
+    # the three backend calls that change nothing on the network (change list sec. 7); no execute, no kill-switch
+    if _need_running():
+        return _need_running()
+    if path.endswith("/predict"):
+        sw, s, t = b.get("switch_id"), b.get("source_controller"), b.get("target_controller")
+        if not (
+            isinstance(sw, str) and re.fullmatch(r"s\d{1,3}", sw) and s in CPORT and t in CPORT
+        ):
+            return 400, {
+                "error": "switch_id sN, source_controller and target_controller cN required"
+            }
+        return _orch(
+            "/api/v1/twin/outcome/predict",
+            {"switch_id": sw, "source_controller": s, "target_controller": t},
+        )
+    if path.endswith("/evaluate"):
+        return _orch("/api/v1/twin/decision/evaluate", {})
+    if b.get("confirm") is not True:
+        return 400, {"error": "confirm required"}
+    return _orch("/api/v1/twin/decision/plan", {"scenario": "dashboard-whatif"})
+
+
 def handle(method, path, headers, body):
+    # every answer shows the home folder as ~ so the account name of the VM never reaches the page
+    code, o = _handle(method, path, headers, body)
+    return code, json.loads(json.dumps(o).replace(json.dumps(str(H))[1:-1], "~"))
+
+
+def _handle(method, path, headers, body):
     if headers.get("X-NDT-Token", "") != token():
         return 403, {"error": "token"}
     if method == "GET" and path == "/ctl/options":
         return 200, OPT
     if method == "GET" and path == "/ctl/status":
         return 200, status()
+    if method == "POST" and path == "/ctl/preflight":
+        return 200, preflight(body)
     if method == "POST" and path in ("/ctl/start", "/ctl/stop"):
         if body.get("confirm") is not True:
             return 400, {"error": "confirm required"}
@@ -317,4 +451,10 @@ def handle(method, path, headers, body):
         if body.get("confirm") is not True:
             return 400, {"error": "confirm required"}
         return {"/ctl/migrate": migrate, "/ctl/pause": pause, "/ctl/proc": proc_signal}[path](body)
+    if method == "POST" and path in (
+        "/ctl/whatif/predict",
+        "/ctl/whatif/evaluate",
+        "/ctl/whatif/plan",
+    ):
+        return whatif(path, body)
     return 404, {"error": "unknown"}

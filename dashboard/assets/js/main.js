@@ -1,31 +1,44 @@
 // Shell: side menu, header, episode picker, replay time line, page routing, keyboard.
-import { S, emit, on, loadIndex, loadEpisode, play, seek, saveSettings, frameAt } from './store.js';
+import { S, emit, on, loadIndex, loadEpisode, play, seek, saveSettings, frameAt, recentExec } from './store.js';
 import { $, esc, fmt } from './util.js';
 import { closePop } from './pages/common.js';
-import { overview } from './pages/overview.js';
-import { controllers, switches, twin } from './pages/network.js';
-import { forecast } from './pages/forecast.js';
-import { gate, execution, calibration } from './pages/migration.js';
+import { overviewV2 as overview } from './pages/overviewv2.js';
+import { controllers, switches } from './pages/network.js';
+import { inspector } from './pages/inspector.js';
+import { forecastV2 as forecast } from './pages/forecastv2.js';
+import { calibV2 as calibration } from './pages/calibv2.js';
+import { txInspector as execution } from './pages/txinspector.js';
+import { gateV2 as gate } from './pages/gatev2.js';
 import { events } from './pages/events.js';
+import { jumpBar, jumpTimes } from './jump.js';
+import './tidy.js';
+import { demo } from './pages/demo.js';
 import { results } from './pages/results.js';
 import { models } from './pages/models.js';
 import { settings } from './pages/settings.js';
-import { control } from './pages/control.js';
+import { controlV2 as control } from './pages/controlv2.js';
+import { evalv1 } from './pages/evalv1.js';
+import { compare } from './pages/compare.js';
 import { startLive, stopLive } from './live.js';
+import { health } from './pages/health.js';
+import { whatif } from './pages/whatif.js';
+import { initTools } from './tools.js';
 
+// Groups and names follow the change list (sec. 1). Pages that do not exist yet are added when they are built.
 const NAV = [
-  ['Network', [[overview, '◈'], [controllers, '▤'], [switches, '⌘']]],
-  ['NDT & AI', [[twin, '◇'], [forecast, '⌁'], [models, '▦']]],
-  ['Migration', [[gate, '✦'], [execution, '↗'], [calibration, '⟳']]],
-  ['Evaluation', [[results, '▥'], [events, '≡']]],
-  ['System', [[settings, '⚙'], [control, '⏻']]],
+  ['Monitoring', [[overview, '◈'], [controllers, '▤'], [switches, '⌘'], [inspector, '◇']]],
+  ['Intelligence', [[forecast, '⌁'], [gate, '✦', 'Decision & Safety Gate'], [whatif, '⚗']]],
+  ['Execution', [[execution, '↗', 'Migration Execution'], [calibration, '⟳', 'Feedback & Calibration'], [events, '≡', 'Event Timeline']]],
+  ['Experiments', [[control, '⏻', 'Experiment Control'], [compare, '⇄'], [evalv1, '▥'], [results, '▤', 'Campaign Files'], [models, '▦', 'Model Performance'], [demo, '▶', 'Demo Scenarios']]],
+  ['System', [[health, '♥'], [settings, '⚙']]],
 ];
+const LABEL = Object.fromEntries(NAV.flatMap(([, ps]) => ps.map(([p, , lb]) => [p.id, lb || p.title])));
 const PAGES = Object.fromEntries(NAV.flatMap(([, ps]) => ps.map(([p]) => [p.id, p])));
-const NEEDS_EPISODE = new Set(['overview', 'controllers', 'switches', 'twin', 'forecast', 'gate', 'execution', 'calibration', 'events']);
+const NEEDS_EPISODE = new Set(['health', 'whatif', 'overview', 'controllers', 'switches', 'twin', 'forecast', 'gate', 'execution', 'calibration', 'events']);
 const qs = new URLSearchParams(location.search);
 let page = PAGES[location.hash.slice(1)] || overview;
 
-$('nav').innerHTML = NAV.map(([g, ps]) => `<div class="group">${g}</div>${ps.map(([p, ico]) => `<button data-page="${p.id}"><span class="ico">${ico}</span><span class="lbl">${esc(p.title)}</span></button>`).join('')}`).join('');
+$('nav').innerHTML = NAV.map(([g, ps]) => `<div class="group">${g}</div>${ps.map(([p, ico, lb]) => `<button data-page="${p.id}"><span class="ico">${ico}</span><span class="lbl">${esc(lb || p.title)}</span></button>`).join('')}`).join('');
 $('nav').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b) go(b.dataset.page); });
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g) { e.preventDefault(); go(g.dataset.goto); } });
 $('navToggle').onclick = () => { S.set.hideNav = !S.set.hideNav; saveSettings(); applyNav(); };
@@ -49,7 +62,8 @@ function go(id) {
 const NO_DEC = new Set(['gate', 'execution', 'calibration', 'events']);
 function liveNote(root) {
   if (S.set.mode !== 'live' || !NO_DEC.has(page.id) || root.querySelector('.live-note')) return;
-  root.insertAdjacentHTML('afterbegin', '<div class="alert live-note">LIVE shows what the API gives: ownership, Packet-In, '
+  const tx = page.id === 'execution';
+  root.insertAdjacentHTML('afterbegin', tx ? '<div class="alert live-note">LIVE lists the transactions the orchestrator reports (GET /api/v1/state) that started after this page opened, with their real per-state times and verification. Revalidation, predicted and observed U belong to automatic decisions, which the API does not give, so they stay NOT RECORDED.</div>' : '<div class="alert live-note">LIVE shows what the API gives: ownership, Packet-In, '
     + 'forecast and quality. The orchestrator has no endpoint for decisions or transactions, so this tab is empty here even '
     + 'when a migration happens (watch the owner change in Overview). When the episode ends, export it and open it under '
     + 'Data = Replay LIVE runs for the full detail.</div>');
@@ -58,7 +72,7 @@ function liveNote(root) {
 function mount() {
   closePop();
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.page === page.id));
-  $('pageTitle').textContent = page.title;
+  $('pageTitle').textContent = LABEL[page.id] || page.title;
   $('pageSub').textContent = page.sub;
   const root = $('page');
   if (NEEDS_EPISODE.has(page.id) && !S.ep && S.set.mode === 'live') {
@@ -88,6 +102,7 @@ function fillPicker(want = {}) {
 }
 PICK.forEach((k) => $(`pk-${k}`).addEventListener('change', () => openEntry(fillPicker())));
 
+let pendingJump = qs.get('jump');
 async function openEntry(entry, t = null) {
   if (!entry) return;
   play(false);
@@ -96,7 +111,7 @@ async function openEntry(entry, t = null) {
     S.ep = await loadEpisode(entry);
     S.cmp = null; S.sel = { ctl: null, sw: null, decision: null }; S.error = null;
     S.set.lastEp = entry.id; saveSettings();
-    S.t = t ?? Math.min(S.ep.duration, S.ep.episode.warmup_s || 0);
+    S.t = t ?? (pendingJump ? (jumpTimes(S.ep, pendingJump)[0] ?? 0) : Math.min(S.ep.duration, S.ep.episode.warmup_s || 0)); pendingJump = null;
     buildTrack();
   } catch (e) { S.error = String(e.message || e); S.ep = null; }
   header();
@@ -128,6 +143,7 @@ function buildTrack() {
   ep.events.forEach((e) => { if (e.t != null && e.kind !== 'warmup_end' && e.kind !== 'valid') h += `<span class="mk ${e.kind} ${KIND_LOW.has(e.kind) ? 'low' : ''}" style="left:${pc(e.t)}" title="${fmt(e.t, 1)} s · ${esc(e.text)}"></span>`; });
   h += '<div class="head" id="thead"></div>';
   $('track').innerHTML = h;
+  jumpBar();
 }
 function trackSeek(ev) {
   if (!S.ep) return;
@@ -188,6 +204,7 @@ function header() {
 
 function tick() {
   const ep = S.ep;
+  sbar();
   if (!ep) { $('tclock').textContent = '—'; $('snapPill').textContent = 'SNAPSHOT —'; return; }
   const T = ep.duration || 1;
   $('tclock').textContent = ep.live ? `LIVE · ${fmt(S.t, 0)} s` : `t = ${fmt(S.t, 1)} / ${fmt(T, 0)} s`;
@@ -216,5 +233,71 @@ window.addEventListener('resize', () => {
   lastW = window.innerWidth;
   clearTimeout(rz); rz = setTimeout(mount, 200);
 });
+// ---- fixed status bar: the same facts on every tab; a field the data does not hold says NOT RECORDED ----
+const NR = 'NOT RECORDED';
+const chip = (k, v, c = '') => `<span class="sb ${c}"><i>${esc(k)}</i><b>${esc(v)}</b></span>`;
+function sbar() {
+  const ep = S.ep, live = S.set.mode === 'live', e = ep?.episode || {}, f = ep ? frameAt(ep, S.t) : null;
+  const mock = live && /^MOCK/.test(f?.id || '');
+  const L = S.live, age = L?.lastOk ? (Date.now() - L.lastOk) / 1000 : null;
+  let conn = ['REPLAY', ''];
+  if (live) conn = !L || !L.ok ? ['DISCONNECTED', 'bad'] : age > 5 ? ['STALE', 'warn'] : ['CONNECTED', 'ok'];
+  const last = ep && !live ? [...(ep.exec || [])].reverse().find((d) => d.t <= S.t) : null;
+  $('sbar').innerHTML = [
+    chip('Data source', live ? (mock ? 'MOCK' : 'LIVE') : 'REPLAY', live ? 'info' : ''),
+    chip('Run ID', ep ? (live ? 'LIVE' : e.id) : '—'),
+    chip('System version', ep ? (e.config_version || NR) : '—', ep && !e.config_version ? 'dim' : ''),
+    chip('Topology', ep ? `${ep.controllers.length}C${ep.switches.length}S` : '—'),
+    chip('Method', ep ? (live ? (RUN.method || '—') : e.method) : '—'),
+    chip('Workload', ep ? (live ? (RUN.workload || '—') : e.workload) : '—'),
+    chip('Seed', ep ? (live ? (RUN.seed != null ? String(RUN.seed) : '—') : String(e.seed)) : '—'),
+    chip('Elapsed', ep ? (live ? `${fmt(S.t, 0)} s` : `${fmt(S.t, 0)}/${fmt(ep.duration, 0)} s`) : '—'),
+    chip('Twin state', f ? (live && conn[0] !== 'CONNECTED' ? 'UNKNOWN' : f.valid ? 'VALID' : 'INVALID') : '—', f ? (live && conn[0] !== 'CONNECTED' ? 'dim' : f.valid ? 'ok' : 'bad') : ''),
+    chip('Auto decision', NR, 'dim'),
+    chip('Last transaction', live ? NR : (last ? last.status : (ep ? 'none yet' : '—')), live ? 'dim' : ''),
+    chip('Connection', conn[0], conn[1]),
+    ...(live && L && L.autoPaused != null ? [chip('Auto decisions', L.autoPaused ? 'PAUSED (whole system)' : 'RUNNING (resumed here)', L.autoPaused ? 'warn' : '')] : []),
+    ...(live ? [chip('Last API answer', age == null ? NR : `${fmt(age, 0)} s ago`, conn[0] === 'CONNECTED' ? '' : 'bad')] : []),
+    ...(live && conn[0] !== 'CONNECTED' ? [chip('LIVE data', 'OLD - the API is not answering; the values on this page are the last ones received, not the current state', 'bad')] : []),
+  ].join('');
+  const hd = document.querySelector('header'), sb = $('sbar');
+  if (hd && sb) document.documentElement.style.setProperty('--hs', (hd.offsetHeight + sb.offsetHeight) + 'px');
+}
+setInterval(() => { if (S.set.mode === 'live') sbar(); }, 1000);
+// LIVE run facts (method, workload, seed) come from the control service of the episode this page started: GET /ctl/status
+const RUN = {};
+async function pollRun() {
+  if (S.set.mode !== 'live') return;
+  let tk = ''; try { tk = sessionStorage.getItem('ndt-ctl-token') || ''; } catch (_) { /* private window */ }
+  if (!tk) return;
+  try {
+    const r = await fetch((S.set.liveBase || '') + '/ctl/status', { headers: { 'X-NDT-Token': tk } });
+    if (!r.ok) return;
+    const st = await r.json(), m = /--pilot (\S+) (\S+) (\d+) /.exec((st.cmd || '') + ' ');
+    if (st.state === 'running' && m) { RUN.method = m[1]; RUN.workload = m[2]; RUN.seed = +m[3]; if (S.ep?.episode) Object.assign(S.ep.episode, { method: m[1], workload: m[2], seed: +m[3] }); }
+    else if (st.state !== 'running') { delete RUN.method; delete RUN.workload; delete RUN.seed; }
+  } catch (_) { /* control service not reachable: the chips stay unset */ }
+}
+setInterval(pollRun, 3000); pollRun();
+
+// ---- Research / Presentation mode: Present = full screen, big text, no setup rows; the page area grows ----
+function applyPresent() {
+  document.body.classList.toggle('present', !!S.set.present);
+  $('btnPresent').textContent = S.set.present ? '✕ Exit' : '▣ Present';
+}
+function setPresent(on) {
+  S.set.present = !!on; saveSettings(); applyPresent();
+  try {
+    if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    if (!on && document.fullscreenElement) document.exitFullscreen?.();
+  } catch (_) { /* fullscreen refused: the layout still switches */ }
+  setTimeout(mount, 150);
+}
+$('btnPresent').onclick = () => setPresent(!S.set.present);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.set.present) { S.set.present = false; saveSettings(); applyPresent(); mount(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'p' && !e.target.closest('input,select,textarea')) setPresent(!S.set.present); });
+applyPresent();
+
 window.addEventListener('hashchange', () => { if (PAGES[location.hash.slice(1)] && PAGES[location.hash.slice(1)] !== page) go(location.hash.slice(1)); });
 loadSource();
+initTools();
