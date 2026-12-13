@@ -1,23 +1,26 @@
-# Forecast artifact contract (forecast-v1)
+# Forecast artifact contract (C1)
 
-Agreed in Week 10 (C1) between the model owner (My) and the runtime owner (Vy).
-The training/export scripts write files in exactly this shape; the runtime
-predictor (`src/twin/forecasting/predictor.py`) reads them in exactly this shape.
-Any change to this file needs a PR reviewed by both.
+This describes the C1 runtime file format enforced by
+`src/twin/forecasting/artifact.py` and consumed by
+`src/twin/forecasting/predictor.py`. It is a schema contract, not a claim that
+all model versions share the same training data or performance. The current
+profiles are 2C20S `forecast-models-v3` and 4C40S `forecast-models-v4`; the
+older `forecast-v1` artifact is retained as a historical version.
 
 ```
 Directory: data/models/forecasting/<model_version>/
 The runtime predictor reads ONLY the files marked [runtime].
 
 ## model_card.json [runtime]
-model_version       "forecast-v1"
+model_version       artifact directory name, e.g. "forecast-models-v3" or
+                    "forecast-models-v4"
 model_name          "xgboost" | "random_forest" | "linear_regression" | "persistence"
 model_file          "xgboost.json" | "random_forest.joblib" | "linear_regression.joblib"
                     (null for persistence)
 scaler_file         "scaler.joblib" or null (only linear_regression)
 output              "delta" (prediction = utilization + output) | "level"
-dataset_version     "forecast-dataset-v2-h3-provisional"
-horizon_steps       3
+dataset_version     profile-specific version, e.g. "forecast-dataset-v3-h3-provisional"
+horizon_steps       configured horizon (currently 3 provisional steps)
 sampling_interval_seconds 1.0
 mlflow_run_id, registered_model, registered_version, git_commit
 purpose, limitations[] (must include "not authorized to trigger migration directly")
@@ -62,9 +65,11 @@ hyperparameters.json, training_manifest.json
 - `output = "delta"`: tree models predict `U(t+h) - U(t)`; the forecast is
   `U(t) + model.predict(x)`. Linear Regression predicts the level directly
   (`output = "level"`), after `scaler.transform`.
-- `error_margin.controllers[cid]` is the two-sided finite-sample q95 of `|e|` on
-  the validation split, `k = ceil((n + 1) * 0.95)`. The runtime uses it as `m_f`
-  in `U_hat + m_f >= 1`; `global` is the fallback for an unknown controller id.
+- `error_margin.controllers[cid]` is the finite-sample q95 margin produced by
+  the configured margin pipeline on validation data. Check the artifact's
+  method and manifest before describing its sidedness or calibration split.
+  The runtime uses `m_f` in `U_hat + m_f >= 1`; `global` is the fallback for an
+  unknown controller id.
 - `feature_ranges.json` drives the OOD gate: a sample is out of range when any
   feature leaves `[min - tol * (max - min), max + tol * (max - min)]`; after
   `consecutive_steps` such samples in a row the runtime falls back to
@@ -72,16 +77,21 @@ hyperparameters.json, training_manifest.json
 - The gate row is the model vector (feature_schema order) followed by the
   `monitor_only_features` values of the same TwinState controller row
   (`ood.monitored_row`; `forecast_rows` adds `max_switch_control_load_share`).
-  These columns never vary in training (switch count 10, load share
-  0.100-0.107), so the models do not use them; a change in them means the
-  model is outside its training conditions. Watching only the 27 model
-  features, the gate never fired on hot-switch (D_OOD = 0, load share ~0.54).
-  Side effect, intended: after a migration `managed_switch_count` changes and
-  the forecast falls back to persistence until a model is trained with
-  migrations.
+  Monitor-only columns are not model inputs. Their ranges and interpretation
+  are profile/artifact-specific; read `feature_ranges.json` and the model
+  manifest rather than assuming values from an older training run.
 - JSON files are written with sorted keys, so the key order of
   `feature_ranges.features` is alphabetical and means nothing. Build the
   vector in `feature_schema.feature_names` order
   (`FeatureRanges.from_dict(data, feature_names)` does this).
-- The forecast never authorizes a migration by itself. Planner and Safety Gate
-  (Week 11) decide; the forecast endpoint returns no migration fields.
+- The forecast never authorizes a migration by itself. The planner and Safety
+  Gate decide; the forecast endpoint returns no migration fields.
+
+## Version-specific metadata
+
+The model card and training manifest are authoritative for model name, dataset,
+topology, capacity version, horizon, metrics and limitations. The shared
+artifact builder still contains historical 2C wording in its default
+limitations; inspect the generated 4C40S model card before relying on those
+limitation strings. A schema-valid artifact is not, by itself, evidence that
+the artifact is appropriate for the running topology.

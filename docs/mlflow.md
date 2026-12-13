@@ -117,12 +117,16 @@ Switch the left toggle to **Model training**, open `ndt-forecasting`.
 | Overview | tags (git commit/branch/dirty, dataset and model version, note), params, datasets used |
 | Model metrics | `grid_<model>_validation_rmse` and `grid_<model>_best_validation_rmse` per candidate (live while the grid runs, Auto-refresh on), `xgboost_learning_curve_validation_rmse` per boosting round, validation/test/unseen and per-workload metrics, `skill_*` ratios vs persistence |
 | System metrics | CPU, memory, disk, network of the training process |
-| Artifacts | `figures/` (feature importance, skill vs persistence), `plots/` (actual vs forecast per workload), `tables/` (per-workload metrics, grid search), `forecast-models-v2/` (all local JSON/joblib files) and the logged models |
+| Artifacts | `figures/` (feature importance, skill vs persistence), `plots/` (actual vs forecast per workload), `tables/` (per-workload metrics, grid search), the profile-specific exported model artifact (for example `forecast-models-v3` or `forecast-models-v4`) and the logged models |
 | Compare | select runs → Compare: parallel coordinates of grid params vs validation RMSE |
 | Models | `ndt-forecast-random-forest`, `ndt-forecast-xgboost`; each new version carries alias `challenger` and tags `test_rmse`, `unseen_rmse`, `dataset_version` |
 
 Promote a version after review: Models → version → Aliases → add `champion`.
-The runtime predictor can then load `models:/ndt-forecast-xgboost@champion`.
+The runtime forecaster currently loads a local artifact directory selected by
+`configs/forecasting/runtime.yaml` or `runtime_4c40s.yaml`; it does not resolve
+an MLflow Registry URI such as `models:/ndt-forecast-xgboost@champion` directly.
+After promotion, export the approved artifact to the versioned local artifact
+layout and configure the matching runtime profile.
 
 The logged Random Forest / XGBoost models predict the **change**
 `U(t+h) - U(t)`; the forecast is `U(t) + model.predict(X)`.
@@ -141,6 +145,6 @@ print(runs[["tags.mlflow.runName", "metrics.test_persistence_rmse",
             "metrics.test_random_forest_rmse", "metrics.test_xgboost_rmse"]])
 ```
 
-`mlflow.db` and `mlruns/` are currently committed in this repository; every
-training run modifies them. Agree as a team before untracking them
-(`git rm -r --cached mlflow.db mlruns`).
+`mlflow.db` and `mlruns/` are local tracking state and are ignored by Git.
+Versioned model artifacts under `data/models/` and their manifests, not the
+local tracking database, are the deployable runtime inputs.

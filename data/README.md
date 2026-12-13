@@ -65,3 +65,31 @@ Twin State quality does not remove a raw sample; it is retained in
 ## outcome/
 
 Datasets for the Post-Migration Outcome Model.
+
+## models/
+
+Versioned runtime artifacts for forecasting and post-migration outcome
+prediction. The model card and training manifest identify the supported
+topology, dataset, capacity version and limitations. Use the runtime config
+matching the testbed; do not copy a model artifact across topologies without
+the documented transfer evaluation.
+
+## replay/
+
+Downloaded/exported campaign episodes for the dashboard. This directory is
+git-ignored because exports can be large. Create it from
+`scripts/analysis/export_episodes.py` output; it is not populated by the
+dashboard itself.
+
+## decision_runs/
+
+Per-decision JSON records written by the closed-loop decision service. This
+runtime output is git-ignored; preserve or export selected runs when they are
+needed as experiment evidence.
+
+## Git and immutability
+
+Raw experiment runs, snapshots, replay exports, local MLflow state and most
+intermediate datasets are ignored or generated locally. Frozen benchmark/model
+artifacts and committed evidence are versioned deliberately. Do not delete or
+edit research outputs solely because they are not imported by Python code.

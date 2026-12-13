@@ -1,36 +1,49 @@
-# NDT Safe Load Balancing — Observable Role Migration and Capacity Benchmark
+# NDT-SDN Safe Load Balancing
 
-This repository contains the Phase-1 multi-controller SDN role migration system
-and a 2-controller, 4-switch capacity smoke benchmark. It includes telemetry,
-state snapshots, migration verification, rollback, workload generation, QoS
-probing, and capacity-run validation.
+This repository implements a Network Digital Twin-assisted load-balancing
+research platform for multi-controller SDN. It includes Ryu controllers,
+telemetry and TwinState construction, load forecasting, post-migration outcome
+prediction, candidate generation, a Safety Gate and ranking, role migration
+with verification/rollback, experiment pipelines, and LIVE/REPLAY dashboards.
 
-## Current milestone
+The main runtime path is:
 
-The role-migration milestone is complete when the following chain is observable
-end to end:
+`OVS/Mininet + Ryu -> telemetry -> validated snapshot -> TwinState -> forecast/outcome -> decision API -> revalidation -> role migration -> verification/rollback -> feedback`
 
-`Ryu C1/C2 -> telemetry every 1 s -> Central Orchestrator -> raw JSONL -> coherent snapshot every 5 s -> migration -> ownership/role change -> post-migration snapshot -> rollback snapshot`
+The orchestrator continuously collects and updates state. A separate closed-loop
+runner calls the decision APIs periodically; starting telemetry alone does not
+start automatic migrations. Code availability and unit-test results do not prove
+that a workflow has been validated on the Linux/Mininet testbed.
 
-The current research stages include safe-capacity modeling and the first
-forecasting dataset contracts. Forecast collection is implemented as a Python
-runner, but it still requires the configured Twin State provider and does not
-yet provide a standalone CLI or claim that model training is complete.
+## Repository map
 
-## Repository responsibilities
-
-- `src/controller/`: Ryu/OpenFlow-facing code: reactive forwarding, role, barrier, in-process telemetry.
-- `src/orchestrator/`: global ownership, transactions and latest runtime state.
-- `src/telemetry/`: polling, raw storage, snapshot building and validation.
+- `src/controller/`: Ryu/OpenFlow event handling, reactive forwarding, roles,
+  barriers, telemetry and controller REST endpoints.
+- `src/orchestrator/`: FastAPI application, telemetry loop, current state,
+  ownership and transaction management, forecasts, decisions and API routes.
+- `src/telemetry/`, `src/schemas/`: collection, snapshot validation and shared
+  data contracts.
+- `src/twin/`: capacity, TwinState quality, forecasting, outcome prediction,
+  candidate/gate/ranking logic and margin feedback.
 - `src/execution/`: migration, verification and rollback.
-- `src/experiments/`: capacity benchmark runner, collector, aggregation,
-  validation, topology, workload, and forecast-data components.
-- `src/twin/forecasting/`: forecast horizon estimation and raw-sample
-  validation with audit-preserving snapshot issues.
-- `src/schemas/`: shared contracts. Both developers must use these classes rather than inventing separate JSON shapes.
-- `tests/unit/`: fast tests that run on every PR.
-- `tests/integration/`: real 2C-4S SDN smoke test for the GCP self-hosted runner.
-- `docs/capacity-benchmark.md`: focused and full capacity-run procedures.
+- `src/experiments/`: capacity, workload, dataset, campaign and final-evaluation
+  components.
+- `scripts/`: launchers, experiment orchestration, training, analysis and
+  dashboard control/proxy tools.
+- `configs/`: topology, telemetry, models, decision policies and experiment
+  contracts.
+- `dashboard/`: legacy `index.html` plus the modular `app.html` for LIVE and
+  REPLAY. See `dashboard/README.md` and `dashboard/README_DEPLOY.md`.
+- `data/`, `evidence/`, `results/`: versioned artifacts, evidence and generated
+  outputs; many are intentionally frozen or ignored by Git.
+- `tests/unit/`: `unittest` coverage for logic that can run without Mininet.
+- `tests/integration/`: SDN smoke tests for the prepared self-hosted runner.
+- `docs/`: benchmark, dataset, artifact, evaluation and operations guides.
+
+The root README and some historical reports may describe earlier milestones.
+For runtime behavior, check the current code, YAML configuration and artifact
+manifest. For the project’s current research status, update `CLAUDE.md` and the
+relevant evidence rather than treating historical reports as current state.
 
 ## Branch workflow for two developers
 
@@ -126,7 +139,7 @@ pip install -r requirements-dev.txt
 ```yaml
 poll_interval_seconds: 1.0
 request_timeout_seconds: 1.0
-snapshot_interval_seconds: 5.0
+snapshot_interval_seconds: 1.0
 freshness_max_age_ms: 2500
 twin_quality:
   twinning_window_seconds: 60
@@ -140,7 +153,8 @@ snapshot_data_dir: "data/snapshots"
 
 ## Run order — local development
 
-Always clean an old Mininet run first:
+On a dedicated test host, clean stale Mininet state before a run. On a shared
+VM, first check whether another user has an active SDN run; cleanup can stop it:
 
 ```bash
 ./scripts/cleanup.sh
@@ -148,7 +162,7 @@ Always clean an old Mininet run first:
 
 **Tool/source:** project shell script; internally uses Mininet `mn -c` to remove stale namespaces/OVS state.
 
-Open four terminals from the repository root.
+Open separate terminals from the repository root.
 
 Terminal 1 — C1:
 
@@ -173,12 +187,6 @@ Terminal 4 — Mininet 2C-4S smoke topology:
 ```bash
 sudo python3 src/experiments/topologies/smoke_2c4s.py
 ```
-Terminal 5 — Dashboard (Cloudflare Tunnel):
-
-```bash
-cloudflared tunnel --url http://127.0.0.1:8080
-```
-
 Do not generate traffic before roles are initialized.
 
 Initialize roles from another terminal:
@@ -225,7 +233,7 @@ mininet> h1 ping -c 1 h4
 
 ## Verify raw storage and snapshot
 
-Wait at least 5 seconds, then:
+Wait for several snapshot intervals, then:
 
 ```bash
 curl -fsS http://127.0.0.1:9000/api/v1/state | python3 -m json.tool
@@ -356,7 +364,8 @@ environment.
 
 ## Forecasting dataset status
 
-The initial forecasting dataset pipeline is present and includes:
+The forecasting pipeline now includes collection, validation, dataset/split
+building, model training/evaluation, margin calculation and artifact export:
 
 - `ForecastRawSample` as the shared raw-sample schema;
 - workload profiles for stable, gradual, burst, oscillating, and hot-switch
@@ -368,7 +377,8 @@ The initial forecasting dataset pipeline is present and includes:
 - a Twin State converter and JSONL/metadata/final validation output in
   `src/experiments/runners/forecast_data_runner.py`.
 
-The converter reads the JSON returned by `/api/v1/twin/state`. The output
-contract and current limitations are documented in
-`docs/forecasting-dataset.md`. Model training and a standalone forecast-data
-runner CLI are not part of this milestone.
+The collection wrapper is `scripts/experiments/collect_forecast_data.sh`; the
+Python converter is in `src/experiments/runners/forecast_data_runner.py`.
+Forecast profiles/artifacts are topology-specific (2C20S and 4C40S), and the
+configured horizon remains provisional. See `docs/forecasting-dataset.md`,
+`docs/forecast_artifact_contract.md` and `src/twin/forecasting/versions.py`.

@@ -52,25 +52,23 @@ forecast-only, NDT không có feedback. Cấu hình: 2 controller × 20 switch v
 | Orchestrator FastAPI (ownership, transaction, state) | `src/orchestrator/` | Có |
 | Telemetry, snapshot builder/validator | `src/telemetry/` | Có |
 | TwinState + quality / twinning rate | `src/twin/state/` | Có |
-| Safe capacity model | `src/twin/capacity/`, `data/benchmarks/controller_capacity.json` | Có (capacity-v4: c_safe 933 pps trên VM hiện tại, tag `capacity-v4`; capacity-v3 1433 pps của VM cũ ở tag `capacity-v3`) |
-| Forecasting (features, splitter, baselines, LR/RF/XGB, MLflow) | `src/twin/forecasting/`, `scripts/experiments/train_forecast_baselines.py` | Có, `forecast-models-v2`; phải huấn luyện lại trên VM hiện tại (forecast-v1 kém persistence, #93) |
+| Safe capacity model | `src/twin/capacity/`, `data/benchmarks/` | Có; capacity/artifact phải khớp topology và manifest (2C và 4C có cấu hình/version riêng) |
+| Forecasting (collection, features, split, training, runtime, OOD, margins, MLflow) | `src/twin/forecasting/`, `scripts/experiments/` | Có; default 2C20S dùng `forecast-models-v3`, 4C40S dùng `forecast-models-v4`; horizon h=3 vẫn provisional |
 | Overload detector (`upper_bound = pred + margin ≥ 1`) | `src/twin/decision/overload_detector.py` | Có |
 | Migration / verification / rollback | `src/execution/` | Có |
-| Candidate Generator | — | **Chưa có** |
-| State–Action–Outcome dataset | `src/experiments/migration/`, `evidence/week11/` (raw-v1), `evidence/week12/` (raw-v2) | Có: dùng raw-v2 (tag `migration-outcome-raw-v2`) |
-| Post-Migration Outcome Model | `src/twin/outcome/`, `data/models/outcome/post-migration-v1/`, endpoint `POST /api/v1/twin/outcome/predict` | Có: Hybrid-XGB, m_U 0.037, m_R 0.009 ms (Tuần 12, tag `post-migration-outcome-v1`) |
-| Safety Gate, Ranking & Selection | — | **Chưa có** |
-| Feedback & Calibration (cập nhật biên) | — | **Chưa có** |
-| Baselines vòng kín, ablation, kịch bản lỗi | — | **Chưa có** |
-| Dashboard | `dashboard/index.html` | Bản tĩnh |
+| Candidate Generator + structural precheck | `src/twin/decision/candidate_generator.py`, `candidate_precheck.py` | Có trong code; chưa đồng nghĩa đã kiểm chứng mọi trường hợp trên VM |
+| State–Action–Outcome dataset | `src/experiments/migration/`, `data/experiment_runs/`, `evidence/` | Có pipeline và artifact theo topology/version; dùng đúng manifest, không trộn thang capacity |
+| Post-Migration Outcome Model | `src/twin/outcome/`, `data/models/outcome/`, endpoint `POST /api/v1/twin/outcome/predict` | Có: v1 cho 2C20S, v2 cho 4C40S; predictor chỉ dự đoán, Safety Gate mới quyết định |
+| Safety Gate, Ranking & Selection | `src/twin/decision/safety_gate.py`, `ranking.py`, `decision_service.py` | Có trong code/config |
+| Feedback & Calibration (cập nhật biên) | `src/twin/calibration/`, `src/orchestrator/decision_service.py` | Có; cập nhật margin theo method, không tự retrain model |
+| Baselines vòng kín, ablation, kịch bản lỗi | `configs/decision/methods.yaml`, `src/experiments/final_evaluation/`, `scripts/experiments/` | Có code/protocol; trạng thái chạy thực tế phải đối chiếu evidence từng episode |
+| Dashboard | `dashboard/index.html`, `dashboard/app.html`, `dashboard/assets/js/` | Có legacy page và app module hóa LIVE/REPLAY; mức dữ liệu LIVE khác nhau theo tab |
 
-Module mới cho các phần "Chưa có" nên đặt trong `src/twin/decision/` (candidate, gate, ranking),
-`src/twin/outcome/` (outcome model), `src/twin/calibration/` (feedback) — trừ khi Vy chỉ định khác.
-Schema dùng chung đặt trong `src/schemas/` và phải được cả hai người review.
+Các thành phần decision, outcome và calibration đã có trong repo; trước khi mở rộng hãy đọc implementation, config và test hiện hữu. Schema dùng chung đặt trong `src/schemas/` và phải được cả hai người review.
 
-Dọn repo (10/2026): đã xóa `h1`, `sh`, `configs/experiments/runners/forecast_data_runner.py` (rỗng,
-đặt nhầm chỗ; bản thật ở `src/experiments/runners/`), và các package rỗng không ai import
-`src/experiments/validation/`, `src/experiments/analysis/`. Đừng tạo lại; validation thật nằm trong
+Dọn repo: `forecast_data_runner.py` nằm tại `src/experiments/runners/`. Các thư mục
+`src/experiments/validation/` và `src/experiments/analysis/` không có source module được theo dõi;
+chỉ có thể xuất hiện `__pycache__` cục bộ. Đừng tạo lại package rỗng; validation hiện nằm trong
 `src/experiments/capacity/validator.py` và `src/twin/forecasting/raw_validator.py`.
 
 File rỗng **cố ý giữ** — không xóa:
@@ -78,10 +76,9 @@ File rỗng **cố ý giữ** — không xóa:
 - `.gitkeep` trong `data/**` và `logs/ci/` (giữ cấu trúc thư mục đã gitignore).
 - `evidence/twin_state/git_diff_check.txt` (rỗng = `git diff --check` không lỗi, là bằng chứng).
 
-Còn chờ Vy/My quyết, không tự xóa: `APPLY_PATCH.md`, `PATCH_NOTES.md` (trùng nội dung với README và
-`docs/capacity-benchmark.md`),
-`forecasting_prediction_plots.zip` (plot sinh lại được bằng `plot_forecast_baselines.py`).
-Không đụng `data/benchmarks.zip` và mọi thứ trong `data/`, `evidence/`.
+Không tự xóa các artifact nghiên cứu chỉ vì chúng không được import như code. `week9_result_charts.zip`
+và `data/benchmarks.zip` là archive, không phải runtime modules; việc loại bỏ cần quyết định riêng.
+Không đụng các artifact đã đóng băng trong `data/` hoặc `evidence/`.
 
 Nguyên tắc chung: không tạo file/package rỗng "để dành", không commit file scratch ở gốc repo
 (dùng `/tmp` hoặc scratchpad), không để code trong `configs/`.
@@ -120,7 +117,7 @@ Phạm vi: ruff `src scripts tests`, mypy `src tests/unit` (toàn bộ, kể c�
 cho qua — sửa lỗi thật. Job `repo-guards` còn chặn: commit `.env`/`mlflow.db`/`mlruns/`/`data/raw|snapshots|experiment_runs`,
 file > 25 MB, artifact capacity/model JSON hỏng hoặc thiếu so với `MODEL_VERSION`, và kế hoạch 25 run
 (`collect_forecast_data.sh --dry-run`) sai. Đổi `MODEL_VERSION` → phải commit đủ manifest của version mới.
-Test dùng **`unittest`**, không phải pytest (~620 test, 10/2026).
+Test dùng **`unittest`**, không phải pytest; số lượng test thay đổi theo branch.
 `test_capacity_2c20s_topology` import `mininet` nên lỗi ImportError ở máy không có Mininet (sandbox);
 đó là lỗi môi trường, không phải regression — trên VM phải xanh.
 
@@ -154,8 +151,9 @@ Collection có **environment freeze**: cần git sạch + tag, fingerprint VM/ph
 
 ## 5. Quy ước dữ liệu và phiên bản
 
-- Version tập trung ở `src/twin/forecasting/versions.py`: `DATASET_GENERATION="v2"`,
-  `MODEL_VERSION="forecast-models-v2"`, dataset `forecast-dataset-v2-h3-provisional`.
+- Version forecast tập trung ở `src/twin/forecasting/versions.py`: profile mặc định 2C20S là
+  dataset generation v3 / model `forecast-models-v3`; profile 4C40S là v4 / `forecast-models-v4`.
+  Dataset horizon h=3 vẫn provisional.
   Đổi dữ liệu/mô hình theo cách không tương thích → tăng version ở đây, **không ghi đè** thư mục cũ.
 - Artifact đã đóng băng — không sửa tay: `data/benchmarks/controller_capacity.json`,
   `data/benchmarks/capacity_runs.csv`, `data/models/forecasting/*/`, `evidence/`.
@@ -177,8 +175,7 @@ Collection có **environment freeze**: cần git sạch + tag, fingerprint VM/ph
 
 ## 6. Nguyên tắc đánh giá (bắt buộc khi viết code thí nghiệm/phân tích)
 
-Kết quả hiện tại (test, h=3): persistence RMSE 0.098, LR 0.070, RF 0.042, XGB 0.041; P95|e| persistence
-0.178 → XGB ~0.043. Trên hot-switch thứ hạng đảo: MA3 0.025 < persistence 0.029 < LR < RF 0.060 < XGB 0.065.
+Không coi một bộ số liệu cũ là kết quả hiện tại cho mọi topology/model version. Khi báo cáo, lấy metrics từ artifact/dataset đúng phiên bản và workload; luôn so với persistence, báo cáo macro-average và kết quả hot-switch riêng.
 
 - Luôn báo cáo **tỉ số RMSE/skill so với persistence**, theo **từng workload** + macro-average.
   Ghi rõ skill dạng RMSE hay MSE. Bỏ R² và MAPE khỏi bảng theo workload/OOD.

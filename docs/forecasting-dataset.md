@@ -1,8 +1,11 @@
 # Forecasting Dataset
 
-This document describes the first raw-data contract for the Future Load
-Predictor. It covers collection and validation only; feature engineering,
-model training, and a standalone collection CLI are not implemented yet.
+This document describes the forecast-data path from TwinState collection to
+validated datasets and runtime model artifacts. Collection, dataset/split
+building, training, evaluation, margin calculation and artifact export are
+implemented in the repository. The exact data and model version depends on the
+selected topology profile; a successful unit test does not validate a live
+Mininet collection run.
 
 ## Configuration
 
@@ -15,9 +18,13 @@ The forecast configuration is in `configs/forecasting/forecast.yaml`:
   process CPU and memory, response p95, managed switch count, and maximum
   switch control load share.
 
-The experiment matrix is in
-`configs/experiments/forecast_dataset_2c20s.yaml`. It defines the 2-controller,
-20-switch workload set and smoke/full durations.
+The 2C20S experiment matrix is in
+`configs/experiments/forecast_dataset_2c20s.yaml`; the 4C40S collection profile
+is defined separately. `NDT_FORECAST_PROFILE` selects the matching version
+profile: the default 2C20S profile uses dataset generation v3 and
+`forecast-models-v3`; 4C40S uses generation v4 and `forecast-models-v4`.
+Do not combine runs, capacity artifacts or model artifacts from different
+profiles without the documented transfer evaluation.
 
 ## Twin State Input
 
@@ -69,9 +76,28 @@ The runner writes one directory per run below its configured output directory:
   validation issues;
 - `summary.json`: total samples, samples per controller, and validation status.
 
-The runner currently exposes a Python API through
-`src/experiments/runners/forecast_data_runner.py`; no standalone CLI launcher
-has been added.
+The collection logic is exposed as a Python API through
+`src/experiments/runners/forecast_data_runner.py`. The official collection
+wrapper is `scripts/experiments/collect_forecast_data.sh`; it supports a dry
+run, one selected run, or the official plan. The wrapper freezes and checks
+the environment fingerprint and validates each completed run rather than
+overwriting official data.
+
+The downstream workflow is implemented by:
+
+1. `scripts/experiments/validate_forecast_collection.py` validates individual
+   runs or the official collection.
+2. `scripts/experiments/build_forecast_dataset.py` builds the processed data;
+   `scripts/experiments/build_forecast_splits.py` creates run-level splits.
+3. `scripts/experiments/train_forecast_baselines.py` trains and evaluates
+   configured baselines/models; `scripts/experiments/compute_forecast_margin.py`
+   derives uncertainty margins.
+4. `scripts/experiments/export_forecast_artifact.py` writes the runtime
+   artifact contract consumed by `src/twin/forecasting/predictor.py`.
+
+For 4C40S, set `NDT_FORECAST_PROFILE=4c40s` consistently for dataset, split,
+training, margin and export commands. `src/twin/forecasting/versions.py` is the
+version source of truth.
 
 ## Validation
 
@@ -101,4 +127,7 @@ horizon_steps = ceil(required_lead_time_seconds / step_seconds)
 effective_horizon_seconds = horizon_steps * step_seconds
 ```
 
-A decision latency is required before a final horizon can be estimated.
+A measured decision latency is required for a final measured horizon. The
+runtime config currently uses a provisional 3-step/3-second horizon; do not
+describe it as final until the corresponding latency evidence and config have
+been updated.
