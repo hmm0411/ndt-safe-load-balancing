@@ -1,44 +1,77 @@
 # Dashboard
 
-Two pages live here:
+The repository has a legacy page and a newer modular application. Neither is the
+decision engine: the orchestrator owns the Twin, Safety Gate, transaction and
+migration state.
 
-| File | Mode | Data |
+| Page | Purpose | Data |
 |---|---|---|
-| `index.html` | LIVE: reads the orchestrator every second (see `README_DEPLOY.md`) | `/api/v1/twin/*` on the VM |
-| `app.html` | REPLAY: plays recorded campaign episodes, no VM needed | `data/replay/**/index.json`, `results/`, `data/models/` |
+| `index.html` | Legacy LIVE/DEMO dashboard | Orchestrator API in LIVE; simulated data in DEMO |
+| `app.html` | Modular LIVE and REPLAY application | LIVE APIs, or exported campaign episodes in Replay |
 
-## Run the replay on a laptop
+`app.html` supports monitoring, forecast/what-if, safety/decision inspection,
+execution, feedback, experiment control, results, model views, health and
+settings. The details available depend on the data source. In LIVE, the API does
+not expose every automatic decision record or its full post-migration feedback;
+some pages therefore show only partial information or explicitly mark fields
+as not recorded. REPLAY can show richer campaign records when those records
+were exported.
+
+## REPLAY on a laptop
+
+Export episodes on the machine that has campaign data:
 
 ```bash
-# 1. on the VM: export the episodes (one JSON per episode + index.json)
-python3 scripts/analysis/export_episodes.py --runs data/experiment_runs/campaign_4c \
-  --prefix B- C- D- DA- F- --out /tmp/replay_4c --tar /tmp/replay_4c.tar.gz
-# 2. download /tmp/replay_4c.tar.gz, then in the repo root on the laptop
-mkdir -p data/replay && tar -xzf replay_4c.tar.gz -C data/replay   # data/replay/ is gitignored
-# 3. serve the repo root (the page reads ../data and ../results) and open the page
-python3 -m http.server 8080        # Windows: python -m http.server 8080
-#    http://localhost:8080/dashboard/app.html
+python3 scripts/analysis/export_episodes.py \
+  --runs data/experiment_runs/campaign_4c \
+  --prefix B- C- D- DA- F- \
+  --out /tmp/replay_4c --tar /tmp/replay_4c.tar.gz
 ```
 
-Opening `app.html` as a file (`file://`) does not work: browsers block module scripts and
-`fetch` there. Another data set (the 2C campaign) is chosen in Settings, or with
-`app.html?data=../data/replay/replay_2c/index.json`. A link can open one moment of one
-episode: `app.html?ep=D-full-d1-s9801&t=40#overview`.
+Download and extract the archive into `data/replay/` (this directory is
+git-ignored), then serve the repository root:
 
-## Layout
-
-```
-app.html                 shell: side menu, header, episode picker, time line
-assets/app.css           same look as index.html (its rules copied), plus the replay parts
-assets/js/main.js        routing, episode picker, time line, keyboard
-assets/js/store.js       loaded data, replay clock, settings (localStorage)
-assets/js/topology.js    controllers and the switches they own (N controllers)
-assets/js/chart.js       line / bar / scatter charts with hover
-assets/js/util.js        fetch, CSV, Markdown, formatting
-assets/js/pages/*.js     one module per page
+```bash
+python -m http.server 8080
 ```
 
-The replay format (`ndt-episode-replay-v1`) is documented in
-`src/experiments/final_evaluation/replay.py`. Every value shown comes from the episode
-files or from `results/` and `data/models/`; the page only computes the per-episode forecast
-score (Forecast page) and the prediction errors (Calibration page) from those values.
+Open `http://localhost:8080/dashboard/app.html`. Do not open the page using
+`file://`; the browser blocks its JavaScript modules and `fetch` requests.
+Choose the episode dataset in Settings or pass a replay index with
+`?data=../data/replay/replay_4c/index.json`.
+
+## LIVE
+
+For read-only monitoring, the orchestrator serves static dashboard files at
+`/dashboard/` and the API on the same origin. On a remote VM, access it through
+an SSH tunnel; see `README_DEPLOY.md`.
+
+The modular app polls `/api/v1/twin/state`, `/api/v1/twin/forecast`,
+`/api/v1/state` and `/health`. For LIVE experiment and operation controls,
+`scripts/dashboard/serve_live.py` provides a local static server/API proxy and
+`scripts/dashboard/ctl.py` implements the `/ctl` actions. The control service
+requires the VM token and confirmation. Do not expose the orchestrator or
+control service directly to the public internet.
+
+The manual migration control has a `safe` mode that asks the backend Safety
+Gate to evaluate the candidate before migration. An `override` is not protected
+by that gate and should only be used deliberately on an isolated testbed.
+Controller freeze/resume/kill actions affect real controller processes.
+
+## Code layout
+
+- `app.html`: application shell and shared controls.
+- `assets/js/main.js`: navigation, source/mode selection, episode picker and
+  timeline.
+- `assets/js/store.js`: loaded episode/live state, replay clock and settings.
+- `assets/js/live.js`: polls LIVE APIs and maps snapshots into the display model.
+- `assets/js/liveops.js`: manual LIVE operations.
+- `assets/js/pages/`: page modules; `controlv2.js` presents control and
+  preflight status.
+- `assets/js/topology.js`, `chart.js`, `util.js`: shared visualization and data
+  helpers.
+
+The Replay schema `ndt-episode-replay-v1` is implemented in
+`src/experiments/final_evaluation/replay.py`. Exported episode values come from
+the recorded run; the browser derives display-oriented forecast/calibration
+metrics from those values.

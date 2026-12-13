@@ -1,7 +1,9 @@
-# Closed loop 2C: how to run it (Week 13, Day 5-6)
+# Closed loop 2C: run procedure and decision API
 
-Runs only on the VM. Nothing here has been run on the testbed yet: the first pass is
-the place to find what the unit tests cannot (workload levels, timing).
+This is the 2C20S operating procedure for the decision service and its workload
+runner. It is not a claim that every listed scenario or method has been
+validated on the testbed; use the corresponding episode records/evidence for
+that claim. Run it only on the prepared Linux/Mininet VM.
 
 ## Endpoints (orchestrator, port 9000)
 
