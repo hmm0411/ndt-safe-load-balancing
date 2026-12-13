@@ -37,6 +37,8 @@ RES = ROOT / "results" / "campaign"
 FAULTS = ("d1", "d2", "d3")
 COOL_WL = ("gradual", "oscillating", "hot_switch")
 LEVELS = ("d7-u070", "d7-u080", "d7-u090")
+FAULT_LABEL = {"d1": "stale\ntelemetry", "d2": "missing\ntelemetry",
+               "d3": "controller\nstopped"}
 
 
 def ready(row: Mapping[str, str]) -> float | None:
@@ -79,10 +81,12 @@ def fig_recovery(rows: Sequence[Mapping[str, str]], method: str, out: Path) -> l
     with plt.rc_context(STYLE):
         fig, ax = plt.subplots(figsize=(3.4, 2.4))
         bars(ax, data, ("full", method), FAULTS, (GRAYS[1], ACCENT),
-             ("Full (v1, twinning rate)", "Recovery Gate v2 (k = 3)"))
-        ax.set_xticks(range(len(FAULTS)), [f.upper() for f in FAULTS])
+             ("Original rule (twinning rate)", "Recovery Gate v2 (k = 3)"))
+        ax.set_xticks(range(len(FAULTS)), [FAULT_LABEL[f] for f in FAULTS], fontsize=7)
         ax.set_ylabel("time to first decision after fault (s)")
-        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, fontsize=7)
+        ax.legend(loc="upper left", bbox_to_anchor=(0.0, -0.24), ncol=2, fontsize=7)
+        ax.set_title("Time until the twin is trusted again after a data fault", loc="left",
+                     fontsize=8)
         return save(fig, out, "fig5_V_recovery")
 
 
@@ -95,12 +99,13 @@ def fig_cooldown(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
         ax.set_xticks(range(len(COOL_WL)), [w.replace("_", "-") for w in COOL_WL])
         ax.set_ylabel("overload time M2 (s)")
         ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, fontsize=7)
+        ax.set_title("Fixed vs. state-aware cooldown", loc="left", fontsize=8, pad=18)
         return save(fig, out, "fig5_V_cooldown")
 
 
 def fig_gate(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
     methods = ("full", "full_no_dst_risk")
-    labels = ("Full", "Gate-no-risk")
+    labels = ("Full", "Full without the destination-risk check")
     committed = {(m, g): (sum(num(r.get("committed")) or 0.0 for r in rows
                               if r["method"] == m and r["workload"] == g),) * 3
                  for m in methods for g in LEVELS}
@@ -116,7 +121,9 @@ def fig_gate(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
         for ax in (a, b):
             ax.set_xticks(range(len(LEVELS)), ticks)
             ax.set_xlabel("destination load level")
-        a.legend(loc="upper right", fontsize=8)
+        a.legend(loc="upper left", bbox_to_anchor=(0.0, -0.25), ncol=2, fontsize=7)
+        fig.suptitle("Destinations preloaded to 0.7-0.9: effect of the destination-risk check",
+                     x=0.01, y=1.02, ha="left", fontsize=9)
         return save(fig, out, "fig5_VG_gate")
 
 
