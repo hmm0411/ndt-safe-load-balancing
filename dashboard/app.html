@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NDT-SDN Replay</title>
 <link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/light.css">
 </head>
 <body>
 <div class="app">
 <aside>
-  <div class="brand"><div class="logo">N</div><div><b>NDT-SDN Safe Load Balancing</b><small>Network Digital Twin · Multi-Controller SDN</small></div></div>
+  <div class="brand"><div class="logo">N</div><div><b>NDT-SDN</b><small>Safe Load Balancing Research Platform</small></div></div>
   <nav class="nav" id="nav"></nav>
   <div class="sidebottom"><span class="dot"></span><span class="txt">Replay of recorded episodes</span></div>
 </aside>
@@ -18,12 +19,14 @@
   <button class="navtoggle" id="navToggle" title="Show/hide the side menu (m)">☰</button>
   <div><h1 id="pageTitle">Overview</h1><div class="header-sub" id="pageSub"></div></div>
   <div class="spacer"></div>
+  <button class="btn" id="btnPresent" title="Presentation mode: full screen, big text (p)">▣ Present</button>
   <span class="pill info" id="modePill">REPLAY</span>
   <span class="pill" id="epPill">—</span>
   <span class="pill" id="snapPill">SNAPSHOT —</span>
   <span class="pill purple" id="scalePill">—</span>
   <span class="pill" id="runPill">MODEL —</span>
 </header>
+<div class="sbar" id="sbar"></div>
 <div class="tbar">
   <div class="tbar-row">
     <label class="pk-src" for="pk-src">Data</label><select class="select pk-src" id="pk-src"></select>

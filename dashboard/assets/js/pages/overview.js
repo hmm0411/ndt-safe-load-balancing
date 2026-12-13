@@ -76,6 +76,13 @@ export const overview = {
       decisionPanel($(`ov-dec-${v.k}`), v.ep, t, { compact: views.length > 1 });
       const tw = $(`ov-tw-${v.k}`), fr = frameAt(v.ep, t), yn = (b) => `<span class="pill ${b ? 'ok' : 'bad'}">${b ? 'YES' : 'NO'}</span>`;
       if (tw) tw.innerHTML = `<div class="kv"><span>snapshot valid (Hard Gate)</span><b>${yn(fr.valid)}</b><span>fresh</span><b>${yn(fr.fresh)}</b><span>complete</span><b>${yn(fr.complete)}</b><span>consistent</span><b>${yn(fr.consistent)}</b><span>Quality Score</span><b>${fmt(fr.quality, 2)}</b><span>twinning rate</span><b>${fmt(fr.twinning, 2)}</b></div><div class="btns" style="margin-top:6px"><button class="btn" data-goto="twin">Open Digital Twin →</button></div>`;
+      if (v.ep.live && Date.now() - (v.cd || 0) > 2000) {
+        v.cd = Date.now();
+        v.chart = lineChart($(`ov-u-${v.k}`), { x: v.ep.frames.t, series: uSeries(v.ep), refs: [{ y: 1, label: 'U = 1' }], bands: bands(v.ep), markers: execMarkers(v.ep),
+          xLabel: 't (s)', yLabel: 'U', yMin: 0, onSeek: seek, cursor: t, xRange: [0, Math.max(v.ep.duration, 1)] });
+        const tag = document.querySelector('.dual-panel .panel-tag'), e = v.ep.episode;
+        if (v.k === 0 && tag && e.method !== 'live') tag.textContent = `REAL NETWORK · SDN · ${e.method} · ${e.workload} · seed ${e.seed}`;
+      }
       v.chart?.setCursor(t);
       const s = $(`ov-snap-${v.k}`);
       if (s) s.textContent = v.topo.f?.id || '—';

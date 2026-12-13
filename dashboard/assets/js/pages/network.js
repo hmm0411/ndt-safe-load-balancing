@@ -14,9 +14,9 @@ export const controllers = {
   mount(root) {
     const ep = S.ep;
     root.innerHTML = `<div class="grid g4" id="ct-cards"></div>
-      <div class="card section"><div class="head"><span class="title">Utilization U</span><span class="muted">click a card to highlight a controller · click the chart to seek</span></div><div class="chart xl" id="ct-u"></div></div>
+      <div class="card section"><div class="head"><span class="title">Utilization U</span><span class="muted">click a card to highlight a controller · click the chart to seek · U is based on processed Packet-In, not CPU or offered load</span></div><div class="chart xl" id="ct-u"></div></div>
       <div class="grid g2 section"><div class="card"><div class="head"><span class="title">Processed Packet-In rate (pps)</span></div><div class="chart" id="ct-pps"></div></div>
-      <div class="card"><div class="head"><span class="title">Response time p95 (ms)</span></div><div class="chart" id="ct-rt"></div></div></div>`;
+      <div class="card"><div class="head"><span class="title">Response time p95 (ms)</span><span class="muted">not a validated QoS latency</span></div><div class="chart" id="ct-rt"></div><div class="note" style="margin-top:6px">The v1 report states that R95 did not pass the isolation criterion, so this curve is shown as recorded and is not used as a QoS claim.</div></div></div>`;
     const common = { x: ep.frames.t, bands: bands(ep), markers: execMarkers(ep), xLabel: 't (s)', onSeek: seek, cursor: S.t };
     this.charts = [
       lineChart($('ct-u'), { ...common, series: emph(ep, 'u'), refs: [{ y: 1, label: 'U = 1 (overload)' }, { y: S.set.warnU, label: `warning ${S.set.warnU}` }], yLabel: 'U', yMin: 0 }),

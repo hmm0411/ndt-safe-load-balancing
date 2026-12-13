@@ -102,13 +102,14 @@ export class Topology {
       const u = f.u[c.cid], cls = uClass(u, S.set.warnU), span = c.w - 20;
       c.val.textContent = u == null ? '—' : fmt(u);
       c.val.setAttribute('fill', STATUS_COL[cls] ? `${STATUS_COL[cls]}` : '#e9f1f8');
-      c.sub.textContent = `${fmt(f.pps[c.cid], 0)} pps`;
+      const down = this.ep.live && S.live && S.live.reach && Date.now() - S.live.reachAt < 8000 && S.live.reach[c.cid] === false;
+      c.sub.textContent = down ? 'NOT REACHABLE' : `${fmt(f.pps[c.cid], 0)} pps`;
       c.bar.setAttribute('width', Math.max(0, Math.min(1.3, u || 0) / 1.3 * span));
       c.bar.setAttribute('fill', STATUS_COL[cls] || '#35d39b');
       const up = fc?.upper[c.cid];
       if (up != null) { const x = c.x + 10 + Math.min(1.3, up) / 1.3 * span; c.up.setAttribute('x1', x); c.up.setAttribute('x2', x); c.up.style.display = ''; } else c.up.style.display = 'none';
-      c.risk.textContent = risk.has(c.cid) ? 'AT RISK' : '';
-      c.risk.setAttribute('fill', 'var(--orange)');
+      c.risk.textContent = down ? 'DOWN' : (risk.has(c.cid) ? 'AT RISK' : '');
+      c.risk.setAttribute('fill', down ? '#d0393f' : 'var(--orange)');
       c.g.classList.toggle('sel', S.sel.ctl === c.cid);
     });
     const slot = new Array(ep.controllers.length).fill(0);

@@ -68,9 +68,12 @@ function draw(st) {
   $('ct-ctl').innerHTML = Object.keys(cs).length ? Object.entries(cs).map(([c, v]) => `<span class="mono" style="margin-right:12px">${esc(c.toUpperCase())}: <b style="color:${v.state === 'running' ? '#35d39b' : v.state === 'stopped' ? '#f39a52' : '#ff6b6b'}">${esc(v.state)}</b></span>`).join('') : '';
   $('ct-ports').textContent = (st.busy_ports || []).length ? `ports in use: ${st.busy_ports.join(', ')}` : 'ports free';
 }
+let inflight = false;
 async function tick() {
   if (!$('ct-st')) { clearInterval(timer); return; }
+  if (inflight) return; inflight = true;
   try { draw(await call('GET', '/ctl/status')); $('ct-conn').textContent = ''; } catch (e) { $('ct-conn').textContent = e.message; }
+  inflight = false;
 }
 
 export const control = {
@@ -78,7 +81,9 @@ export const control = {
   async mount(root) {
     clearInterval(timer);
     let o = { topology: ['2C20S', '4C40S'], workload: [], method: [] };
-    try { o = await call('GET', '/ctl/options'); } catch (_) { /* shown by tick */ }
+    try { const c = JSON.parse(localStorage.getItem('ndt.ctl.opt') || 'null'); if (c && c.workload) o = c; } catch (_) { /* no cache */ }
+    const fresh = call('GET', '/ctl/options').then((n) => { try { if (n && n.workload) localStorage.setItem('ndt.ctl.opt', JSON.stringify(n)); } catch (_) { /* no storage */ } return n; }).catch(() => null);
+    if (!o.workload.length) { const n = await fresh; if (n && n.workload) o = n; }
     const sel = (id, v) => `<select id="${id}">${v.map((x) => `<option>${esc(x)}</option>`).join('')}</select>`;
     root.innerHTML = `<div class="alert">This page runs REAL commands on the VM, the same as typing them. Old measured data is never
       touched: the LIVE copy of the code is in ~/ndt-live and everything is written to ~/ndt-live-out and ~/ndt-live/data.</div>
@@ -131,6 +136,13 @@ export const control = {
       try { await call('POST', '/ctl/stop', { confirm: true }); $('ct-msg').textContent = 'stop sent'; }
       catch (e) { $('ct-msg').textContent = e.message; }
     };
+    fresh.then((n) => {
+      if (!n || !n.workload) return;
+      for (const [id, k] of [['ct-topo', 'topology'], ['ct-wl', 'workload'], ['ct-me', 'method']]) {
+        const el = $(id); if (!el || el.options.length === n[k].length) continue;
+        const v = el.value; el.innerHTML = n[k].map((x) => `<option>${esc(x)}</option>`).join(''); if (n[k].includes(v)) el.value = v;
+      }
+    });
     tick(); timer = setInterval(tick, 2000);
   },
   update() {},

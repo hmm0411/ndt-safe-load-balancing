@@ -47,6 +47,12 @@ export function lineChart(el, opts) {
   (opts.bands || []).forEach((b) => {
     s += `<rect class="chart-band ${b.cls || ''}" x="${X(b.x0)}" y="${PAD.t}" width="${Math.max(0, X(b.x1) - X(b.x0))}" height="${h - PAD.t - PAD.b}"/>`;
   });
+  (opts.ribbons || []).forEach((r) => {
+    let up = [], dn = [];
+    const fl = () => { if (up.length > 1) s += `<path d="M${up.join('L')}L${dn.reverse().join('L')}Z" fill="${r.color}" opacity="${r.opacity ?? 0.22}"/>`; up = []; dn = []; };
+    r.x.forEach((x, i) => { const a = r.lo[i], b = r.hi[i]; if (a == null || b == null || !Number.isFinite(a + b)) { fl(); return; } up.push(`${X(x).toFixed(1)},${Y(b).toFixed(1)}`); dn.push(`${X(x).toFixed(1)},${Y(a).toFixed(1)}`); });
+    fl();
+  });
   ticks(ylo, yhi).forEach((v) => {
     s += `<line class="chart-grid" x1="${PAD.l}" x2="${w - PAD.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="chart-axis" x="${PAD.l - 6}" y="${Y(v) + 3}" text-anchor="end">${fy(v)}</text>`;
   });
