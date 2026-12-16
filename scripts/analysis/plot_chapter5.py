@@ -37,9 +37,30 @@ LABELS = {"full": "Full", "static": "Static", "threshold": "Threshold",
           "full_analytical": "No learned outcome", "full_zero_margin": "Zero margin",
           "full_random_rank": "Random ranking", "full_no_cooldown": "No cooldown",
           "full_no_hard_gate": "No Hard Gate"}
-ACCENT = "#1f4e79"
-GRAYS = ("#4d4d4d", "#7f7f7f", "#a6a6a6", "#cccccc")
-WIN, TIE, LOSS = ACCENT, "#cfcfcf", "#a33a36"
+# validated categorical palette (8 slots, light surface): blue, orange, aqua, yellow,
+# magenta, green, violet, red. Colour follows the method, the same in every figure.
+PAL = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
+ACCENT = PAL[0]
+GRAYS = ("#4d4d4d", "#7f7f7f", "#a6a6a6", "#cccccc")   # neutral marks (diagrams, histograms)
+LOSS = PAL[7]                                          # limits, faults, U = 1 lines
+WIN, TIE, WORSE = PAL[0], "#d9d9d9", PAL[1]            # win / tie / loss bars
+CONTROLLER_COLOR = {f"c{k + 1}": PAL[k] for k in range(4)}
+METHOD_COLOR = {"full": PAL[0], "threshold": PAL[1], "forecast_only": PAL[2],
+                "ndt_no_feedback": PAL[3], "static": PAL[4], "full_analytical": PAL[5],
+                "full_zero_margin": PAL[6], "full_random_rank": PAL[7],
+                "full_no_cooldown": PAL[3], "full_no_hard_gate": PAL[7]}
+
+
+def bar_labels(ax: Any, xs: Sequence[float], vals: Sequence[float], tops: Sequence[float] | None = None,
+               fmt: str = "{:g}", size: float = 7.0, rotate: bool = False, pad: float = 0.0) -> None:
+    """Value above each bar (above the whisker when ``tops`` is given)."""
+    for i, (x, v) in enumerate(zip(xs, vals)):
+        if v is None or (isinstance(v, float) and math.isnan(v)):
+            continue
+        y = (tops[i] if tops is not None else v) + pad
+        ax.text(x, y, fmt.format(v), ha="center", va="bottom", fontsize=size,
+                rotation=90 if rotate else 0, zorder=4,
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.4, "alpha": 0.85})
 STYLE = {"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
          "axes.linewidth": 0.8, "axes.titlesize": 9.5, "legend.frameon": False,
          "savefig.dpi": 300, "savefig.bbox": "tight"}
@@ -59,14 +80,10 @@ def num(cell: Any) -> float | None:
 
 
 def colors_for(methods: Sequence[str]) -> dict[str, str]:
-    """Full in the accent, the others in grays (darkest first)."""
-    out, k = {}, 0
-    for m in methods:
-        if m == "full":
-            out[m] = ACCENT
-        else:
-            out[m] = GRAYS[min(k, len(GRAYS) - 1)]
-            k += 1
+    """Fixed colour per method (METHOD_COLOR); unknown methods take the free slots."""
+    out, free = {}, [c for c in PAL if c not in METHOD_COLOR.values()] or list(PAL)
+    for k, m in enumerate(methods):
+        out[m] = METHOD_COLOR.get(m, free[k % len(free)])
     return out
 
 
@@ -168,14 +185,30 @@ def fig_workload_bars(cells: Mapping[tuple[str, str], tuple[float, float, float]
             ax.bar(x, shown, width * 0.92, color=col[m], zorder=2,
                    label=LABELS.get(m, m) if i == 0 else None)
             if cap and med > cap:
-                ax.text(x, cap * 1.01, f"{med:g}", ha="center", va="bottom", fontsize=7)
+                ax.text(x, cap * 1.015, f"{round(med, 2):g}", ha="center", va="bottom", fontsize=7,
+                        rotation=90)
                 continue
+            clipped = bool(cap) and hi > cap
             ax.errorbar(x, med, yerr=[[med - lo], [min(hi, cap or hi) - med]], fmt="none",
-                        ecolor="black", elinewidth=0.7, capsize=1.6, zorder=3)
+                        ecolor="#333333", elinewidth=0.6, capsize=0 if clipped else 1.4, zorder=3)
+            if clipped:
+                ax.plot(x, cap, marker="^", ms=3.5, color="#333333", zorder=3)
+            top = min(hi, cap or hi)
+            if clipped:  # whisker runs off the axis: write the value inside the bar, near its top
+                ax.text(x, med - (cap or 1) * 0.02, f"{round(med, 2):g}", ha="center", va="top",
+                        fontsize=7, rotation=90, zorder=4,
+                        bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.3, "alpha": 0.85})
+                continue
+            ax.text(x, top + (cap or max(hi, 1)) * 0.015, f"{round(med, 2):g}", ha="center", va="bottom",
+                    fontsize=7, rotation=90, zorder=4,
+                    bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.3, "alpha": 0.85})
     ax.set_xticks(range(len(WORKLOADS)), [WL_LABEL.get(w, w) for w in WORKLOADS])
     ax.set_ylabel(ylabel)
     if cap:
-        ax.set_ylim(0, cap * 1.12)
+        ax.set_ylim(0, cap * 1.25)
+        if any(c[0] > cap for c in cells.values()):
+            ax.text(0.99, 0.97, "bar cut at the axis limit, its value written above it",
+                    transform=ax.transAxes, ha="right", va="top", fontsize=7, color="#555555")
     ax.set_title(title, loc="left")
     ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
     ax.legend(ncol=len(methods), loc="upper left", bbox_to_anchor=(0, -0.12), fontsize=8)
@@ -196,8 +229,8 @@ def fig_win_tie_loss(rows: Sequence[Mapping[str, str]], others: Sequence[str],
         y = len(others) - 1 - i
         ax.barh(y, w, color=WIN, label="Full better" if i == 0 else None)
         ax.barh(y, t, left=w, color=TIE, label="tie" if i == 0 else None)
-        ax.barh(y, lo, left=w + t, color=LOSS, label="Full worse" if i == 0 else None)
-        for start, size, c in ((0, w, "white"), (w, t, "black"), (w + t, lo, "white")):
+        ax.barh(y, lo, left=w + t, color=WORSE, label="Full worse" if i == 0 else None)
+        for start, size, c in ((0, w, "white"), (w, t, "black"), (w + t, lo, "black")):
             if size >= 3:
                 ax.text(start + size / 2, y, str(size), ha="center", va="center", color=c,
                         fontsize=8)
@@ -213,7 +246,7 @@ def fig_win_tie_loss(rows: Sequence[Mapping[str, str]], others: Sequence[str],
 def fig_d7(levels: Mapping[str, Mapping[str, Mapping[str, float]]], out: Path) -> list[Path]:
     """D7: left, unsafe migrations per level; right, overload time per level."""
     methods = ("full", "threshold")
-    col = {"full": ACCENT, "threshold": GRAYS[1]}
+    col = {m: METHOD_COLOR[m] for m in methods}
     names = list(levels)
     xs = [float(n.removeprefix("d7-u")) / 100 for n in names]
     fig, (a, b) = plt.subplots(1, 2, figsize=(7.6, 2.8), gridspec_kw={"wspace": 0.35})
@@ -230,7 +263,8 @@ def fig_d7(levels: Mapping[str, Mapping[str, Mapping[str, float]]], out: Path) -
         b.bar([x + off for x in xs], med, width * 0.92, color=col[m], label=LABELS[m], zorder=2)
         b.errorbar([x + off for x in xs], med, yerr=[[md - lw for md, lw in zip(med, lo)],
                                                        [h - md for md, h in zip(med, hi)]],
-                   fmt="none", ecolor="black", elinewidth=0.7, capsize=1.6, zorder=3)
+                   fmt="none", ecolor="#333333", elinewidth=0.6, capsize=1.4, zorder=3)
+        bar_labels(b, [x + off for x in xs], med, tops=hi, rotate=True, pad=3)
     for ax in (a, b):
         ax.set_xticks(xs, [f"{x:.1f}" for x in xs])
         ax.set_xlabel("destination load level (U of c2-c4)")
@@ -238,6 +272,7 @@ def fig_d7(levels: Mapping[str, Mapping[str, Mapping[str, float]]], out: Path) -
     a.set_ylabel("unsafe migrations (sum of 10 seeds)")
     a.set_title("(a) Migrations that overloaded the destination", loc="left")
     b.set_ylabel("overload time M2 (s)")
+    b.set_ylim(0, 265)
     b.set_title("(b) Overload time while no safe destination exists", loc="left")
     a.legend(loc="upper left", fontsize=8)
     return save(fig, out, "fig5_D7_safety_vs_cost")
@@ -250,12 +285,12 @@ def fig_alpha(rows: Sequence[Mapping[str, Any]], out: Path) -> list[Path]:
     fig, ax = plt.subplots(figsize=(5.2, 3.0))
     ax.plot(a, [r["test"]["coverage_one_sided"] for r in rs], "-o", color=ACCENT, ms=4,
             label="coverage (test)")
-    ax.plot(a, [r["test"]["runtime_rule"]["false_alarm_rate"] for r in rs], "-s", color=GRAYS[0],
+    ax.plot(a, [r["test"]["runtime_rule"]["false_alarm_rate"] for r in rs], "-s", color=PAL[1], lw=1.6,
             ms=4, label="false alarm rate (test)")
     ax.plot(a, [r["test"]["runtime_rule"]["missed_overload_rate"] for r in rs], "-^",
-            color=LOSS, ms=4, label="missed overload rate (test)")
+            color=PAL[5], ms=4, lw=1.6, label="missed overload rate (test)")
     ax.plot(a, [r["unseen"]["runtime_rule"]["missed_overload_rate"] for r in rs], "--^",
-            color=LOSS, ms=4, alpha=0.55, label="missed overload rate (hot-switch)")
+            color=PAL[6], ms=4, lw=1.6, label="missed overload rate (hot-switch)")
     ax.axvline(0.05, color="black", linewidth=0.7, linestyle=":")
     ax.text(0.052, 0.5, "deployed\nα = 0.05", fontsize=7.5, va="center")
     ax.set_xlabel("α of the forecast margin m_f")
@@ -271,9 +306,9 @@ def fig_alpha(rows: Sequence[Mapping[str, Any]], out: Path) -> list[Path]:
 def fig_horizon(rows: Sequence[Mapping[str, Any]], out: Path) -> list[Path]:
     """G: false alarm and missed overload (test, hot-switch) per horizon h, as bars."""
     rs = sorted(rows, key=lambda r: r["h"])
-    series = [("false alarm (test)", GRAYS[0], lambda r: r["test"]["runtime_rule"]["false_alarm_rate"]),
-              ("missed overload (test)", LOSS, lambda r: r["test"]["runtime_rule"]["missed_overload_rate"]),
-              ("missed overload (hot-switch)", GRAYS[2],
+    series = [("false alarm (test)", PAL[1], lambda r: r["test"]["runtime_rule"]["false_alarm_rate"]),
+              ("missed overload (test)", PAL[0], lambda r: r["test"]["runtime_rule"]["missed_overload_rate"]),
+              ("missed overload (hot-switch)", PAL[6],
                lambda r: r["unseen"]["runtime_rule"]["missed_overload_rate"])]
     fig, ax = plt.subplots(figsize=(5.2, 2.9))
     width = 0.26
@@ -282,7 +317,7 @@ def fig_horizon(rows: Sequence[Mapping[str, Any]], out: Path) -> list[Path]:
         vals = [get(r) for r in rs]
         ax.bar(xs, vals, width * 0.92, color=c, label=label, zorder=2)
         for x, v in zip(xs, vals):
-            ax.text(x, v + 0.01, f"{v:.2f}", ha="center", va="bottom", fontsize=7)
+            ax.text(x, v + 0.01, f"{v:.2f}", ha="center", va="bottom", fontsize=7.5)
     ax.set_xticks(range(len(rs)), [f"h = {r['h']} s" + (" (deployed)" if r["h"] == 3 else "")
                                    for r in rs])
     ax.set_ylabel("rate")
@@ -306,9 +341,12 @@ def fig_oracle(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
         for j, k in enumerate(ranks):
             xs = [i + (j - (len(ranks) - 1) / 2) * width for i in range(len(ws))]
             vals = [data[w].get(k, math.nan) for w in ws]
-            ax.bar(xs, vals, width * 0.92, color=ACCENT if k == 1 else GRAYS[min(j - 1, 3)],
+            ax.bar(xs, vals, width * 0.92, color=PAL[j % len(PAL)],
                    label=f"rank {k}" + (" (Full's choice)" if k == 1 else ""), zorder=2)
+            bar_labels(ax, xs, vals, fmt="{:.3f}" if ax is a else "{:g}", size=6.5, rotate=True,
+                       pad=0.002 if ax is a else 0.5)
         ax.set_xticks(range(len(ws)), [WL_LABEL.get(w, w) for w in ws])
+        ax.set_ylim(0, ax.get_ylim()[1] * 1.18)
         ax.set_ylabel(ylabel)
         ax.set_title(title, loc="left")
         ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
@@ -321,7 +359,7 @@ def fig_mu_errors(errors: Sequence[float], m_u: float, out: Path) -> list[Path]:
     """Histogram of e = observed - predicted U_dst of executed migrations, with q95 and m_U."""
     q = sorted(errors)[min(len(errors), math.ceil((len(errors) + 1) * 0.95)) - 1]
     fig, ax = plt.subplots(figsize=(5.6, 2.8))
-    ax.hist(errors, bins=30, color=GRAYS[2], edgecolor="white", linewidth=0.4, zorder=2)
+    ax.hist(errors, bins=30, color="#9dc3ee", edgecolor="white", linewidth=0.4, zorder=2)
     ax.axvline(0, color="black", linewidth=0.7)
     ax.axvline(q, color=ACCENT, linewidth=1.4, label=f"95th percentile of e = {q:.3f}")
     ax.axvline(m_u, color=LOSS, linewidth=1.4, linestyle="--", label=f"deployed margin m_U = {m_u:.3f}")
@@ -345,10 +383,8 @@ def fig_d1_timeline(eps: Sequence[Mapping[str, Any]], controller: str, out: Path
         for cid in ep["controllers"]:
             u = [ep["frames"]["u"][cid][i] for i in keep]
             is_c = cid == controller
-            ax.plot(t, u, color=ACCENT if is_c else GRAYS[2], linewidth=1.4 if is_c else 0.8,
-                    label=f"{cid} (twin view)" if is_c else (
-                        "other controllers" if cid == next(c for c in ep["controllers"] if c != controller)
-                        else None), zorder=3 if is_c else 2)
+            ax.plot(t, u, color=CONTROLLER_COLOR.get(cid, GRAYS[1]), linewidth=1.6 if is_c else 0.9,
+                    label=f"{cid} (twin view)" if is_c else cid, zorder=3 if is_c else 2)
         f = (ep.get("faults") or {}).get("spec") or {}
         if f.get("window"):
             ax.axvspan(*f["window"], color="#f2d7d5", zorder=0, label="fault window (telemetry frozen)")
@@ -412,21 +448,23 @@ def fig_forecast_skill(skill: Mapping[str, Any], out: Path) -> list[Path]:
     cats = list(skill["test"]) + list(skill["unseen"])
     data = {**skill["test"], **skill["unseen"]}
     models = ["xgboost", "random_forest", "linear_regression", "moving_average_w3"]
-    col = {"xgboost": ACCENT, "random_forest": GRAYS[0], "linear_regression": GRAYS[1],
-           "moving_average_w3": GRAYS[3]}
+    col = {"xgboost": PAL[0], "random_forest": PAL[1], "linear_regression": PAL[2],
+           "moving_average_w3": PAL[4]}
     fig, ax = plt.subplots(figsize=(7.2, 3.0))
     width = 0.8 / len(models)
     for k, m in enumerate(models):
         xs = [i + (k - (len(models) - 1) / 2) * width for i in range(len(cats))]
-        ax.bar(xs, [data[c][m] for c in cats], width * 0.92, color=col[m], label=MODEL_LABEL[m], zorder=2)
-    ax.axhline(1.0, color="black", linewidth=0.8, linestyle="--", zorder=3)
-    ax.text(-0.45, 1.02, "persistence = 1", ha="left", va="bottom", fontsize=7.5)
+        vals = [data[c][m] for c in cats]
+        ax.bar(xs, vals, width * 0.92, color=col[m], label=MODEL_LABEL[m], zorder=2)
+        bar_labels(ax, xs, vals, fmt="{:.2f}", size=6.8, rotate=True, pad=0.02)
+    ax.axhline(1.0, color="black", linewidth=0.8, linestyle="--", zorder=1, label="Persistence = 1")
+    ax.set_ylim(0, 1.8)
     ax.axvspan(len(skill["test"]) - 0.5, len(cats) - 0.5, color="#f2f2f2", zorder=0)
     ax.set_xticks(range(len(cats)), [c + (" (unseen)" if c in skill["unseen"] else "") for c in cats])
     ax.set_ylabel("RMSE / RMSE of persistence")
     ax.set_title("Forecast error relative to persistence, per workload (lower is better)", loc="left")
     ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
-    ax.legend(ncol=4, loc="upper left", bbox_to_anchor=(0, -0.12), fontsize=8)
+    ax.legend(ncol=5, loc="upper left", bbox_to_anchor=(0, -0.12), fontsize=7.5)
     return save(fig, out, "fig5_forecast_skill")
 
 
@@ -438,14 +476,15 @@ def fig_forecast_coverage(cov: Mapping[str, Any], out: Path) -> list[Path]:
     cats += [("unseen", "hot-switch", "hot-switch\n(unseen)")]
     vals = [sp[s]["runtime"][w]["coverage_one_sided"] for s, w, _ in cats]
     fig, ax = plt.subplots(figsize=(7.0, 2.9))
-    bars = ax.bar(range(len(cats)), vals, 0.6, color=[GRAYS[2]] + [ACCENT] * 4 + [GRAYS[0]], zorder=2)
+    bars = ax.bar(range(len(cats)), vals, 0.6, color=[PAL[6]] + [PAL[0]] * 4 + [PAL[1]], zorder=2)
     for b, v in zip(bars, vals):
-        ax.text(b.get_x() + b.get_width() / 2, v - 0.012, f"{v:.3f}", ha="center", va="top",
-                fontsize=7.5, color="white")
-    ax.axhline(0.95, color=LOSS, linewidth=0.8, linestyle="--", zorder=1)
-    ax.text(len(cats) - 0.5, 0.955, "target 0.95", ha="right", va="bottom", fontsize=7.5, color=LOSS)
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.006, f"{v:.3f}", ha="center", va="bottom",
+                fontsize=8, zorder=4,
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.4, "alpha": 0.9})
+    ax.axhline(0.95, color="black", linewidth=0.8, linestyle="--", zorder=3)
+    ax.text(len(cats) - 0.55, 0.953, "target 0.95", ha="right", va="bottom", fontsize=7.5)
     ax.set_xticks(range(len(cats)), [c[2] for c in cats])
-    ax.set_ylim(0.6, 1.03)
+    ax.set_ylim(0.6, 1.04)
     ax.set_ylabel("coverage P(U <= U_hat + m_f)")
     ax.set_title(f"Coverage of the forecast margin m_f = {cov['m_f_global']:.3f} at run time", loc="left")
     ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
@@ -456,6 +495,8 @@ def fig_feature_importance(fi: Mapping[str, float], out: Path, top: int = 10) ->
     items = sorted(fi.items(), key=lambda kv: kv[1], reverse=True)[:top][::-1]
     fig, ax = plt.subplots(figsize=(5.6, 0.28 * top + 0.8))
     ax.barh([k for k, _ in items], [v for _, v in items], color=ACCENT, zorder=2)
+    for k, v in items:
+        ax.text(v, k, f" {v:.3f}", va="center", fontsize=6.5)
     ax.set_xlabel("importance (XGBoost gain, normalised)")
     ax.set_title(f"Top {top} features of the load forecaster", loc="left")
     ax.grid(axis="x", linewidth=0.4, color="#e3e3e3", zorder=0)
@@ -468,11 +509,13 @@ def fig_outcome_models(test: Mapping[str, Any], margin: Mapping[str, Any], out: 
     vals = [test["metrics"][m]["u_dst_post"]["rmse"] for m in models]
     fig, ax = plt.subplots(figsize=(5.2, 2.6))
     bars = ax.bar(range(len(models)), vals, 0.55,
-                  color=[ACCENT if m == margin.get("deployed_model") else GRAYS[1] for m in models], zorder=2)
+                  color=[{"analytical": PAL[5], "hybrid_rf": PAL[1], "direct_rf": PAL[0]}.get(m, PAL[2])
+                         for m in models], zorder=2)
     for b, v in zip(bars, vals):
         ax.text(b.get_x() + b.get_width() / 2, v + 0.002, f"{v:.3f}", ha="center", va="bottom", fontsize=8)
     ax.set_xticks(range(len(models)), [MODEL_LABEL.get(m, m) for m in models])
     ax.set_ylabel("RMSE of U_dst after migration")
+    ax.set_ylim(0, max(vals) * 1.15)
     ax.set_title(f"Post-migration outcome model, test set (n = {test['n']} migrations)", loc="left")
     ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
     return save(fig, out, "fig5_outcome_models")
@@ -509,13 +552,16 @@ def fig_horizon_budget(fids: Mapping[str, Mapping[str, Any]], deployed_h: int,
     names = list(fids)
     parts = [horizon_budget(fids[n]) for n in names]
     fig, ax = plt.subplots(figsize=(6.4, 1.2 + 0.45 * len(names)))
-    labels = ("collection", "decision", "transaction")
-    colors = (GRAYS[1], LOSS, ACCENT)
+    labels = ("collection", "decision (under 11 ms, too thin to see)", "transaction")
+    colors = (PAL[2], PAL[7], PAL[0])
     for i, p in enumerate(parts):
         left = 0.0
         for k in range(3):
             ax.barh(i, p[k], 0.5, left=left, color=colors[k], label=labels[k] if i == 0 else None,
                     zorder=2)
+            if p[k] >= 0.3:
+                ax.text(left + p[k] / 2, i, f"{p[k]:.2f} s", ha="center", va="center", fontsize=7.5,
+                        color="white" if k == 2 else "black")
             left += p[k]
         ax.text(left + 0.04, i, f"{left:.2f} s -> h = {p[3]}", va="center", fontsize=7.5)
     ax.axvline(deployed_h, color="black", linewidth=0.8, linestyle="--", zorder=3)
@@ -545,8 +591,10 @@ def fig_r95_proxy(fids: Mapping[str, Mapping[str, Any]], out: Path) -> list[Path
         hi = [max(0.0, (r["p95_ms"] or 0.0) - (r["median_ms"] or 0.0)) for r in rows]
         rho = fids[n]["r95_proxy"]["spearman_u_vs_response_p95"]
         ax.bar(xs, med, width * 0.9, yerr=[[0.0] * len(rows), hi], capsize=2,
-               color=ACCENT if k == 0 else GRAYS[1], error_kw={"linewidth": 0.7},
+               color=PAL[k], error_kw={"linewidth": 0.7},
                label=f"{n} (Spearman rho = {rho:.2f})", zorder=2)
+        bar_labels(ax, xs, med, tops=[m + h for m, h in zip(med, hi)], fmt="{:.2f}", size=6.5,
+                   pad=0.02)
     ax.set_xticks(range(len(cats)), cats)
     ax.set_xlabel("controller utilization U")
     ax.set_ylabel("response_p95_ms (ms)")
@@ -572,7 +620,7 @@ def seed_ranges(stab: Mapping[str, Any], model: str) -> dict[str, tuple[float, f
 
 def fig_seed_stability(stab: Mapping[str, Any], out: Path) -> list[Path]:
     """RMSE / persistence of RF and XGBoost refitted with 5 random_state values."""
-    models = [("xgboost", ACCENT, "XGBoost (deployed)"), ("random_forest", GRAYS[1], "Random forest")]
+    models = [("xgboost", PAL[0], "XGBoost (deployed)"), ("random_forest", PAL[1], "Random forest")]
     data = {m: seed_ranges(stab, m) for m, _, _ in models}
     cats = [w for w in WORKLOADS if w in data["xgboost"]] + ["hot-switch"]
     fig, ax = plt.subplots(figsize=(6.6, 2.9))
@@ -584,6 +632,7 @@ def fig_seed_stability(stab: Mapping[str, Any], out: Path) -> list[Path]:
                [data[m][w][2] - data[m][w][0] for w in cats]]
         ax.bar(xs, vals, width * 0.92, yerr=err, capsize=2, color=c, label=label,
                error_kw={"linewidth": 0.7}, zorder=2)
+        bar_labels(ax, xs, vals, tops=[data[m][w][2] for w in cats], fmt="{:.2f}", size=6.5, pad=0.02)
     ax.axhline(1.0, color="black", linewidth=0.8, linestyle="--", zorder=3)
     ax.axvspan(len(cats) - 1.5, len(cats) - 0.5, color="#f2f2f2", zorder=0)
     ax.set_xticks(range(len(cats)), [c + (" (unseen)" if c == "hot-switch" else "") for c in cats])
@@ -624,7 +673,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                                50, args.out, "fig5_B_overload_by_workload")
     paths += fig_workload_bars(summary_cells(b_sum, "overload_exposure_us"), b_methods,
                                "overload exposure (U-s above 1)",
-                               "Overload severity per workload, Full vs. baselines (4 controllers, 40 switches)", 3, args.out,
+                               "Overload severity per workload, Full vs. baselines (4 controllers, 40 switches)", 4, args.out,
                                "fig5_B_exposure_by_workload")
     b_eps = read_csv(camp / "episodes_B.csv")
     paths += fig_win_tie_loss(b_eps, ["static", "forecast_only", "threshold", "ndt_no_feedback"],

@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from scripts.analysis.campaign_report import ACCENT, GRAY, STYLE, _value  # noqa: E402
+from scripts.analysis.campaign_report import ACCENT, STYLE, _value  # noqa: E402
 from src.experiments.final_evaluation.stats import (  # noqa: E402
     exact_signed_rank_p,
     holm,
@@ -231,11 +231,13 @@ def ablations(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
 def plot_d7(result: Mapping[str, Any], path: Path) -> None:
     levels = [v["level"] for v in result.values()]
     fig, ax = plt.subplots(figsize=(3.4, 2.3))
-    for m, color, marker, label in (("threshold", GRAY, "s", "Threshold"),
-                                    ("full", ACCENT, "o", "Full")):
+    # Full first (solid, filled), Threshold on top (dashed, hollow) so both stay visible at 0
+    for m, color, marker, label, style, face, z in (
+            ("full", ACCENT, "o", "Full", "-", ACCENT, 2),
+            ("threshold", "#f47230", "s", "Threshold", "--", "white", 3)):
         ys = [v[m]["episodes_with_unsafe"] for v in result.values()]
-        ax.plot(levels, ys, color=color, marker=marker, linewidth=1.2, markersize=4,
-                label=label)
+        ax.plot(levels, ys, color=color, marker=marker, linewidth=1.4, markersize=5,
+                linestyle=style, markerfacecolor=face, label=label, zorder=z)
     ax.set_xlabel("Destination load level (U of c2-c4)")
     ax.set_ylabel("Episodes with an overloaded\ndestination (of 10)")
     ax.set_xticks(levels)

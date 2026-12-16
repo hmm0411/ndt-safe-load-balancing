@@ -27,12 +27,12 @@ if str(ROOT) not in sys.path:
 import yaml  # noqa: E402
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 
-from scripts.analysis.plot_chapter5 import ACCENT, GRAYS, LOSS, STYLE, plt, save  # noqa: E402
+from scripts.analysis.plot_chapter5 import ACCENT, GRAYS, LOSS, PAL, STYLE, plt, save  # noqa: E402
 
 from src.common.enums import TransactionState  # noqa: E402
 
 LIGHT = "#e8eef5"   # light tint of the accent for the boxes of the decision path
-CONTROLLER_COLORS = (ACCENT, GRAYS[0], GRAYS[1], GRAYS[2])
+CONTROLLER_COLORS = PAL[:4]   # one distinct colour per controller, as in every chart
 
 
 # ---------------------------------------------------------------- drawing helpers
