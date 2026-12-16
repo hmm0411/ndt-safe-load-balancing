@@ -172,6 +172,7 @@ def fig_workload_bars(cells: Mapping[tuple[str, str], tuple[float, float, float]
                       out: Path, name: str) -> list[Path]:
     """Grouped bars per workload: median, whisker = min-max over seeds; bars above ``cap``
     are cut at the cap and carry their value."""
+    cap_value = cap if cap is not None else 0.0
     col = colors_for(methods)
     fig, ax = plt.subplots(figsize=(7.2, 3.0))
     width = 0.8 / len(methods)
@@ -181,32 +182,32 @@ def fig_workload_bars(cells: Mapping[tuple[str, str], tuple[float, float, float]
                 continue
             med, lo, hi = cells[(m, w)]
             x = i + (k - (len(methods) - 1) / 2) * width
-            shown = min(med, cap) if cap else med
+            shown = min(med, cap_value) if cap_value else med
             ax.bar(x, shown, width * 0.92, color=col[m], zorder=2,
                    label=LABELS.get(m, m) if i == 0 else None)
-            if cap and med > cap:
-                ax.text(x, cap * 1.015, f"{round(med, 2):g}", ha="center", va="bottom", fontsize=7,
+            if cap_value and med > cap_value:
+                ax.text(x, cap_value * 1.015, f"{round(med, 2):g}", ha="center", va="bottom", fontsize=7,
                         rotation=90)
                 continue
-            clipped = bool(cap) and hi > cap
-            ax.errorbar(x, med, yerr=[[med - lo], [min(hi, cap or hi) - med]], fmt="none",
+            clipped = bool(cap_value) and hi > cap_value
+            ax.errorbar(x, med, yerr=[[med - lo], [min(hi, cap_value or hi) - med]], fmt="none",
                         ecolor="#333333", elinewidth=0.6, capsize=0 if clipped else 1.4, zorder=3)
             if clipped:
-                ax.plot(x, cap, marker="^", ms=3.5, color="#333333", zorder=3)
-            top = min(hi, cap or hi)
+                ax.plot(x, cap_value, marker="^", ms=3.5, color="#333333", zorder=3)
+            top = min(hi, cap_value or hi)
             if clipped:  # whisker runs off the axis: write the value inside the bar, near its top
-                ax.text(x, med - (cap or 1) * 0.02, f"{round(med, 2):g}", ha="center", va="top",
+                ax.text(x, med - (cap_value or 1) * 0.02, f"{round(med, 2):g}", ha="center", va="top",
                         fontsize=7, rotation=90, zorder=4,
                         bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.3, "alpha": 0.85})
                 continue
-            ax.text(x, top + (cap or max(hi, 1)) * 0.015, f"{round(med, 2):g}", ha="center", va="bottom",
+            ax.text(x, top + (cap_value or max(hi, 1)) * 0.015, f"{round(med, 2):g}", ha="center", va="bottom",
                     fontsize=7, rotation=90, zorder=4,
                     bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.3, "alpha": 0.85})
     ax.set_xticks(range(len(WORKLOADS)), [WL_LABEL.get(w, w) for w in WORKLOADS])
     ax.set_ylabel(ylabel)
-    if cap:
-        ax.set_ylim(0, cap * 1.25)
-        if any(c[0] > cap for c in cells.values()):
+    if cap_value:
+        ax.set_ylim(0, cap_value * 1.25)
+        if any(c[0] > cap_value for c in cells.values()):
             ax.text(0.99, 0.97, "bar cut at the axis limit, its value written above it",
                     transform=ax.transAxes, ha="right", va="top", fontsize=7, color="#555555")
     ax.set_title(title, loc="left")
@@ -495,8 +496,8 @@ def fig_feature_importance(fi: Mapping[str, float], out: Path, top: int = 10) ->
     items = sorted(fi.items(), key=lambda kv: kv[1], reverse=True)[:top][::-1]
     fig, ax = plt.subplots(figsize=(5.6, 0.28 * top + 0.8))
     ax.barh([k for k, _ in items], [v for _, v in items], color=ACCENT, zorder=2)
-    for k, v in items:
-        ax.text(v, k, f" {v:.3f}", va="center", fontsize=6.5)
+    for i, (k, v) in enumerate(items):
+        ax.text(v, i, f" {v:.3f}", va="center", fontsize=6.5)
     ax.set_xlabel("importance (XGBoost gain, normalised)")
     ax.set_title(f"Top {top} features of the load forecaster", loc="left")
     ax.grid(axis="x", linewidth=0.4, color="#e3e3e3", zorder=0)
