@@ -63,8 +63,12 @@ LABELS = {"full": "Full", "static": "Static", "threshold": "Threshold",
           "full_analytical": "No learned outcome", "full_zero_margin": "Zero margin",
           "full_random_rank": "Random ranking", "full_no_cooldown": "No cooldown"}
 WORKLOADS = ("stable", "gradual", "burst", "oscillating", "hot_switch")
-# print-safe: baselines in grays, Full in the one accent (identity is on the axis labels)
-GRAY, ACCENT = "#7f7f7f", "#1f4e79"
+# Same validated palette as scripts/analysis/plot_chapter5.py: one fixed colour per method.
+GRAY, ACCENT = "#7f7f7f", "#257de0"
+METHOD_COLOR = {"full": "#257de0", "threshold": "#f47230", "forecast_only": "#00b894",
+                "ndt_no_feedback": "#f2a600", "static": "#ee7fac", "full_analytical": "#008a17",
+                "full_zero_margin": "#6a4ce2", "full_random_rank": "#ec4647",
+                "full_no_cooldown": "#f2a600"}
 STYLE = {"font.size": 8, "axes.spines.top": False, "axes.spines.right": False,
          "axes.linewidth": 0.8, "savefig.dpi": 300, "savefig.bbox": "tight"}
 
@@ -180,7 +184,7 @@ def plot_primary(rows: Sequence[Mapping[str, str]], methods: Sequence[str], path
         for i, m in enumerate(methods):
             vals = sorted(v for r in rows if r["method"] == m and r["workload"] == w
                           for v in [_value(r.get(PRIMARY))] if v is not None)
-            color = ACCENT if m == methods[0] else GRAY
+            color = METHOD_COLOR.get(m, GRAY)
             xs = [i + 0.18 * ((k % 5) - 2) / 2 for k in range(len(vals))]
             ax.scatter(xs, vals, s=9, color=color, linewidths=0, zorder=2)
             if vals:

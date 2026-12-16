@@ -50,7 +50,10 @@ class PlotFinalTest(unittest.TestCase):
             made = (pf.fig_m2_audit(episodes, out) + pf.fig_status_mix(rows, rows, out)
                     + pf.fig_vx_d8(rows, out) + pf.fig_vx_cooldown(rows, out)
                     + pf.fig_vl_feedback(groups, out))
-            self.assertEqual(len(made), 10)
+            # status mix is two figures (methods, D7 levels): 6 figures x (pdf, png)
+            self.assertEqual(len(made), 12)
+            self.assertTrue({"fig5_status_mix_methods.png", "fig5_status_mix_d7.png"}
+                            <= {p.name for p in made})
             self.assertTrue(all(p.exists() and p.stat().st_size > 0 for p in made))
 
 

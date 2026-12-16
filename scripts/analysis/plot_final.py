@@ -33,7 +33,9 @@ import yaml  # noqa: E402
 
 from scripts.analysis.plot_chapter5 import (  # noqa: E402
     ACCENT,
-    GRAYS,
+    METHOD_COLOR,
+    PAL,
+    bar_labels,
     LABELS,
     LOSS,
     STYLE,
@@ -55,7 +57,8 @@ STATUS_GROUPS = (("executed", ("COMMITTED", "RESTORED")), ("no risk", ("NO_RISK"
                  ("no safe action", ("NO_SAFE_ACTION",)),
                  ("no beneficial action", ("NO_BENEFICIAL_ACTION",)),
                  ("stale decision aborted", ("ABORT_STALE_DECISION",)))
-STATUS_COLORS = (ACCENT, "#d9d9d9", "#b3b3b3", "#8c8c8c", "#c9a227", LOSS, "#6b8fb3", "#4d4d4d")
+STATUS_COLORS = (PAL[0], "#d9d9d9", PAL[3], PAL[2], PAL[4], PAL[7], PAL[6], PAL[1])
+V2_COLOR = {**METHOD_COLOR, "full_rk3": PAL[5], "full_cv2": PAL[6]}
 EXTRA_LABELS = {**LABELS, "full_cv2": "State-aware cooldown", "full_rk3": "Recovery Gate v2"}
 
 
@@ -115,12 +118,12 @@ def fig_m2_audit(episodes: Sequence[Mapping[str, Any]], out: Path) -> list[Path]
     d3 = [e for e in episodes if e["workload"] == "d3"]
     rest = [e for e in episodes if e["workload"] != "d3"]
     ax.scatter([e["m2_count_s"] for e in rest], [e["m2_dt_s"] for e in rest], s=9,
-               color=GRAYS[1], alpha=0.6, linewidths=0, label=f"all other episodes ({len(rest)})",
+               color=PAL[0], alpha=0.5, linewidths=0, label=f"all other episodes ({len(rest)})",
                zorder=2)
     for e in d3:
-        ax.plot([e["m2_count_s"]] * 2, [e["m2_dt_s"], e["m2_upper_s"]], color=LOSS,
+        ax.plot([e["m2_count_s"]] * 2, [e["m2_dt_s"], e["m2_upper_s"]], color=PAL[7],
                 linewidth=0.6, alpha=0.6, zorder=2)
-    ax.scatter([e["m2_count_s"] for e in d3], [e["m2_dt_s"] for e in d3], s=14, color=LOSS,
+    ax.scatter([e["m2_count_s"] for e in d3], [e["m2_dt_s"] for e in d3], s=14, color=PAL[7],
                linewidths=0, label=f"controller stopped fault ({len(d3)}), bar to upper bound",
                zorder=3)
     top = max([e["m2_upper_s"] for e in episodes] + [1.0]) * 1.04
@@ -131,40 +134,54 @@ def fig_m2_audit(episodes: Sequence[Mapping[str, Any]], out: Path) -> list[Path]
     ax.set_aspect("equal")
     ax.set_xlabel("M2 counted, 1 s per overloaded snapshot (s)")
     ax.set_ylabel("M2 over real snapshot intervals (s)")
-    ax.legend(fontsize=7, loc="upper left")
+    ax.legend(fontsize=7, loc="lower right")
     ax.set_title("Overload time: 1 s per snapshot vs. real snapshot intervals", loc="left")
     return save(fig, out, "fig5_M2_audit")
 
 
+def _status_panel(data: Mapping[str, Sequence[float]], names: Sequence[str], title: str,
+                  out: Path, name: str) -> list[Path]:
+    """One stacked bar per row (share of decision outcomes), share written on each segment
+    of at least 4 %."""
+    fig, ax = plt.subplots(figsize=(7.0, 0.55 * len(data) + 1.6))
+    fig.subplots_adjust(left=0.2, bottom=0.36 if len(data) < 5 else 0.3)
+    left = [0.0] * len(data)
+    for j, ((gname, _), color) in enumerate(zip(STATUS_GROUPS, STATUS_COLORS)):
+        vals = [shares[j] for shares in data.values()]
+        ax.barh(range(len(data)), vals, left=left, color=color, height=0.62,
+                edgecolor="white", linewidth=0.6, label=gname)
+        for i, (l0, v) in enumerate(zip(left, vals)):
+            if v >= 0.04:
+                dark = color in (PAL[0], PAL[6], PAL[7])
+                ax.text(l0 + v / 2, i, f"{v * 100:.0f}%", ha="center", va="center", fontsize=7,
+                        color="white" if dark else "black")
+        left = [a + v for a, v in zip(left, vals)]
+    ax.set_yticks(range(len(data)), names)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1)
+    ax.set_title(title, loc="left")
+    ax.set_xlabel("share of decisions")
+    fig.legend(ncol=4, loc="lower left", bbox_to_anchor=(0.02, 0.0), fontsize=7)
+    return save(fig, out, name)
+
+
 def fig_status_mix(b_rows: Sequence[Mapping[str, str]], d_rows: Sequence[Mapping[str, str]],
                    out: Path) -> list[Path]:
-    """Share of decision outcomes: plan B per method (5 workloads pooled) and D7 per level."""
+    """Share of decision outcomes, as two separate figures: plan B per method (5 workloads
+    pooled) and D7 per destination level (Full)."""
     b = status_shares(b_rows, "method", [m for m in B_METHODS if m != "static"])
     full_d7 = [r for r in d_rows if r["method"] == "full" and r["workload"].startswith("d7-")
                and r["episode_id"].startswith("D-")]
     levels = sorted({r["workload"] for r in full_d7})
     d7 = status_shares(full_d7, "workload", levels)
-    panels = [("(a) Normal operation, 5 workloads pooled", b, [label(m) for m in b]),
-              ("(b) Full, destinations preloaded to a fixed load", d7,
-               [f"dest. load {lvl.split('-u')[1][0]}.{lvl.split('-u')[1][1:]}" for lvl in d7])]
-    fig, axes = plt.subplots(1, 2, figsize=(7.6, 2.8), sharex=True)
-    # bottom room for ticks and x label, so the legend below never covers them
-    fig.subplots_adjust(wspace=0.42, bottom=0.24)
-    for ax, (title, data, names) in zip(axes, panels):
-        left = [0.0] * len(data)
-        for j, ((name, _), color) in enumerate(zip(STATUS_GROUPS, STATUS_COLORS)):
-            vals = [shares[j] for shares in data.values()]
-            ax.barh(range(len(data)), vals, left=left, color=color, height=0.62,
-                    edgecolor="white", linewidth=0.6, label=name)
-            left = [a + v for a, v in zip(left, vals)]
-        ax.set_yticks(range(len(data)), names)
-        ax.invert_yaxis()
-        ax.set_xlim(0, 1)
-        ax.set_title(title, loc="left")
-        ax.set_xlabel("share of decisions")
-    handles, labels_ = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels_, ncol=4, loc="upper left", bbox_to_anchor=(0.02, 0.0), fontsize=7)
-    return save(fig, out, "fig5_status_mix")
+    paths = _status_panel(b, [label(m) for m in b],
+                          "Decision outcomes in normal operation (5 workloads pooled, 50 runs each)",
+                          out, "fig5_status_mix_methods")
+    paths += _status_panel(d7, [f"destination load {lvl.split('-u')[1][0]}.{lvl.split('-u')[1][1:]}"
+                                for lvl in d7],
+                           "Decision outcomes of Full, destinations preloaded (10 runs each)",
+                           out, "fig5_status_mix_d7")
+    return paths
 
 
 def _bars(ax: Any, groups: Sequence[str], series: Sequence[tuple[str, str, Sequence[Any]]]
@@ -178,8 +195,11 @@ def _bars(ax: Any, groups: Sequence[str], series: Sequence[tuple[str, str, Seque
         lo = [c[0] - c[1] if c else 0.0 for c in cells]
         hi = [c[2] - c[0] if c else 0.0 for c in cells]
         ax.bar(xs, med, width * 0.92, color=color, label=lab, zorder=2)
-        ax.errorbar(xs, med, yerr=[lo, hi], fmt="none", ecolor="black", elinewidth=0.7,
-                    capsize=1.6, zorder=3)
+        ax.errorbar(xs, med, yerr=[lo, hi], fmt="none", ecolor="#333333", elinewidth=0.6,
+                    capsize=1.4, zorder=3)
+        tops = [m + h for m, h in zip(med, hi)]
+        span = max(tops + [1e-9])
+        bar_labels(ax, xs, [round(v, 2) for v in med], tops=tops, fmt="{:g}", size=7, pad=span * 0.02)
     ax.set_xticks(range(len(groups)), groups)
     ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
 
@@ -187,7 +207,7 @@ def _bars(ax: Any, groups: Sequence[str], series: Sequence[tuple[str, str, Seque
 def fig_vx_d8(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
     """d8: time from the last freeze to the first decision with a forecast, c2 overload after
     the fault, and M2, Full (v1) vs Recovery Gate v2 (median, min-max over 10 seeds)."""
-    methods = (("full", GRAYS[1]), ("full_rk3", ACCENT))
+    methods = (("full", V2_COLOR["full"]), ("full_rk3", V2_COLOR["full_rk3"]))
     metrics = (("passed the Hard Gate\nin the window (share)", gate_share),
                ("ready after the\nlast freeze (s)", lambda r: gate_value(r, "ready_after_fault_s")),
                ("c2 overload after\nthe fault (s)",
@@ -215,7 +235,8 @@ def fig_vx_d8(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
 def fig_vx_cooldown(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
     """M2 (median, min-max) and total migrations per workload for fixed, state-aware and no
     cooldown on the same seeds; ping-pongs written above the migration bars."""
-    methods = (("full", GRAYS[1]), ("full_cv2", ACCENT), ("full_no_cooldown", GRAYS[3]))
+    methods = (("full", V2_COLOR["full"]), ("full_cv2", V2_COLOR["full_cv2"]),
+               ("full_no_cooldown", V2_COLOR["full_no_cooldown"]))
     wls = ("gradual", "oscillating", "hot_switch")
     names = [w.replace("_", "-") for w in wls]
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.4, 2.7))
@@ -232,11 +253,11 @@ def fig_vx_cooldown(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
             pp = int(sum(num(r["ping_pongs"]) or 0.0 for r in mine))
             x = j + (i - (len(methods) - 1) / 2) * width
             a2.bar(x, mig, width * 0.92, color=c, zorder=2)
-            if pp:
-                a2.text(x, mig, f"{pp} ping-pong", ha="center", va="bottom", fontsize=6.5,
-                        color=LOSS)
+            a2.text(x, mig + 0.8, f"{mig:g}" + (f"\n({pp} ping-pong)" if pp else ""),
+                    ha="center", va="bottom", fontsize=6.5)
     a2.set_xticks(range(len(wls)), names)
     a2.set_ylabel("migrations (10 episodes)")
+    a2.set_ylim(0, a2.get_ylim()[1] * 1.2)
     a2.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
     handles, names_ = a1.get_legend_handles_labels()
     fig.legend(handles, names_, ncol=3, loc="upper left", bbox_to_anchor=(0.02, 0.02),
@@ -251,7 +272,7 @@ def fig_vl_feedback(groups: Mapping[str, Mapping[str, Any]], out: Path) -> list[
     fixed (NDT no feedback) vs adaptive (Full), per workload."""
     phases = ("30-300", "300-600", "600-900", "900-end")
     wls = ("oscillating", "hot_switch")
-    methods = (("ndt_no_feedback", GRAYS[1]), ("full", ACCENT))
+    methods = (("ndt_no_feedback", PAL[1]), ("full", PAL[0]))
     fig, axes = plt.subplots(2, 2, figsize=(7.4, 4.4), sharex=True)
     for col, w in enumerate(wls):
         for m, c in methods:
@@ -259,13 +280,24 @@ def fig_vl_feedback(groups: Mapping[str, Mapping[str, Any]], out: Path) -> list[
             if not g:
                 continue
             axes[0][col].plot(phases, [v if v is not None else float("nan")
-                                       for v in g["mf_by_phase"]], marker="o", markersize=3,
-                              color=c, label=label(m))
-            axes[1][col].plot(phases, g["m2_by_phase"], marker="o", markersize=3, color=c)
+                                       for v in g["mf_by_phase"]], marker="o" if m == "full" else "s",
+                              markersize=4, color=c, linewidth=1.6,
+                              linestyle="-" if m == "full" else "--",
+                              label=label(m) + (" (fixed margins)" if m != "full" else " (adaptive)"))
+            axes[1][col].plot(phases, g["m2_by_phase"], marker="o" if m == "full" else "s",
+                              markersize=4, color=c, linewidth=1.6,
+                              linestyle="-" if m == "full" else "--")
+            for x, v in enumerate(g["m2_by_phase"]):
+                if not v:
+                    continue
+                axes[1][col].annotate(f"{v:g}", (x, v), textcoords="offset points",
+                                      xytext=(6 if m == "full" else -6, 4), ha="left" if m == "full" else "right", fontsize=6.5)
         axes[0][col].set_title(w.replace("_", "-"), loc="left")
         for row in (0, 1):
             axes[row][col].grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
         axes[1][col].set_xlabel("phase (s since workload start)")
+        for row in (0, 1):
+            axes[row][col].margins(x=0.12)
     axes[0][0].set_ylabel("forecast margin m_f\n(largest controller)")
     axes[1][0].set_ylabel("overload time in phase (s)")
     axes[0][0].legend(fontsize=7)
@@ -292,8 +324,7 @@ def fig_workloads(runs: Path, capacity: Mapping[str, float], out: Path,
         samples = [(t, u) for t, u in samples if t <= end]
         for k, cid in enumerate(sorted(capacity)):
             ax.plot([t for t, _ in samples], [u.get(cid, float("nan")) for _, u in samples],
-                    color=ACCENT if cid == "c1" else GRAYS[min(k, 3)],
-                    linewidth=1.1 if cid == "c1" else 0.7, label=cid)
+                    color=PAL[k % len(PAL)], linewidth=1.1, label=cid)
         ax.axhline(1.0, color=LOSS, linewidth=0.6, linestyle=":")
         ax.axvspan(0, 30, color="#eeeeee", zorder=0)
         ax.set_title(w.replace("_", "-"), loc="left")
@@ -326,7 +357,7 @@ def fig_data_age(runs: Path, warmup_s: float, limit_ms: float, out: Path) -> lis
     ax.plot(ages, [(i + 1) / len(ages) for i in range(len(ages))], color=ACCENT, linewidth=1.3)
     ax.axvline(limit_ms, color=LOSS, linewidth=1.0, linestyle="--",
                label=f"freshness limit {limit_ms:.0f} ms")
-    ax.axvline(p95, color=GRAYS[1], linewidth=0.8, linestyle=":", label=f"P95 {p95:.0f} ms")
+    ax.axvline(p95, color=PAL[6], linewidth=1.0, linestyle=":", label=f"P95 {p95:.0f} ms")
     ax.set_xlabel("data age of the snapshot (ms)")
     ax.set_ylabel("cumulative share")
     ax.set_xlim(0, max(limit_ms * 1.1, ages[-1]))

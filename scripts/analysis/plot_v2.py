@@ -23,9 +23,10 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.analysis.plot_chapter5 import (  # noqa: E402
-    ACCENT,
-    GRAYS,
+    METHOD_COLOR,
+    PAL,
     STYLE,
+    bar_labels,
     median,
     num,
     plt,
@@ -34,6 +35,7 @@ from scripts.analysis.plot_chapter5 import (  # noqa: E402
 )
 
 RES = ROOT / "results" / "campaign"
+COLOR = {**METHOD_COLOR, "full_rk3": PAL[5], "full_cv2": PAL[6], "full_no_dst_risk": PAL[2]}
 FAULTS = ("d1", "d2", "d3")
 COOL_WL = ("gradual", "oscillating", "hot_switch")
 LEVELS = ("d7-u070", "d7-u080", "d7-u090")
@@ -71,8 +73,13 @@ def bars(ax: Any, data: Mapping[tuple[str, str], tuple[float, float, float]],
         hi = [data.get((m, g), (0.0, 0.0, 0.0))[2] - med[k] for k, g in enumerate(groups)]
         ax.bar(xs, med, width * 0.92, color=c, label=lab, zorder=2)
         if whiskers:
-            ax.errorbar(xs, med, yerr=[lo, hi], fmt="none", ecolor="black",
-                        elinewidth=0.7, capsize=1.6, zorder=3)
+            ax.errorbar(xs, med, yerr=[lo, hi], fmt="none", ecolor="#333333",
+                        elinewidth=0.6, capsize=1.4, zorder=3)
+        tops = [m + (h if whiskers else 0.0) for m, h in zip(med, hi)]
+        span = max(tops + [1e-9])
+        bar_labels(ax, xs, [round(v, 2) for v in med], tops=tops, fmt="{:g}", size=7,
+                   pad=span * 0.02)
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.12)
     ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
 
 
@@ -80,7 +87,7 @@ def fig_recovery(rows: Sequence[Mapping[str, str]], method: str, out: Path) -> l
     data = cells(rows, ("full", method), FAULTS, "ready")
     with plt.rc_context(STYLE):
         fig, ax = plt.subplots(figsize=(3.4, 2.4))
-        bars(ax, data, ("full", method), FAULTS, (GRAYS[1], ACCENT),
+        bars(ax, data, ("full", method), FAULTS, (COLOR["full"], COLOR.get(method, PAL[5])),
              ("Original rule (twinning rate)", "Recovery Gate v2 (k = 3)"))
         ax.set_xticks(range(len(FAULTS)), [FAULT_LABEL[f] for f in FAULTS], fontsize=7)
         ax.set_ylabel("time to first decision after fault (s)")
@@ -94,7 +101,7 @@ def fig_cooldown(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
     data = cells(rows, ("full", "full_cv2"), COOL_WL, "overload_time_s")
     with plt.rc_context(STYLE):
         fig, ax = plt.subplots(figsize=(3.4, 2.4))
-        bars(ax, data, ("full", "full_cv2"), COOL_WL, (GRAYS[1], ACCENT),
+        bars(ax, data, ("full", "full_cv2"), COOL_WL, (COLOR["full"], COLOR["full_cv2"]),
              ("Full (v1, 37 s cooldown)", "State-aware cooldown"))
         ax.set_xticks(range(len(COOL_WL)), [w.replace("_", "-") for w in COOL_WL])
         ax.set_ylabel("overload time M2 (s)")
@@ -114,9 +121,9 @@ def fig_gate(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
     with plt.rc_context(STYLE):
         fig, (a, b) = plt.subplots(1, 2, figsize=(6.4, 2.4))
         fig.subplots_adjust(wspace=0.45)
-        bars(a, committed, methods, LEVELS, (ACCENT, GRAYS[1]), labels, whiskers=False)
+        bars(a, committed, methods, LEVELS, (COLOR["full"], COLOR["full_no_dst_risk"]), labels, whiskers=False)
         a.set_ylabel("committed migrations (10 episodes)")
-        bars(b, m2, methods, LEVELS, (ACCENT, GRAYS[1]), labels)
+        bars(b, m2, methods, LEVELS, (COLOR["full"], COLOR["full_no_dst_risk"]), labels)
         b.set_ylabel("overload time M2 (s)")
         for ax in (a, b):
             ax.set_xticks(range(len(LEVELS)), ticks)
