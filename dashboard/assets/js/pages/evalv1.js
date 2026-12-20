@@ -2,6 +2,9 @@
 import { $, esc, fmt } from '../util.js';
 import { barChart, hbars } from '../chart.js';
 import { R1 } from '../report_v1.js';
+import { PAGES2, draw2, head2 } from './evalv2.js';
+import { R2 } from '../report_v2.js';
+const R2x = (rq) => R2[rq.toLowerCase()];
 
 const C = { full: '#32b8ff', base: '#7d8fa3', warn: '#f39a52', ok: '#35d39b' };
 const tbl = (head, rows) => `<table><thead><tr>${head.map((h, i) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="">${c == null ? 'not reported' : esc(String(c))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -64,16 +67,16 @@ function draw(rq) {
 }
 
 export const evalv1 = {
-  id: 'evalv1', title: 'Evaluation Results', sub: 'Results by research question from the v1 evaluation report (system version filter below)',
+  id: 'evalv1', title: 'Evaluation Results', sub: 'Results by research question: v2 = Chapter 5 of the thesis, v1 = evaluation report 06/12 (kept for traceability)',
   mount(root) {
-    this.rq = this.rq || 'RQ1'; this.ver = this.ver || 'v1';
+    this.rq = this.rq || 'RQ1'; this.ver = this.ver || 'v2';
     const head = `<div class="card tight"><div class="inline"><span class="title">System version</span><div class="toggle" id="e-ver">${['v1', 'v2'].map((v) => `<button data-v="${v}" class="${v === this.ver ? 'on' : ''}">${v}</button>`).join('')}</div>`
       + `<span class="title">Question</span><div class="toggle" id="e-rq">${Object.entries(RQ).map(([k, l]) => `<button data-k="${k}" class="${k === this.rq ? 'on' : ''}" title="${esc(l)}">${k} ${esc(l)}</button>`).join('')}</div></div>`
-      + `<div class="muted" style="margin-top:8px">${esc(R1.src)}. ${R1.episodes.total} episodes listed (B ${R1.episodes.byCampaign.B}, B2 ${R1.episodes.byCampaign.B2}, C ${R1.episodes.byCampaign.C}, D ${R1.episodes.byCampaign.D}, DA ${R1.episodes.byCampaign.DA}, DX ${R1.episodes.byCampaign.DX}, F ${R1.episodes.byCampaign.F}); the 600 of B/B2/C mix methods and ablations, they are not 600 Full runs. Capacity: ${esc(R1.setup.capacity)}. Seeds ${R1.setup.seeds}. Horizon ${R1.setup.horizon}, cooldown ${R1.setup.cooldown}.</div></div>`;
-    const body = this.ver === 'v2' ? '<div class="empty">PENDING RESULTS: v2 (V/VG) results are not complete in the source and are not mixed into v1. Add them when the result files exist and have been checked.</div>' : PAGES[this.rq](R1[this.rq.toLowerCase()]);
+      + (this.ver === 'v2' ? `<div class="muted" style="margin-top:8px">${head2()}</div></div>` : `<div class="muted" style="margin-top:8px">${esc(R1.src)}. ${R1.episodes.total} episodes listed (B ${R1.episodes.byCampaign.B}, B2 ${R1.episodes.byCampaign.B2}, C ${R1.episodes.byCampaign.C}, D ${R1.episodes.byCampaign.D}, DA ${R1.episodes.byCampaign.DA}, DX ${R1.episodes.byCampaign.DX}, F ${R1.episodes.byCampaign.F}); the 600 of B/B2/C mix methods and ablations, they are not 600 Full runs. Capacity: ${esc(R1.setup.capacity)}. Seeds ${R1.setup.seeds}. Horizon ${R1.setup.horizon}, cooldown ${R1.setup.cooldown}.</div></div>`);
+    const body = this.ver === 'v2' ? PAGES2[this.rq](R2x(this.rq)) : PAGES[this.rq](R1[this.rq.toLowerCase()]);
     root.innerHTML = `${head}<div id="e-body">${body}</div>`;
     $('e-ver').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) { this.ver = b.dataset.v; this.mount(root); } };
     $('e-rq').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { this.rq = b.dataset.k; this.mount(root); } };
-    if (this.ver === 'v1') draw(this.rq);
+    if (this.ver === 'v1') draw(this.rq); else draw2(this.rq);
   },
 };

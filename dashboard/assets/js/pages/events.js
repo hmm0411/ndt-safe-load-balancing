@@ -7,17 +7,18 @@ const LEVEL = { committed: 'ok', restored: 'warn', failed: 'bad', fault_start: '
 export const events = {
   id: 'events', title: 'Events', sub: 'What happened in the episode, in time order; click an event to jump to it',
   mount(root) {
+    this.root = root; this.nEv = S.ep.events.length;
     const ep = S.ep, kinds = [...new Set(ep.events.map((e) => e.kind))];
     this.filter = this.filter && kinds.includes(this.filter) ? this.filter : '';
     root.innerHTML = `<div class="card"><div class="head"><span class="title">Episode events</span><div class="toggle" id="ev-f"><button data-k="" class="${this.filter ? '' : 'on'}">all (${ep.events.length})</button>${kinds.map((k) => `<button data-k="${k}" class="${this.filter === k ? 'on' : ''}">${k} (${ep.events.filter((e) => e.kind === k).length})</button>`).join('')}</div></div>
-      <div style="max-height:680px;overflow:auto"><table><thead><tr><th>t (s)</th><th>kind</th><th>detail</th></tr></thead><tbody id="ev-body"></tbody></table></div></div>
-      <div class="card section"><div class="head"><span class="title">Fault check of the run</span><span class="muted">expected behaviour per fault (src/experiments/final_evaluation/faults.py)</span></div><pre class="code">${esc(JSON.stringify(ep.faults?.check ?? 'not a fault episode', null, 1))}</pre></div>`;
+      <div style="max-height:680px;overflow:auto"><table><thead><tr><th>t (s)</th><th>kind</th><th>detail</th></tr></thead><tbody id="ev-body"></tbody></table></div></div>`;
     $('ev-f').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { this.filter = b.dataset.k; this.mount(root); } });
     $('ev-body').innerHTML = ep.events.filter((e) => !this.filter || e.kind === this.filter)
       .map((e) => `<tr class="click" data-seek="${e.t ?? 0}"><td>${fmt(e.t, 1)}</td><td><span class="tag ${LEVEL[e.kind] ?? ''}">${esc(e.kind)}</span></td><td>${esc(e.text)}</td></tr>`).join('');
     this.update(S.t);
   },
   update(t) {
+    if (S.ep?.live && this.root && S.ep.events.length !== this.nEv) { this.mount(this.root); return; }  // LIVE: the list grows
     let cur = null;
     document.querySelectorAll('#ev-body tr').forEach((r) => { r.classList.remove('cur'); if (Number(r.dataset.seek) <= t) cur = r; });
     if (cur) cur.classList.add('cur');

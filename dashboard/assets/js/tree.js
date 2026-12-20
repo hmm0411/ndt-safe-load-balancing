@@ -151,7 +151,7 @@ export class TreeTopology extends Topology {
     }).join('');
     const ts = 'text-anchor="middle" fill="#9fb3c8" font-size="10" paint-order="stroke" stroke="#0b1520" stroke-width="3"';
     const lbl = this.ctl.map((c, k) => (this.res[k] > 1
-      ? `<text x="${c.x + c.w / 2}" y="${y0 + 13}" ${ts}>${Math.round(this.res[k])} pps not per-switch</text>` : '')).join('');
+      ? `<text class="pps-note" x="${c.x + c.w / 2}" y="${y0 + 13}" ${ts}>${Math.round(this.res[k])} pps not per-switch</text>` : '')).join('');
     this.cdotG.innerHTML = dots + lbl;
   }
 

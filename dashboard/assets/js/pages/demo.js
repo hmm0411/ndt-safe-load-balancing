@@ -1,41 +1,157 @@
-// Demo Scenario Library: ten prepared scenarios, each tied to a real recorded episode (change list item 19).
+// Demo Scenario Library R1-R18 (Tuan 19 item 13): every scenario opens real recorded episodes on the right tab and time.
+// Expected results were checked against results/campaign/episodes_*.csv (overload_time_s, committed, statuses)
+// and against faults.check in the episode files; nothing here is computed by the page.
 import { S, saveSettings, seek } from '../store.js';
-import { $, esc, fmt } from '../util.js';
+import { $, esc, fmt, getJSON } from '../util.js';
 import { jumpTimes } from '../jump.js';
-const SRC = { '4c': '../data/replay/replay_4c/index.json', '2c': '../data/replay/replay_2c/index.json', live: '../data/replay/replay_live/index.json' };
+
+const SRC = {
+  full: '../data/replay/replay_4c_full/index.json',
+  '2c': '../data/replay/replay_2c/index.json',
+};
+const GROUPS = [
+  ['ops', 'Normal operation and forecasting'],
+  ['dec', 'Safe decisions and ranking'],
+  ['gate', 'Hard Gate and recovery of the twin'],
+  ['exec', 'Execution, verification and cooldown'],
+  ['fb', 'Feedback and cost'],
+];
+// ep: [id, label, src?]; the first episode is the main one, the others are the comparison.
 const SC = [
-  { n: 1, title: 'Normal Network Operation', goal: 'Follow topology, telemetry and the TwinState in quiet operation.', wl: 'stable', ep: 'B-full-stable-s9801', src: '4c', tab: 'overview', expect: 'Recorded: 1 COMMITTED migration.' },
-  { n: 2, title: 'Proactive Overload Detection', goal: 'See the early warning before the load passes the threshold.', wl: 'gradual', ep: 'B-full-gradual-s9801', src: '4c', tab: 'forecast', jump: 'risk', expect: 'Recorded: 3 COMMITTED migrations. Opens at the first risk flag.' },
-  { n: 3, title: 'Safe Load Balancing', goal: 'Follow What-if, Safety Gate, ranking and the migration.', wl: 'hot_switch', ep: 'B-full-hot-switch-s9801', src: '4c', tab: 'gate', jump: 'migration', expect: 'Recorded: 2 COMMITTED migrations. Opens at the first one.' },
-  { n: 4, title: 'No Safe Destination', goal: 'Explain why the NDT keeps the mapping and does not migrate.', wl: 'D7 (target load 0.9)', ep: 'D-full-d7-u090-s9801', src: '4c', tab: 'gate', jump: 'nomig', expect: 'Recorded: 0 COMMITTED migrations in this episode. The jump bar shows the NO_MIGRATION count.' },
-  { n: 5, title: 'Invalid Twin State', goal: 'Watch the Hard Gate block decisions while the telemetry of c2 is frozen.', wl: 'D1 (telemetry freeze)', ep: 'D-full-d1-s9801', src: '4c', tab: 'twin', jump: 'invalid', expect: 'Recorded (faults): telemetry of c2 frozen for 60 s from t = 30 s. Snapshot invalid from t = 31.2 s to 89.2 s. In the window 54 decisions, all INVALID_SNAPSHOT, 0 executed (pass = true).' },
-  { n: 6, title: 'Controller Failure and Recovery', goal: 'Follow the loss of a controller and the recovery of the state.', wl: 'D3 (controller STOP/CONT)', ep: 'D-full-d3-s9801', src: '4c', tab: 'twin', jump: 'invalid', expect: 'Recorded (faults): c3 stopped at t = 30.0 s, resumed at t = 90.1 s. Snapshot invalid from t = 31.2 s to 91.3 s, valid again at 92.3 s. In the window 28 decisions, all blocked, 0 executed (pass = true).' },
-  { n: 7, title: 'Verified Migration and Rollback', goal: 'Show a failed transaction and the restore of ownership.', wl: 'D6v (with verification)', ep: 'DA-full-d6v-s9801', src: '4c', tab: 'execution', jump: 'rollback', expect: 'Recorded (faults.check): migration_status RESTORED, owner_after c1, pass = true. Controller c3 is killed at t = 40.3 s during the verification delay.' },
-  { n: 8, title: 'Why Verification Matters', goal: 'Compare the same fault with and without verification.', wl: 'D6v (no verification)', ep: 'DA-full_no_verification-d6v-s9801', src: '4c', tab: 'execution', t: 44, expect: 'Recorded (faults.check): migration_status COMMITTED, owner_after c3 (the killed controller), pass = false. Compare with scenario 7.' },
-  { n: 9, title: 'Out-of-Distribution Forecast', goal: 'See OOD and the fallback of the forecast model.', wl: 'hot_switch', ep: 'B-full-hot-switch-s9807', src: '4c', tab: 'forecast', jump: 'ood', expect: 'Recorded: 3 COMMITTED migrations, 4 OOD events (jump bar).' },
-  { n: 10, title: 'Baseline Comparison', goal: 'Compare effect and safety between the methods.', wl: 'hot_switch', ep: 'B-full-hot-switch-s9801', src: '4c', tab: 'compare', expect: 'Recorded: the same workload and seed exist for Threshold, Static, Forecast-only and NDT without Feedback. Pick the baseline in Compare with.' },
+  { r: 1, g: 'ops', rq: 'RQ1', title: 'Normal operation', goal: 'Follow topology, telemetry and the twin state in quiet operation.',
+    ep: [['B-full-stable-s9801', 'Full']], tab: 'overview',
+    expect: 'Full: 155 NO_RISK, 1 COMMITTED, M2 = 1 s. The twin is valid almost all the time.' },
+  { r: 2, g: 'ops', rq: 'RQ1, RQ2', title: 'Early overload warning', goal: 'Risk is raised when Û + m_f ≥ 1, before the measured U reaches 1.',
+    ep: [['B-full-gradual-s9801', 'Full']], tab: 'forecast', jump: 'risk',
+    expect: 'Full: 3 COMMITTED, 35 DEFERRED (cooldown), M2 = 14 s.' },
+  { r: 4, g: 'ops', rq: 'RQ1', title: 'Out-of-distribution forecast', goal: 'The OOD flag switches the forecast to the Persistence fallback.',
+    ep: [['B-full-hot-switch-s9807', 'Full']], tab: 'forecast', jump: 'ood',
+    expect: 'Full: OOD events with the Persistence fallback, 3 COMMITTED, M2 = 15 s.' },
+  { r: 17, g: 'ops', rq: 'RQ1', title: 'Safe capacity of the controllers', goal: 'Where the overload threshold comes from: U = processed Packet-In / c_safe.',
+    ep: [['B-full-stable-s9801', 'any 4C episode']], tab: 'controllers',
+    expect: 'c_safe from 920.6 to 927.3 Packet-In/s per controller (capacity v5_noprobe).' },
+  { r: 3, g: 'dec', rq: 'RQ2', title: 'What-if and ranking on a hot switch', goal: 'Full evaluates every switch and moves a safe one; Threshold only looks at the hot switch.',
+    ep: [['B-full-hot-switch-s9801', 'Full'], ['B-threshold-hot-switch-s9801', 'Threshold'], ['B-static-hot-switch-s9801', 'Static']], tab: 'gate', jump: 'migration',
+    expect: 'Full: 2 COMMITTED, M2 = 7 s. Threshold: 159 NO_SAFE_ACTION, 0 migrations, M2 = 17 s. Static: M2 = 24 s.',
+    note: 'One illustrative episode. Over 50 pairs, Full against Threshold is not significant overall (p Holm 0.078); the gain is clear on Hot-switch.' },
+  { r: 5, g: 'dec', rq: 'RQ3', title: 'Safety Gate refuses every destination', goal: 'All destinations at 0.9: no action is safe, so NO_MIGRATION is kept.',
+    ep: [['D-full-d7-u090-s9804', 'Full'], ['D-threshold-d7-u090-s9804', 'Threshold']], tab: 'gate', jump: 'nomig',
+    expect: 'Full: 132 NO_SAFE_ACTION, 0 migrations, M2 = 211 s. Threshold: 3 COMMITTED, 2 of them overload the destination, M2 = 72 s.',
+    note: 'Trade-off: safety is kept, the source stays overloaded longer.' },
+  { r: 13, g: 'dec', rq: 'RQ3', title: 'Destination-at-risk check removed', goal: 'Remove the check and see whether migrations open up.',
+    ep: [['VG-full_no_dst_risk-d7-u080-s9961', 'no dst-risk check'], ['VG-full-d7-u080-s9961', 'Full']], tab: 'gate', jump: 'nomig',
+    expect: 'Both: 0 migrations (NO_SAFE_ACTION 138 and 142), M2 = 211 s.',
+    note: 'The predicted destination load + m_U already exceeds 1: the two constraints overlap, so this does not show a separate benefit of the check.' },
+  { r: 15, g: 'dec', rq: 'RQ4', title: 'Quality of the ranking', goal: 'Force the 1st, 2nd, ... ranked action once and compare.',
+    ep: [['F-full_rank1-hot-switch-s9801', 'rank 1'], ['F-full_rank2-hot-switch-s9801', 'rank 2'], ['F-full_rank3-hot-switch-s9801', 'rank 3']], tab: 'gate', jump: 'migration',
+    expect: 'The ranks give close results; imbalance regret 0.001.' },
+  { r: 16, g: 'dec', rq: 'RQ2', title: 'Same code on 2C20S', goal: 'The framework runs unchanged on the second topology.',
+    ep: [['B2-full-hot-switch-s9801', 'Full', '2c'], ['B2-threshold-hot-switch-s9801', 'Threshold', '2c'], ['B2-static-hot-switch-s9801', 'Static', '2c']], tab: 'overview', jump: 'migration',
+    expect: 'Full: 2 COMMITTED, M2 = 7 s. Threshold: 163 NO_SAFE_ACTION, M2 = 9 s. Static: M2 = 10 s.',
+    note: 'Shows that the code runs on both configurations, not evidence of large-scale scalability.' },
+  { r: 6, g: 'gate', rq: 'RQ3', title: 'Hard Gate on stale telemetry', goal: 'Telemetry of c2 frozen: the Hard Gate blocks decisions; without it the NDT acts on stale data.',
+    ep: [['D-full-d1-s9808', 'Full'], ['DA-full_no_hard_gate-d1-s9808', 'no Hard Gate']], tab: 'twin', jump: 'invalid',
+    expect: 'Full: 111 INVALID_SNAPSHOT, nothing executed during the fault, M2 = 130 s. No Hard Gate: 5 COMMITTED, 2 unsafe; at 71.3 s the twin saw c2 = 0.563, predicted 0.803 + 0.139 = 0.942, observed 1.036.' },
+  { r: 9, g: 'gate', rq: 'RQ1, RQ3', title: 'Controller stopped and resumed', goal: 'c3 is stopped for 60 s: the twin turns invalid and every decision is blocked.',
+    ep: [['D-full-d3-s9801', 'Full']], tab: 'twin', jump: 'invalid',
+    expect: 'c3 stopped at 30.0 s, resumed at 90.1 s. Twin invalid from 31.2 s, valid again at 92.3 s. 28 decisions in the fault window, all blocked (pass = true).' },
+  { r: 10, g: 'gate', rq: 'RQ4', title: 'Recovery Gate v2', goal: 'After a fault, k = 3 valid snapshots instead of 60 s of twinning rate.',
+    ep: [['V-full_rk3-d1-s9961', 'Recovery Gate'], ['V-full-d1-s9961', 'Full']], tab: 'twin', jump: 'invalid',
+    expect: 'INVALID_SNAPSHOT 58 against 110; M2 81 s against 129 s. Full waits about 1 minute after the fault, Recovery Gate a few seconds.',
+    note: 'Improved configuration, evaluated separately; not merged into the results of the original Full.' },
+  { r: 11, g: 'gate', rq: 'RQ1, RQ3', title: 'Flapping telemetry', goal: 'Intermittent telemetry: how often the twin is usable and what slips through.',
+    ep: [['VX-full_rk3-d8-s9961', 'Recovery Gate'], ['VX-full-d8-s9961', 'Full']], tab: 'twin', jump: 'invalid',
+    expect: 'INVALID_SNAPSHOT 27 against 98; M2 87 s against 155 s. Full has 1 migration predicted safe that overloaded (decided before second 31).',
+    note: 'Improved configuration, evaluated separately.' },
+  { r: 7, g: 'exec', rq: 'RQ3', title: 'Verification and rollback', goal: 'The target controller is killed during verification.',
+    ep: [['DA-full-d6v-s9801', 'with verification'], ['DA-full_no_verification-d6v-s9801', 'no verification']], tab: 'execution', jump: 'rollback',
+    expect: 'With verification: RESTORED, owner stays c1, M2 = 206 s. Without: COMMITTED to the killed c3, M2 = 11 s (low because the state is wrong).',
+    note: 'RESTORED in the faults tried; FAILED is not tested.' },
+  { r: 8, g: 'exec', rq: 'RQ3', title: 'Transaction faults', goal: 'A frozen target times out; a second request for the same switch is refused.',
+    ep: [['D-full-d4-s9801', 'd4 timeout'], ['D-full-d5-s9801', 'd5 concurrent']], tab: 'execution', jump: 'rollback',
+    expect: 'd4: the migration to the frozen target times out and ends RESTORED, owner c1 (faults.check pass = true). d5: the second request is refused (HTTP 409).' },
+  { r: 12, g: 'exec', rq: 'RQ4', title: 'Cooldown strategies', goal: 'Fixed 37 s cooldown, state-aware cooldown, no cooldown.',
+    ep: [['V-full-hot-switch-s9961', 'fixed 37 s'], ['V-full_cv2-hot-switch-s9961', 'state-aware'], ['VX-full_no_cooldown-hot-switch-s9961', 'none']], tab: 'execution', jump: 'migration',
+    expect: 'M2 7 / 4 / 12 s; migrations 3 / 4 / 7; DEFERRED 57 / 3 / 0.',
+    note: 'The no-cooldown episode belongs to the VX run, the others to V: the difference may contain run-to-run noise.' },
+  { r: 14, g: 'fb', rq: 'RQ4', title: 'Long-run margin feedback', goal: '1,200 s oscillating load: the margins adapt to the observed errors.',
+    ep: [['VL-full-oscillating-s9961', 'Full'], ['VL-ndt_no_feedback-oscillating-s9961', 'no feedback']], tab: 'calibration', jump: 'migration',
+    expect: 'M2 3 s against 1 s; migrations 3 against 4. The point is the margin change, not M2 (p = 0.68).' },
+  { r: 18, g: 'fb', rq: 'RQ5', title: 'Cost of the loop', goal: 'Decision time and transaction time against the 1 s control cycle.',
+    ep: [['B-full-gradual-s9801', 'Full']], tab: 'health',
+    expect: 'Decision P95 of this episode 8.1 ms (about 8.6 ms over the campaign); transaction P95 2.19 s.',
+    note: 'The 3.2 s budget is larger than the horizon h = 3 s: a stated limitation.' },
 ];
 const KJ = [['risk', 'risk'], ['migration', 'migration'], ['rollback', 'rollback'], ['invalid', 'invalid snapshot'], ['ood', 'OOD'], ['nomig', 'NO_MIGRATION']];
-function open(s) {
-  S.set.mode = 'replay'; S.set.source = SRC[s.src]; saveSettings();
-  const q = new URLSearchParams({ ep: s.ep }); if (s.jump) q.set('jump', s.jump); if (s.t != null) q.set('t', s.t);
+const key = (s, i) => `${s.r}-${i}`;
+function open(s, i) {
+  const [id, , src] = s.ep[i];
+  S.set.mode = 'replay'; S.set.source = SRC[src || 'full']; saveSettings();
+  const q = new URLSearchParams({ ep: id }); if (s.jump) q.set('jump', s.jump); if (s.t != null) q.set('t', s.t);
   location.href = `${location.pathname}?${q}#${s.tab}`;
 }
+async function checkAvailable() {
+  const ids = {};
+  await Promise.all(Object.keys(SRC).map(async (k) => {
+    try { ids[k] = new Set(((await getJSON(SRC[k])).episodes || []).map((e) => e.id)); } catch (_) { ids[k] = null; }
+  }));
+  SC.forEach((s) => s.ep.forEach(([id, , src], i) => {
+    const b = document.querySelector(`[data-open="${key(s, i)}"]`); if (!b) return;
+    const have = ids[src || 'full'], ok = have && have.has(id);
+    b.disabled = !ok; b.title = ok ? id : have ? `${id}: missing in the replay data` : 'replay data not found on the server';
+    b.classList.toggle('bad', !ok);
+  }));
+}
+const card = (s) => `<div class="card dm-card" id="dm-${s.r}">
+  <div class="head"><span class="title"><span class="dm-code">R${s.r}</span> ${esc(s.title)}</span><span class="tag">${esc(s.rq)}</span></div>
+  <div class="dm-goal">${esc(s.goal)}</div>
+  <div class="dm-row"><span class="dm-k">Input</span><span>${s.ep.map(([id, lb], i) => `<button class="btn dm-open" data-open="${key(s, i)}">▶ ${esc(lb)}</button>`).join(' ')}<span class="muted dm-tab"> → tab ${esc(s.tab)}${s.jump ? `, jump to ${esc(s.jump)}` : ''}</span></span></div>
+  <div class="dm-row"><span class="dm-k">Expected</span><span>${esc(s.expect)}</span></div>
+  ${s.note ? `<div class="dm-row dm-note"><span class="dm-k">Read as</span><span>${esc(s.note)}</span></div>` : ''}
+</div>`;
+const CSS = `.dm-code{display:inline-block;min-width:38px;padding:1px 6px;margin-right:6px;border-radius:6px;background:var(--panel2);border:1px solid var(--line);font-family:var(--mono,monospace);color:var(--cyan)}
+.dm-goal{margin:4px 0 8px}.dm-row{display:grid;grid-template-columns:78px 1fr;gap:8px;margin-top:6px;align-items:baseline}
+.dm-k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}.dm-open{margin:0 4px 4px 0}.dm-open.bad{opacity:.45}
+.dm-note span:last-child{color:var(--muted)}.dm-group{margin:18px 0 6px;font-weight:600;letter-spacing:.04em}`;
+
+// LIVE scenarios L1-L8 (demo guide 17/12): run on the VM with Data = LIVE; each names the REPLAY scenario to fall back on.
+const LIVE = [
+  { l: 1, title: 'Closed loop on the real system', how: 'Experiment Control: 4C40S, full, gradual, new seed (9991 or later), 600 s → Preflight → Start', expect: 'Preflight all green. First 30 s WARM-UP · DRY-RUN; c1 load rises, risk turns on, a COMMITTED migration; the owner changes in Overview; Transaction Inspector shows the phase times and verification; Gate, Calibration and Events fill from the decision records.', fb: 2 },
+  { l: 2, title: 'What-if on the live state', how: 'During L1, What-if Sandbox: a switch of c1, target c2 → Predict; change target to c3, c4 → Evaluate', expect: 'Predicted destination U, m_U and upper bound differ by target; Evaluate lists the failed checks; before/after topologies; the owner does not change.', fb: 3 },
+  { l: 3, title: 'Manual migration through the Safety Gate', how: 'Pause auto decisions; click a switch → Safe migrate to C3', expect: 'The Gate is checked twice. Unsafe: refused with the name of the failed check. Safe: COMMITTED and a new transaction in Transaction Inspector.', fb: 3 },
+  { l: 4, title: 'Pause automatic control', how: 'Pause auto decisions, wait 20 s, Resume', expect: 'While paused the Twin and the forecast keep updating, no automatic migration; after Resume the current state is evaluated again.', fb: 1 },
+  { l: 5, title: 'Hard Gate and recovery', how: 'Click c2 → Freeze, wait 20 s → Continue', expect: 'About 1-3 s after Freeze the Twin is INVALID (Complete, Consistent fail), no migration. After Continue: full is valid again after about a minute; full_rk3 after a few seconds.', fb: 6 },
+  { l: 6, title: 'Verification and rollback', how: 'New episode: workload d6v, new seed, 240 s', expect: 'The destination stops during verification; the transaction ends RESTORED and the owner stays the source.', fb: 7 },
+  { l: 7, title: 'Refusing when the destination is near overload', how: 'New episode: workload d7-u090, new seed, 240 s', expect: 'A run of NO_SAFE_ACTION, no migration; c1 stays overloaded (the safety / efficiency trade-off).', fb: 5 },
+  { l: 8, title: 'A controller dies for good', how: 'Only at the end: click c3 → Kill, then Stop', expect: 'INVALID_SNAPSHOT until the end of the episode; no decision is executed (Hard Gate working, not a fault).', fb: 9 },
+];
+const liveCards = () => `<div class="dm-group">LIVE on the VM (L1-L8) · Data = LIVE; if LIVE fails, open the REPLAY scenario named on the card</div><div class="grid g2">${LIVE.map((x) => `<div class="card dm-card">
+  <div class="head"><span class="title"><span class="dm-code">L${x.l}</span> ${esc(x.title)}</span><span class="tag">fallback R${x.fb}</span></div>
+  <div class="dm-row"><span class="dm-k">Do</span><span>${esc(x.how)}</span></div>
+  <div class="dm-row"><span class="dm-k">Expected</span><span>${esc(x.expect)}</span></div></div>`).join('')}</div>
+  <div class="muted" style="margin-top:8px">Each Start needs a new seed (the runner refuses an existing episode id). Override is hidden in demo mode; start serve_live with NDT_DEMO_NO_OVERRIDE=1 so the VM refuses it too.</div>`;
+
 export const demo = {
-  id: 'demo', title: 'Demo Scenarios', sub: 'Prepared scenarios for the defence: each opens a real recorded episode on the right tab and time',
+  id: 'demo', title: 'Demo Scenarios', sub: 'R1-R18 open recorded episodes on the right tab and moment; L1-L8 are the LIVE steps on the VM, each with a REPLAY fallback',
   mount(root) {
-    root.innerHTML = `<div class="note">Every scenario is tied to an episode that exists in the replay data. The goal is the purpose of the demonstration; the expected result states only what was recorded. Open loads the episode, the tab and the first matching time.</div><div id="dm-here" class="section"></div><div class="grid g2 section">${SC.map((s) => `<div class="card" id="dm-${s.n}"><div class="head"><span class="title">${String(s.n).padStart(2, '0')} · ${esc(s.title)}</span><span class="tag">${esc(s.wl)}</span></div><div>${esc(s.goal)}</div><div class="kv" style="margin-top:8px"><span>episode</span><b class="mono">${esc(s.ep)}</b><span>seed</span><b>${esc(s.ep.match(/-s(\d+)$/)?.[1] || 'NOT RECORDED')}</b><span>opens tab</span><b>${esc(s.tab)}</b><span>opens at</span><b>${s.jump ? 'first ' + esc(s.jump) + ' event' : s.t != null ? 't = ' + s.t + ' s' : 'start of episode'}</b></div><div class="muted" style="margin:8px 0">${esc(s.expect)}</div><button class="btn primary" data-open="${s.n}">Open scenario</button></div>`).join('')}</div>`;
+    if (!document.getElementById('dm-css')) { const st = document.createElement('style'); st.id = 'dm-css'; st.textContent = CSS; document.head.appendChild(st); }
+    root.innerHTML = `<div id="dm-here" class="section"></div>`
+      + GROUPS.map(([g, label]) => `<div class="dm-group">${esc(label)}</div><div class="grid g2">${SC.filter((s) => s.g === g).map(card).join('')}</div>`).join('')
+      + liveCards();
     root.onclick = (e) => {
-      const b = e.target.closest('[data-open]'); if (b) open(SC.find((s) => s.n === +b.dataset.open));
+      const b = e.target.closest('[data-open]');
+      if (b && !b.disabled) { const [r, i] = b.dataset.open.split('-').map(Number); open(SC.find((s) => s.r === r), i); }
       const m = e.target.closest('[data-seek]'); if (m) seek(+m.dataset.seek);
     };
     this.update();
+    checkAvailable();
   },
   update() {
-    const ep = S.ep, s = ep && SC.find((x) => x.ep === ep.episode.id), el = $('dm-here'); if (!el) return;
-    document.querySelectorAll('[id^="dm-"].card').forEach((c) => { c.style.outline = ''; });
+    const ep = S.ep, el = $('dm-here'); if (!el) return;
+    const s = ep && SC.find((x) => x.ep.some(([id]) => id === ep.episode.id));
+    document.querySelectorAll('.dm-card').forEach((c) => { c.style.outline = ''; });
     if (!ep) { el.innerHTML = ''; return; }
-    if (s) { const c = $(`dm-${s.n}`); if (c) c.style.outline = '1px solid var(--cyan, #32b8ff)'; }
-    el.innerHTML = `<div class="card"><div class="head"><span class="title">Key moments in the open episode</span><span class="muted mono">${esc(ep.episode.id)}${s ? ` · scenario ${s.n}` : ' · not one of the ten scenarios'}</span></div><div class="inline" style="flex-wrap:wrap;gap:8px">${KJ.map(([k, l]) => { const a = jumpTimes(ep, k); return `<span>${l}: ` + (a.length ? a.slice(0, 6).map((t) => `<a href="#" data-seek="${t}" style="color:#32b8ff" onclick="return false"><b>${fmt(t, 1)} s</b></a>`).join(' ') + (a.length > 6 ? ` +${a.length - 6}` : '') : '<span class="tag">none recorded</span>') + '</span>'; }).join('')}</div></div>`;
+    if (s) { const c = $(`dm-${s.r}`); if (c) c.style.outline = '1px solid var(--cyan, #32b8ff)'; }
+    el.innerHTML = `<div class="card"><div class="head"><span class="title">Key moments in the open episode</span><span class="muted mono">${esc(ep.episode.id)}${s ? ` · R${s.r}` : ''}</span></div><div class="inline" style="flex-wrap:wrap;gap:8px">${KJ.map(([k, l]) => { const a = jumpTimes(ep, k); return `<span>${l}: ` + (a.length ? a.slice(0, 6).map((t) => `<a href="#" data-seek="${t}" style="color:var(--cyan)" onclick="return false"><b>${fmt(t, 1)} s</b></a>`).join(' ') + (a.length > 6 ? ` +${a.length - 6}` : '') : '<span class="tag">none recorded</span>') + '</span>'; }).join('')}</div></div>`;
   },
 };

@@ -7,12 +7,17 @@ const getTok = () => { try { return sessionStorage.getItem(TK) || ''; } catch (_
 const putTok = (v) => { try { sessionStorage.setItem(TK, v); } catch (_) { /* private window */ } };
 let timer = null;
 
-export async function call(method, path, body) {
-  const r = await fetch((S.set.liveBase || '') + path, { method, body: body ? JSON.stringify(body) : undefined,
-    headers: { 'X-NDT-Token': getTok(), 'content-type': 'application/json' } });
+export async function call(method, path, body, ms = 15000) {
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), ms);
+  let r;
+  try {
+    r = await fetch((S.set.liveBase || '') + path, { method, body: body ? JSON.stringify(body) : undefined, signal: ac.signal,
+      headers: { 'X-NDT-Token': getTok(), 'content-type': 'application/json' } });
+  } catch (e) { throw new Error(e.name === 'AbortError' ? `no answer from the control service in ${ms / 1000} s` : `control service not reachable: ${e.message}`); }
+  finally { clearTimeout(to); }
   let j = {};
   try { j = await r.json(); } catch (_) { /* not JSON */ }
-  if (r.status === 403) throw new Error('token missing or wrong: cat ~/.ndt-live-token');
+  if (r.status === 403) throw new Error(j.error && j.error !== 'token' ? j.error : 'token missing or wrong: cat ~/.ndt-live-token');
   if (!r.ok) throw new Error(r.status === 404 ? 'no control service here (start serve_live.py)' : (j.error || `HTTP ${r.status}`));
   return j;
 }
@@ -57,13 +62,43 @@ color:#9ff0d0;font-size:12px}
   });
 }
 
+const FK = 'ndt.ctl.form';
+const FIELDS = [['ct-topo', 'topology'], ['ct-wl', 'workload'], ['ct-me', 'method'], ['ct-seed', 'seed'], ['ct-dur', 'duration']];
+const readForm = () => Object.fromEntries(FIELDS.map(([id, k]) => [k, $(id)?.value]));
+const saveForm = () => { try { sessionStorage.setItem(FK, JSON.stringify(readForm())); } catch (_) { /* no storage */ } };
+const loadForm = () => { try { return JSON.parse(sessionStorage.getItem(FK) || 'null'); } catch (_) { return null; } };
+function setForm(v) {
+  if (!v) return;
+  for (const [id, k] of FIELDS) {
+    const el = $(id); if (!el || v[k] == null || v[k] === '') continue;
+    if (el.tagName === 'SELECT' && ![...el.options].some((o) => o.value === String(v[k]))) continue;
+    el.value = String(v[k]);
+  }
+}
+// the running episode, read back from the command line the control service started
+function fromCmd(st) {
+  const m = /--pilot\s+(\S+)\s+(\S+)\s+(\d+)/.exec(st.cmd || ''); if (!m) return null;
+  return { topology: st.topology, method: m[1], workload: m[2], seed: m[3], duration: st.duration_s };
+}
+let last = null;
+let stopping = false;
 function draw(st) {
+  last = st;
   const run = st.state === 'running', el = st.elapsed_s || 0, dur = st.duration_s || 1;
-  $('ct-st').innerHTML = `<b>${esc(st.state || '—')}</b>
+  if (!run) stopping = false;
+  const rc = st.returncode, end = rc == null ? '' : rc === 0 ? 'completed' : rc === -2 || rc === 130 ? 'stopped with Stop (Ctrl+C)' : `ended with an error (exit code ${rc})`;
+  $('ct-st').innerHTML = `<b>${esc(run && stopping ? 'stopping…' : st.state || '—')}</b>
     ${st.episode_id ? `· <span class="mono">${esc(st.episode_id)}</span>` : ''}`
-    + (run ? ` · ${el.toFixed(0)} / ${dur} s` : '') + (st.returncode != null ? ` · exit code ${st.returncode}` : '');
-  $('ct-log').textContent = (st.log_tail || []).join('\n') || '(no log yet)';
-  $('ct-go').disabled = run; $('ct-stop').disabled = !run;
+    + (run ? ` · ${el.toFixed(0)} / ${dur} s` : '') + (end ? ` · ${esc(end)}` : '');
+  // only the runner's own messages; a Python traceback is folded into one line (the full text stays in the log file)
+  const lines = st.log_tail || [], keep = lines.filter((l) => l.startsWith('['));
+  const tb = lines.some((l) => l.startsWith('Traceback'));
+  $('ct-log').textContent = keep.join('\n') + (tb ? `${keep.length ? '\n' : ''}(Python traceback hidden: full text in ${st.log || 'the episode log'})` : '') || '(no message yet)';
+  $('ct-go').disabled = run; $('ct-stop').disabled = !run || stopping;
+  if (run) setForm(fromCmd(st));
+  for (const [id] of FIELDS) { const el = $(id); if (el) el.disabled = run; }
+  $('ct-upd').textContent = `status read ${new Date().toLocaleTimeString()}`;
+  if (!run && st.state === 'finished') $('ct-msg').textContent = st.returncode != null ? `episode ended (exit code ${st.returncode})` : 'episode ended';
   const cs = st.controllers || {};
   $('ct-ctl').innerHTML = Object.keys(cs).length ? Object.entries(cs).map(([c, v]) => `<span class="mono" style="margin-right:12px">${esc(c.toUpperCase())}: <b style="color:${v.state === 'running' ? '#35d39b' : v.state === 'stopped' ? '#f39a52' : '#ff6b6b'}">${esc(v.state)}</b></span>`).join('') : '';
   $('ct-ports').textContent = (st.busy_ports || []).length ? `ports in use: ${st.busy_ports.join(', ')}` : 'ports free';
@@ -72,8 +107,9 @@ let inflight = false;
 async function tick() {
   if (!$('ct-st')) { clearInterval(timer); return; }
   if (inflight) return; inflight = true;
-  try { draw(await call('GET', '/ctl/status')); $('ct-conn').textContent = ''; } catch (e) { $('ct-conn').textContent = e.message; }
-  inflight = false;
+  try { draw(await call('GET', '/ctl/status', null, 5000)); $('ct-conn').textContent = ''; }
+  catch (e) { if ($('ct-conn')) $('ct-conn').textContent = `status: ${e.message}`; }
+  finally { inflight = false; }
 }
 
 export const control = {
@@ -89,7 +125,7 @@ export const control = {
       touched: the LIVE copy of the code is in ~/ndt-live and everything is written to ~/ndt-live-out and ~/ndt-live/data.</div>
       <div class="grid g2"><div class="card"><div class="head"><span class="title">Episode</span></div><div class="form-grid">
       <div class="field"><label>Control token</label><input id="ct-tok" type="password"
-        value="${esc(getTok())}"><small>cat ~/.ndt-live-token on the VM</small></div>
+        value="${esc(getTok())}"></div>
       <div class="field"><label>Topology</label>${sel('ct-topo', o.topology)}</div>
       <div class="field"><label>Workload</label>${sel('ct-wl', o.workload)}<small>d1..d6v = fault scenarios (4C40S only, duration 180+ s)</small></div>
       <div class="field"><label>Method</label>${sel('ct-me', o.method)}</div>
@@ -98,14 +134,17 @@ export const control = {
       <div class="inline" style="margin-top:14px"><button class="btn primary" id="ct-go">Start episode…</button>
       <button class="btn" id="ct-stop">Stop…</button><span class="note" id="ct-msg"></span></div></div>
       <div class="card"><div class="head"><span class="title">Status</span></div><div id="ct-st">—</div>
-      <div id="ct-ctl" style="margin:6px 0"></div><div class="note" id="ct-ports"></div><div class="note red" id="ct-conn"></div>
-      <pre class="mono" id="ct-log" style="max-height:340px;overflow:auto;white-space:pre-wrap;font-size:10px"></pre>
+      <div id="ct-ctl" style="margin:6px 0"></div><div class="note" id="ct-ports"></div><div class="note red" id="ct-conn"></div><div class="note" id="ct-upd"></div>
+      <div class="note" style="margin-top:8px">Runner messages</div><pre class="mono" id="ct-log" style="max-height:160px;overflow:auto;white-space:pre-wrap;font-size:10px"></pre>
       <div class="note">Then choose Data = LIVE (top bar) to watch it. The episode starts the controllers, the orchestrator and Mininet;
       it takes
       about a minute before the first snapshot appears.</div></div></div>`;
+    setForm(loadForm());
+    for (const [id] of FIELDS) { const el = $(id); if (el) el.onchange = saveForm; }
+    if (last) { try { draw(last); } catch (_) { /* page not ready */ } }
     $('ct-tok').onchange = () => { putTok($('ct-tok').value.trim()); control.mount(root); };
     $('ct-go').onclick = async () => {
-      putTok($('ct-tok').value.trim());
+      putTok($('ct-tok').value.trim()); saveForm();
       const b = { topology: $('ct-topo').value, workload: $('ct-wl').value, method: $('ct-me').value,
         seed: Number($('ct-seed').value), duration: Number($('ct-dur').value), confirm: true };
       if (!b.workload || !b.method) { $('ct-msg').textContent = 'enter the token first'; return; }
@@ -132,8 +171,8 @@ export const control = {
       const yes = await ask('Stop the running episode?', `<ul><li>The runner receives <b>Ctrl+C</b>.</li>
         <li>It stops the controllers, the orchestrator and Mininet, then cleans up.</li></ul>
         <div class="asksafe">What was recorded so far is kept.</div>`, 'Stop episode');
-      if (!yes) return;
-      try { await call('POST', '/ctl/stop', { confirm: true }); $('ct-msg').textContent = 'stop sent'; }
+      if (!yes || stopping) return;
+      try { await call('POST', '/ctl/stop', { confirm: true }); stopping = true; $('ct-stop').disabled = true; $('ct-msg').textContent = 'stop sent: the runner is stopping the controllers, the orchestrator and Mininet (about 10-30 s). Do not press Stop again.'; tick(); }
       catch (e) { $('ct-msg').textContent = e.message; }
     };
     fresh.then((n) => {
@@ -142,6 +181,7 @@ export const control = {
         const el = $(id); if (!el || el.options.length === n[k].length) continue;
         const v = el.value; el.innerHTML = n[k].map((x) => `<option>${esc(x)}</option>`).join(''); if (n[k].includes(v)) el.value = v;
       }
+      setForm(loadForm()); if (last && last.state === 'running') setForm(fromCmd(last));
     });
     tick(); timer = setInterval(tick, 2000);
   },

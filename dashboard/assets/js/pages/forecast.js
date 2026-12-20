@@ -36,10 +36,9 @@ export const forecast = {
     this.sel = this.sel && ep.controllers.includes(this.sel) ? this.sel : (ep.exec[0]?.selected?.src || ep.controllers[0]);
     root.innerHTML = `<div class="card tight"><div class="inline"><span class="title">Controller</span><div class="toggle" id="fc-sel">${ep.controllers.map((c) => `<button data-c="${c}" class="${c === this.sel ? 'on' : ''}">${upper(c)}</button>`).join('')}<button data-c="*" class="${this.sel === '*' ? 'on' : ''}">All</button></div>
       <span class="title" style="margin-left:14px">Chart size</span><div class="toggle" id="fc-zoom">${[[1, 'Normal'], [1.4, 'Large'], [1.9, 'Huge']].map(([z, l]) => `<button data-z="${z}" class="${(this.zoom || 1) === z ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <span class="note">Model <b class="mono">${esc(ep.forecast.model_version || '—')}</b> (frozen, chosen on validation) · horizon h = ${h} s${ep.forecast.horizon_s == null ? ' (config value; not stored in this file)' : ''} · the dashed line is the forecast plotted at the time it is about (t + h), so it can be compared with the measured line directly.</span></div></div>
+      <span class="muted" style="margin-left:14px">Model <b class="mono">${esc(ep.forecast.model_version || '—')}</b> · h = ${h} s</span></div></div>
       <div id="fc-charts" class="section"></div>
-      <div class="card section"><div class="head"><span class="title">How the forecast did in this episode</span><span class="muted">scored like the offline evaluation: model vs persistence (U(t+h) ≈ U(t)); coverage = share of U(t+h) ≤ Û + m_f</span></div><div id="fc-score"></div>
-      <div class="note" style="margin-top:6px">One episode is a small sample; the thesis numbers come from the test split (results/coverage, data/models). OOD = a feature outside the training range, the forecast then falls back to persistence.</div></div>`;
+      <div class="card section"><div class="head"><span class="title">How the forecast did in this episode</span></div><div id="fc-score"></div></div>`;
     $('fc-sel').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b) { this.sel = b.dataset.c; this.mount(root); } });
     $('fc-zoom').addEventListener('click', (e) => { const b = e.target.closest('[data-z]'); if (b) { this.zoom = Number(b.dataset.z); this.mount(root); } });
     const list = this.sel === '*' ? ep.controllers : [this.sel];

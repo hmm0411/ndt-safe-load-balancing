@@ -48,7 +48,7 @@ export function decisionPanel(host, ep, t, { compact = false } = {}) {
   }
   const cls = statusClass(d.status), sel = d.selected, fu = d.funnel || {};
   const C = (c) => `<span class="cdot" style="background:${ctlColor(ep, c)}"></span>${esc(upper(c))}`;
-  let h = `<div class="dec ${cls}"><div class="row" style="margin:0"><span class="muted">Decision at t = ${fmt(d.t, 1)} s · method <b class="mono">${esc(ep.episode.method)}</b></span>${statusTag(d.status)}</div>`;
+  let h = `<div class="dec ${cls}"><div class="row" style="margin:0"><span class="muted">Decision at t = ${fmt(d.t, 1)} s · method <b class="mono">${esc(ep.episode.method)}</b></span><span>${d.mode === 'dry_run' ? '<span class="tag warn" title="First seconds of the episode: the loop runs but nothing is executed">WARM-UP · DRY-RUN</span> ' : ''}${statusTag(d.status)}</span></div>`;
   h += `<div class="note" style="margin:4px 0 8px">${esc(EXPLAIN[d.status] || d.detail || '')}</div>`;
   h += `<div class="small">At risk: ${d.at_risk?.length ? d.at_risk.map(C).join(' ') : '<span class="muted">none</span>'}</div>`;
   if (fu.raw != null) {

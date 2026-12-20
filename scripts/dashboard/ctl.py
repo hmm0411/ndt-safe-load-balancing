@@ -6,6 +6,7 @@ import secrets
 import signal
 import socket
 import subprocess
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -21,15 +22,33 @@ CFG = {
     "2C20S": "configs/experiments/campaign_2c_v1.yaml",
     "4C40S": "configs/experiments/campaign_4c_v1.yaml",
 }
-FAULTS = [  # protocol 4.D and D7, 4C40S only
-    "d1", "d2", "d3", "d4", "d5", "d6", "d6v",
-    "d7-u050", "d7-u060", "d7-u070", "d7-u080", "d7-u090",
-]
+FAULTS = [
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "d5",
+    "d6",
+    "d6v",
+    "d7-u050",
+    "d7-u060",
+    "d7-u070",
+    "d7-u080",
+    "d7-u090",
+]  # protocol 4.D, 4C40S only; d7 = no fault, c2-c4 held at the level
 OPT = {
     "topology": list(CFG),
     "workload": ["stable", "gradual", "burst", "oscillating", "hot_switch"] + FAULTS,
-    "method": ["static", "threshold", "forecast_only", "ndt_no_feedback", "full"],
-}
+    "method": [
+        "static",
+        "threshold",
+        "forecast_only",
+        "ndt_no_feedback",
+        "full",
+        "full_rk3",
+        "full_cv2",
+    ],
+}  # full_rk3 / full_cv2 added 20/12 (A5)
 ORCH = "http://127.0.0.1:9000"
 CPORT = {
     "c1": 8081,
@@ -55,12 +74,7 @@ def alive(pid):
         return False
 
 
-def busy_ports():
-    def used(p):
-        with socket.socket() as k:
-            return k.connect_ex(("127.0.0.1", p)) == 0
-
-    return [p for p in PORTS if used(p)]
+# busy_ports(): defined at the end of this file (NDT-FIX-1412, reads /proc).
 
 
 def state_file():
@@ -75,6 +89,9 @@ def status():
     st["state"] = "running" if run else ("idle" if not st else "finished")
     if run:
         st["elapsed_s"] = round(time.time() - st["started"], 1)
+    else:
+        _reap_restarts()
+    st["restarts"] = {c: dict(v) for c, v in RESTART.items()}
     lg = Path(st["log"]) if st.get("log") else None
     st["log_tail"] = (
         lg.read_bytes()[-3500:].decode("utf-8", "replace").splitlines()[-25:]
@@ -272,6 +289,23 @@ def migrate(b):
         return 400, {"error": "switch_id sN and target_controller cN required"}
     if mode not in ("safe", "override"):
         return 400, {"error": "mode: 'safe' or 'override'"}
+    if (
+        mode == "override" and demo_no_override()
+    ):  # B3: demo mode, set NDT_DEMO_NO_OVERRIDE=1 when starting serve_live.py
+        try:
+            _manual_log(
+                {
+                    "action": "migrate",
+                    "mode": mode,
+                    "switch_id": sw,
+                    "target": tg,
+                    "refused": "demo_mode",
+                    "result": "override disabled",
+                }
+            )
+        except OSError:
+            pass
+        return 403, {"error": "override is disabled in demo mode (NDT_DEMO_NO_OVERRIDE=1)"}
     gate = None
     if (
         mode == "safe"
@@ -322,6 +356,144 @@ def pause(b):
     return code, r
 
 
+# ---- Restart of a killed controller (added 13/12) ----
+# The runner starts c1..c4 with ./scripts/start_cN.sh; after a Kill the same script is started again here.
+# A new OpenFlow connection is EQUAL, so once every switch has reconnected the roles are set from the
+# orchestrator's ownership (owner MASTER, the others SLAVE) with a generation_id newer than the orchestrator's.
+# The restarted process belongs to this service, not to the runner, so it is killed here when the episode ends.
+RESTART = {}  # controller -> {'state', 'detail', 'pid', 'started', 'log'}
+RPROC = {}  # controller -> Popen of the restarted start script
+OFPORT = {"c1": 6653, "c2": 6654, "c3": 6655, "c4": 6656}
+
+
+def _get(url, timeout=3.0):
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return json.loads(r.read() or b"{}")
+
+
+def _post(url, payload, timeout=5.0):
+    rq = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode(),
+        headers={"content-type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(rq, timeout=timeout) as r:
+        return json.loads(r.read() or b"{}")
+
+
+def _wait(pred, timeout, step=0.5):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        try:
+            if pred():
+                return True
+        except Exception:
+            pass
+        time.sleep(step)
+    return False
+
+
+def _port_up(port):
+    with socket.socket() as k:
+        return k.connect_ex(("127.0.0.1", port)) == 0
+
+
+def _reap_restarts():
+    for c, p in list(RPROC.items()):
+        if p.poll() is None:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                pass
+            _wait(lambda: not _port_up(CPORT[c]), 5)
+        RPROC.pop(c, None)
+        if c in RESTART and RESTART[c].get("state") not in ("done", "error"):
+            RESTART[c].update(state="error", detail="episode ended during the restart")
+
+
+def _restart_job(c, eid):
+    info, rest = RESTART[c], f"http://127.0.0.1:{CPORT[c]}"
+    try:
+        log = OUT / "logs" / f"{eid}.{c}.restart.log"
+        p = subprocess.Popen(
+            [f"./scripts/start_{c}.sh"],
+            cwd=REPO,
+            env=dict(os.environ),
+            stdout=open(log, "ab"),
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        RPROC[c] = p
+        info.update(state="starting", detail="waiting for the REST port", pid=p.pid, log=str(log))
+        if not _wait(lambda: _port_up(CPORT[c]), 40):
+            raise RuntimeError(f"REST port {CPORT[c]} did not open in 40 s (see {log.name})")
+        own = _get(ORCH + "/api/v1/state").get("ownership") or {}
+        info.update(
+            state="reconnecting", detail=f"waiting for {len(own)} switches to connect to {c}"
+        )
+        dp = {}
+
+        def connected():
+            sw = _get(rest + "/api/v1/state").get("switches") or []
+            dp.clear()
+            dp.update({str(x["switch_id"]): int(x["dpid"]) for x in sw if x.get("connected")})
+            return set(own) <= set(dp)
+
+        if not _wait(connected, 60, 1.0):
+            raise RuntimeError(f"only {len(dp)}/{len(own)} switches reconnected to {c} in 60 s")
+        info.update(state="roles", detail="setting the OpenFlow roles from the ownership")
+        gen, masters = time.time_ns(), 0
+        for sid in sorted(own, key=lambda s: own[s] == c):  # SLAVE first, MASTER last
+            role = "MASTER" if own[sid] == c else "SLAVE"
+            gen += 1
+            xid = _post(
+                f"{rest}/api/v1/switches/{dp[sid]}/role",
+                {"role": role, "generation_id": gen & ((1 << 64) - 1)},
+            )["xid"]
+            if not _wait(
+                lambda: _get(f"{rest}/api/v1/role-requests/{xid}").get("status") == "REPLIED",
+                3,
+                0.1,
+            ):
+                raise RuntimeError(f"no role reply from {sid} for {role}")
+            masters += role == "MASTER"
+        info.update(
+            state="done",
+            detail=f"{c} restarted: MASTER of {masters} switches, SLAVE of {len(own) - masters} (from the ownership). "
+            "The twin becomes valid again after the Hard Gate recovery time.",
+        )
+    except Exception as e:
+        info.update(state="error", detail=str(e))
+    _manual_log(
+        {
+            "action": "restart",
+            "controller": c,
+            "result": info.get("state"),
+            "detail": info.get("detail"),
+        }
+    )
+
+
+def restart(b):
+    if _need_running():
+        return _need_running()
+    c = b.get("controller")
+    if c not in CPORT:
+        return 400, {"error": f"controller {list(CPORT)}"}
+    if RESTART.get(c, {}).get("state") in ("starting", "reconnecting", "roles"):
+        return 409, {"error": f"{c} is already restarting"}
+    pid = _listeners().get(CPORT[c])
+    if pid is not None or _port_up(OFPORT[c]):
+        state = "stopped (frozen): use Continue" if pid and _pstate(pid) == "T" else "still running"
+        return 409, {"error": f"{c} is {state}; only a killed controller can be restarted"}
+    eid = status().get("episode_id") or "live"
+    RESTART[c] = {"state": "starting", "detail": "", "started": time.time()}
+    threading.Thread(target=_restart_job, args=(c, eid), daemon=True).start()
+    return 200, {"ok": True, "controller": c, "restart": dict(RESTART[c])}
+
+
 SIG = {"freeze": signal.SIGSTOP, "resume": signal.SIGCONT, "kill": signal.SIGKILL}
 
 
@@ -352,6 +524,10 @@ def proc_signal(b):
             "error": f"refused: pid {pid} does not look like a Ryu controller ({cmd[:120]})"
         }
     os.killpg(pg, SIG[a])  # whole group, the same as the runner's faults D3/D4/D6
+    if a == "kill":
+        RESTART.pop(c, None)
+        if c in RPROC and RPROC[c].pid == pg:
+            RPROC.pop(c, None)
     _manual_log({"action": a, "controller": c, "pid": pid, "pgid": pg})
     return 200, {"ok": True, "controller": c, "action": a, "pid": pid, "controllers": controllers()}
 
@@ -402,6 +578,14 @@ def preflight(b):
         )
     if wl in FAULTS:
         add("Fault workload on 4C40S", t == "4C40S", "d1..d6v run on 4C40S only")
+    mf = REPO / "configs/decision/methods.yaml"
+    if me in OPT["method"]:
+        txt = mf.read_text(encoding="utf-8") if mf.exists() else ""
+        add(
+            "Method defined in configs/decision/methods.yaml",
+            re.search(rf"(?m)^\s*{re.escape(me)}\s*:", txt) is not None,
+            me,
+        )
     return {"checks": ck}
 
 
@@ -428,6 +612,106 @@ def whatif(path, b):
     return _orch("/api/v1/twin/decision/plan", {"scenario": "dashboard-whatif"})
 
 
+# ---- A4 (Tuan 19 item 1): decision records of the running episode, in the REPLAY shape (added 20/12) ----
+# While the runner works, the orchestrator writes <REPO>/data/decision_runs/<decision_id>/record.json (scenario = episode id)
+# and rewrites the same file when the observed outcome and the margin update arrive; the runner moves the records into the
+# episode folder when it ends. Read-only: the same decision_entry() that builds REPLAY files (replay.py, stdlib only).
+def demo_no_override():
+    return os.environ.get("NDT_DEMO_NO_OVERRIDE") == "1"
+
+
+_RP = [None]
+
+
+def _replay_mod():
+    if _RP[0] is None:
+        import importlib.util
+
+        for root in (REPO, H / "w15-day5"):
+            f = root / "src/experiments/final_evaluation/replay.py"
+            if f.exists():
+                spec = importlib.util.spec_from_file_location("ndt_replay_for_live", f)
+                m = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(m)
+                if hasattr(m, "decision_entry"):
+                    _RP[0] = m
+                    break
+    return _RP[0]
+
+
+_RCOMP = (
+    "source_relief",
+    "destination_headroom",
+    "imbalance",
+    "response",
+    "global_improvement",
+    "migration_cost",
+)
+_RRAW = (
+    "source_relief",
+    "destination_headroom",
+    "imbalance_gain",
+    "max_utilization_gain",
+    "response_headroom_ms",
+    "migration_cost",
+)
+
+
+def _with_ranking(d, rec):
+    # same extra fields as tools/export_rank.py (B1): component scores, raw values and weights, copied from the record
+    rk = rec.get("ranking") or {}
+    ranked = {str(r.get("candidate_id")): r for r in rk.get("ranked") or []}
+    for c in d.get("candidates") or []:
+        r = ranked.get(str(c.get("id")))
+        if not r:
+            continue
+        c["rank"] = r.get("rank")
+        for k in _RCOMP:
+            c[f"{k}_score"] = r.get(f"{k}_score")
+        for k in _RRAW:
+            c[k] = r.get(k)
+    if isinstance(rk.get("effective_weights"), dict) and rk["effective_weights"]:
+        d["weights"] = rk["effective_weights"]
+    if rk:
+        d["ranking_policy"], d["ranking_status"] = rk.get("policy_version"), rk.get("status")
+    return d
+
+
+def decisions(b, root=None, st=None):
+    st = st if st is not None else status()
+    if st.get("state") != "running":
+        return 409, {"error": "no episode is running", "state": st.get("state")}
+    R = _replay_mod()
+    if R is None:
+        return 501, {"error": "replay.py (decision_entry) not found in the LIVE repo"}
+    try:
+        since = float(b.get("since") or 0)
+    except (TypeError, ValueError):
+        return 400, {"error": "since: seconds (number)"}
+    root = Path(root) if root else REPO / "data/decision_runs"
+    eid, t_start, now, out = st.get("episode_id"), float(st.get("started") or 0), time.time(), {}
+    if root.is_dir():
+        for p in root.glob("*/record.json"):
+            try:
+                if p.stat().st_mtime <= since:
+                    continue
+                rec = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue  # being written or moved away: the next poll gets it
+            if not isinstance(rec, dict) or rec.get("scenario") != eid or not rec.get("decided_at"):
+                continue
+            try:
+                d = _with_ranking(
+                    R.decision_entry(rec, 0.0), rec
+                )  # t = epoch seconds; the page subtracts its own t0
+            except Exception:
+                continue
+            if d.get("t", 0) < t_start - 5:
+                continue  # an older run with the same id
+            out[d.get("id") or str(p.parent.name)] = d
+    return 200, {"now": now, "decisions": sorted(out.values(), key=lambda d: d["t"])}
+
+
 def handle(method, path, headers, body):
     # every answer shows the home folder as ~ so the account name of the VM never reaches the page
     code, o = _handle(method, path, headers, body)
@@ -438,7 +722,9 @@ def _handle(method, path, headers, body):
     if headers.get("X-NDT-Token", "") != token():
         return 403, {"error": "token"}
     if method == "GET" and path == "/ctl/options":
-        return 200, OPT
+        return 200, dict(OPT, demo_no_override=demo_no_override())
+    if method == "POST" and path == "/ctl/decisions":
+        return decisions(body)
     if method == "GET" and path == "/ctl/status":
         return 200, status()
     if method == "POST" and path == "/ctl/preflight":
@@ -447,10 +733,15 @@ def _handle(method, path, headers, body):
         if body.get("confirm") is not True:
             return 400, {"error": "confirm required"}
         return start(body) if path == "/ctl/start" else stop()
-    if method == "POST" and path in ("/ctl/migrate", "/ctl/pause", "/ctl/proc"):
+    if method == "POST" and path in ("/ctl/migrate", "/ctl/pause", "/ctl/proc", "/ctl/restart"):
         if body.get("confirm") is not True:
             return 400, {"error": "confirm required"}
-        return {"/ctl/migrate": migrate, "/ctl/pause": pause, "/ctl/proc": proc_signal}[path](body)
+        return {
+            "/ctl/migrate": migrate,
+            "/ctl/pause": pause,
+            "/ctl/proc": proc_signal,
+            "/ctl/restart": restart,
+        }[path](body)
     if method == "POST" and path in (
         "/ctl/whatif/predict",
         "/ctl/whatif/evaluate",
@@ -458,3 +749,20 @@ def _handle(method, path, headers, body):
     ):
         return whatif(path, body)
     return 404, {"error": "unknown"}
+
+
+# NDT-FIX-1412: listening ports read from /proc, no connect(); a frozen controller
+# (SIGSTOP, full accept queue) can no longer block status/proc/preflight
+def busy_ports(ports=None):
+    from pathlib import Path as _P
+
+    ls = set()
+    for f in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            for ln in _P(f).read_text().splitlines()[1:]:
+                c = ln.split()
+                if c[3] == "0A":
+                    ls.add(int(c[1].rsplit(":", 1)[1], 16))
+        except OSError:
+            pass
+    return [p for p in (PORTS if ports is None else ports) if p in ls]

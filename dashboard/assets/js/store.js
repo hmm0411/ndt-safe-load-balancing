@@ -2,8 +2,9 @@
 import { bisect, getJSON, getText, parseCSV, load, save } from './util.js';
 
 export const DEFAULTS = {
-  sources: ['../data/replay/replay_4c/index.json', '../data/replay/replay_2c/index.json', 'data/replay/index.json'],
-  source: '../data/replay/replay_4c/index.json',
+  sources: ['../data/replay/replay_4c_full/index.json', '../data/replay/replay_4c/index.json', '../data/replay/replay_2c/index.json', 'data/replay/index.json'],
+  source: '../data/replay/replay_4c_full/index.json',
+  srcV: 2,
   results: '../results/',
   models: '../data/models/',
   forecastModel: 'forecast-models-v4',
@@ -12,10 +13,17 @@ export const DEFAULTS = {
   warnU: 0.8,
   hideNav: false,
   migrationGlowS: 8,
+  showOverride: false,   // B3: the Override button is hidden unless turned on in Settings (the backend can also refuse it)
 };
 
+// Settings saved before the full 950-episode set existed still point at replay_4c: move them once (srcV 2).
+function loadSet() {
+  const s = load('ndt-dash-v2', DEFAULTS);
+  if (!(s.srcV >= 2)) { if (!s.source || /replay_4c\/index\.json$/.test(s.source)) s.source = DEFAULTS.source; s.srcV = 2; save('ndt-dash-v2', s); }
+  return s;
+}
 export const S = {
-  set: load('ndt-dash-v2', DEFAULTS),
+  set: loadSet(),
   index: null,          // {schema, episodes:[entry]}
   indexUrl: null,
   ep: null,             // current replay episode

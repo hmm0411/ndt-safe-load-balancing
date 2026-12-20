@@ -10,14 +10,19 @@ const NAME = { linear_regression: 'Linear regression', random_forest: 'Random fo
 export const models = {
   id: 'models', title: 'Models', sub: 'Frozen models: chosen once on the validation split, never switched at run time',
   async mount(root) {
-    const fdir = `${S.set.models}forecasting/${S.set.forecastModel}/`, odir = `${S.set.models}outcome/${S.set.outcomeModel}/`;
-    root.innerHTML = `<div class="alert ok">The models are fixed. Each was selected once on the validation split (test and hot-switch never used for selection) and is loaded as a frozen file. At run time the only switch is the OOD gate: when a feature leaves its training range the forecast falls back to persistence.</div>
-      <div class="card"><div class="head"><span class="title">Forecast ${esc(S.set.forecastModel)}: RMSE relative to persistence, per workload (test; hot-switch = unseen)</span><span class="muted">&lt; 1 = better than U(t+h) ≈ U(t)</span></div><div class="legend" id="md-leg"></div><div class="chart xl" id="md-skill"></div>
+    // B6: the models of the topology of the open episode (2C20S: forecast-models-v3 + post-migration-v1), or the one picked here
+    const auto = S.ep?.controllers?.length === 2 ? '2C20S' : '4C40S', topo = this.topo || auto;
+    const fm = topo === '2C20S' ? 'forecast-models-v3' : S.set.forecastModel, om = topo === '2C20S' ? 'post-migration-v1' : S.set.outcomeModel;
+    const fdir = `${S.set.models}forecasting/${fm}/`, odir = `${S.set.models}outcome/${om}/`;
+    root.innerHTML = `<div class="card tight"><div class="inline"><span class="title">Topology</span><div class="toggle" id="md-topo">${['4C40S', '2C20S'].map((k) => `<button data-k="${k}" class="${k === topo ? 'on' : ''}">${k}${k === auto && S.ep ? ' · open episode' : ''}</button>`).join('')}</div><span class="muted">forecast ${esc(fm)} · outcome ${esc(om)}</span></div></div>
+      <div class="alert ok">The models are fixed. Each was selected once on the validation split (test and hot-switch never used for selection) and is loaded as a frozen file. At run time the only switch is the OOD gate: when a feature leaves its training range the forecast falls back to persistence.</div>
+      <div class="card"><div class="head"><span class="title">Forecast ${esc(fm)}: RMSE relative to persistence, per workload (test; hot-switch = unseen)</span><span class="muted">&lt; 1 = better than U(t+h) ≈ U(t)</span></div><div class="legend" id="md-leg"></div><div class="chart xl" id="md-skill"></div>
       <div class="note">Hot-switch is out of distribution for every model: the tree models are worse than persistence there (ratio &gt; 1), which is why the runtime has the OOD fallback.</div></div>
       <div class="grid g2 section"><div class="card"><div class="head"><span class="title">Selection on validation</span><span class="muted" id="md-w"></span></div><div id="md-sel"></div></div>
       <div class="card"><div class="head"><span class="title">XGBoost feature importance (top 12)</span></div><div id="md-fi"></div></div></div>
       <div class="grid g2 section"><div class="card"><div class="head"><span class="title">Forecast error margin m_f</span></div><div id="md-mf"></div></div>
-      <div class="card"><div class="head"><span class="title">Post-migration outcome model ${esc(S.set.outcomeModel)} (test, U_dst after)</span></div><div id="md-out"></div></div></div>`;
+      <div class="card"><div class="head"><span class="title">Post-migration outcome model ${esc(om)} (test, U_dst after)</span></div><div id="md-out"></div></div></div>`;
+    $('md-topo').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) { this.topo = b.dataset.k === auto ? null : b.dataset.k; this.mount(root); } };
     const fail = (id) => (e) => { $(id).innerHTML = `<div class="empty">Cannot read ${esc(e.message)}</div>`; };
     getJSON(fdir + 'skill_vs_persistence.json').then((sk) => {
       const cats = [...Object.keys(sk.test), ...Object.keys(sk.unseen)];

@@ -1,10 +1,12 @@
 // LIVE source: polls the orchestrator and grows an episode with the same shape as a replay episode,
 // so the existing pages work unchanged. Read-only: GET /api/v1/twin/state and /api/v1/twin/forecast.
 import { S, emit } from './store.js';
+import { mergeDecisions, rebuild, nextState, liveEvents, newEpisode } from './livedec.js';
 
 const KEEP = 3600;                       // frames kept (about 1 h at 1 s)
 let timer = null, busy = false, t0 = null, gen = 0, hTimer = null, health = null;
-let xTimer = null;
+let xTimer = null, dTimer = null;
+let decMap = new Map(), txList = [], decSince = 0, decStop = false;  // A4: decision records of the running episode
 
 const num = (v, d = 2) => (typeof v === 'number' && Number.isFinite(v) ? Number(v.toFixed(d)) : null);
 const ts = (s) => Date.parse(s) / 1000;
@@ -142,9 +144,40 @@ async function pollTx(my) {
         transaction: { transaction_id: x.transaction_id, status: x.state, failure_reason: x.failure_reason || null, history: x.history || [], verification: ver, simulate_failure: ((/simulated_([a-z_]+?)(_failure)?$/.exec(x.failure_reason || '') || [])[1]) || null,
           duration_s: x.finished_at ? Math.round((ts(x.finished_at) - ts(x.started_at)) * 1000) / 1000 : null } };
     }).sort((a, b) => a.t - b.t);
-    const same = out.length === ep.exec.length && out.every((d, i) => d.id === ep.exec[i].id && d.status === ep.exec[i].status);
-    if (!same) { ep.exec.splice(0, ep.exec.length, ...out); emit('live'); }
+    const same = out.length === txList.length && out.every((d, i) => d.id === txList[i].id && d.status === txList[i].status);
+    if (!same) { txList = out; apply(ep); emit('live'); }
   } catch (_) { /* keep the last list */ }
+}
+
+function apply(ep) {
+  const r = rebuild(decMap, txList);
+  ep.decisions = r.decisions; ep.decT = r.decT; ep.exec.splice(0, ep.exec.length, ...r.exec);
+  ep.events = liveEvents(ep.decisions, ep.exec, ep.frames);
+}
+
+// Decision records of the running episode (POST /ctl/decisions, token): same shape as REPLAY, so Gate, Calibration,
+// Events and the Decision Trace fill in. 409 = the episode ended: stop asking and keep what was read.
+async function pollDecisions(my) {
+  const ep = S.ep, L = S.live;
+  if (!ep || !ep.live || t0 == null || !L) return;   // after an episode ends it keeps asking (409 is cheap) to notice the next one at once
+  let tk = ''; try { tk = sessionStorage.getItem('ndt-ctl-token') || ''; } catch (_) { /* private window */ }
+  if (!tk) { L.dec = { state: 'token', n: decMap.size, at: Date.now() }; return; }
+  let code = 0, body = null;
+  try {
+    const r = await fetch(L.base + '/ctl/decisions', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', 'X-NDT-Token': tk }, body: JSON.stringify({ since: decSince }) });
+    code = r.status; body = await r.json().catch(() => null);
+  } catch (e) { code = 0; body = { error: `control service not reachable: ${e.message}` }; }
+  if (my !== gen || S.ep !== ep) return;
+  const st = nextState(L.dec || {}, code, body, Date.now());
+  if (newEpisode(L.dec, st)) { setTimeout(() => startLive(L.base), 0); return; }  // a new episode started on this open page: start clean at t = 0
+  decStop = st.state === 'ended';
+  if (st.state === 'ok') {
+    decSince = st.since;
+    const had = ep.decisions.length;
+    if (mergeDecisions(decMap, body.decisions, t0)) { apply(ep); if (!had && ep.decisions.length) emit('remount'); }
+  }
+  st.n = decMap.size; L.dec = st;
+  emit('live');
 }
 
 async function poll(my) {
@@ -157,7 +190,7 @@ async function poll(my) {
     const now = ids(snap);
     let ep = S.ep;
     const changed = !ep || !ep.live || now.controllers.join() !== ep.controllers.join() || now.switches.join() !== ep.switches.join();
-    if (changed) { t0 = null; ep = blank(snap); S.ep = ep; S.t = 0; }
+    if (changed) { t0 = null; ep = blank(snap); S.ep = ep; S.t = 0; decMap = new Map(); txList = []; decSince = 0; decStop = false; }
     const follow = S.t >= ep.duration - 1.5;
     if (addFrame(ep, snap)) {
       addForecast(ep, fc);
@@ -179,9 +212,11 @@ export function startLive(base = '') {
   const my = ++gen;
   S.live = { base: base.replace(/\/$/, ''), ok: false, error: null, lastOk: null };
   S.ep = null; S.cmp = null; S.t = 0; S.playing = false; t0 = null;
+  decMap = new Map(); txList = []; decSince = 0; decStop = false;
   poll(my);
   pollHealth(my); hTimer = setInterval(() => pollHealth(my), 2000);
   pollTx(my); xTimer = setInterval(() => pollTx(my), 2000);
+  dTimer = setInterval(() => pollDecisions(my), 2000);
   timer = setInterval(() => poll(my), Math.max(500, Number(S.set.livePollMs) || 1000));
 }
 
@@ -190,6 +225,7 @@ export function stopLive() {
   if (timer) clearInterval(timer);
   if (hTimer) clearInterval(hTimer);
   if (xTimer) clearInterval(xTimer);
-  xTimer = null;
+  if (dTimer) clearInterval(dTimer);
+  xTimer = null; dTimer = null;
   timer = null; hTimer = null; health = null; busy = false;
 }
