@@ -59,7 +59,8 @@ STATUS_GROUPS = (("executed", ("COMMITTED", "RESTORED")), ("no risk", ("NO_RISK"
                  ("stale decision aborted", ("ABORT_STALE_DECISION",)))
 STATUS_COLORS = (PAL[0], "#d9d9d9", PAL[3], PAL[2], PAL[4], PAL[7], PAL[6], PAL[1])
 V2_COLOR = {**METHOD_COLOR, "full_rk3": PAL[5], "full_cv2": PAL[6]}
-EXTRA_LABELS = {**LABELS, "full_cv2": "State-aware cooldown", "full_rk3": "Recovery Gate v2"}
+EXTRA_LABELS = {**LABELS, "full_cv2": "State-aware cooldown", "full_rk3": "Recovery Gate"}
+VX_NAMES = {"full": "Twinning-rate rule (60 s window)", "full_rk3": "Recovery Gate (k = 3)"}
 
 
 def label(method: str) -> str:
@@ -132,8 +133,8 @@ def fig_m2_audit(episodes: Sequence[Mapping[str, Any]], out: Path) -> list[Path]
     ax.set_xlim(0, top)
     ax.set_ylim(0, top)
     ax.set_aspect("equal")
-    ax.set_xlabel("M2 counted, 1 s per overloaded snapshot (s)")
-    ax.set_ylabel("M2 over real snapshot intervals (s)")
+    ax.set_xlabel("overload time, 1 s per overloaded snapshot (s)")
+    ax.set_ylabel("overload time over real snapshot intervals (s)")
     ax.legend(fontsize=7, loc="lower right")
     ax.set_title("Overload time: 1 s per snapshot vs. real snapshot intervals", loc="left")
     return save(fig, out, "fig5_M2_audit")
@@ -212,11 +213,11 @@ def fig_vx_d8(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
                ("ready after the\nlast freeze (s)", lambda r: gate_value(r, "ready_after_fault_s")),
                ("c2 overload after\nthe fault (s)",
                 lambda r: num(r.get("step_overload_after_fault_s"))),
-               ("overload time\nM2 (s)", lambda r: num(r.get("overload_time_s"))))
+               ("overload time (s)", lambda r: num(r.get("overload_time_s"))))
     fig, axes = plt.subplots(1, 4, figsize=(7.6, 2.5))
     fig.subplots_adjust(wspace=0.45)
     for ax, (name, get) in zip(axes, metrics):
-        series = [(label(m), c, [spread([get(r) for r in rows
+        series = [(VX_NAMES.get(m, label(m)), c, [spread([get(r) for r in rows
                                          if r["method"] == m and r["workload"] == "d8"])])
                   for m, c in methods]
         _bars(ax, [""], series)
@@ -244,7 +245,7 @@ def fig_vx_cooldown(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
                        [spread([num(r["overload_time_s"]) for r in rows
                                 if r["method"] == m and r["workload"] == w]) for w in wls])
                       for m, c in methods])
-    a1.set_ylabel("overload time M2 (s)")
+    a1.set_ylabel("overload time (s)")
     width = 0.8 / len(methods)
     for i, (m, c) in enumerate(methods):
         for j, w in enumerate(wls):

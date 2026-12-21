@@ -272,7 +272,7 @@ def fig_d7(levels: Mapping[str, Mapping[str, Mapping[str, float]]], out: Path) -
         ax.grid(axis="y", linewidth=0.4, color="#e3e3e3", zorder=0)
     a.set_ylabel("unsafe migrations (sum of 10 seeds)")
     a.set_title("(a) Migrations that overloaded the destination", loc="left")
-    b.set_ylabel("overload time M2 (s)")
+    b.set_ylabel("overload time (s)")
     b.set_ylim(0, 265)
     b.set_title("(b) Overload time while no safe destination exists", loc="left")
     a.legend(loc="upper left", fontsize=8)
@@ -335,7 +335,7 @@ def fig_oracle(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
     m2 = oracle_by_rank(rows, "overload_time_s")
     fig, (a, b) = plt.subplots(1, 2, figsize=(7.2, 2.7))
     for ax, data, ylabel, title in ((a, imb, "imbalance i after the move", "(a) Imbalance after the migration"),
-                                    (b, m2, "overload time M2 (s)", "(b) Overload time of the run")):
+                                    (b, m2, "overload time (s)", "(b) Overload time of the run")):
         ws = list(data)
         ranks = sorted({k for by in data.values() for k in by})
         width = 0.8 / max(1, len(ranks))
@@ -670,7 +670,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     b_methods = ["full", "threshold", "forecast_only", "ndt_no_feedback", "static"]
     b_sum = read_csv(camp / "B/summary.csv")
     paths += fig_workload_bars(summary_cells(b_sum, "overload_time_s"), b_methods,
-                               "overload time M2 (s)", "Overload time per workload, Full vs. baselines (4 controllers, 40 switches)",
+                               "overload time (s)", "Overload time per workload, Full vs. baselines (4 controllers, 40 switches)",
                                50, args.out, "fig5_B_overload_by_workload")
     paths += fig_workload_bars(summary_cells(b_sum, "overload_exposure_us"), b_methods,
                                "overload exposure (U-s above 1)",
@@ -683,7 +683,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                               args.out, "fig5_B_win_tie_loss")
     b2_methods = ["full", "threshold", "static"]
     paths += fig_workload_bars(summary_cells(read_csv(camp / "B2/summary.csv"), "overload_time_s"),
-                               b2_methods, "overload time M2 (s)",
+                               b2_methods, "overload time (s)",
                                "Overload time per workload, Full vs. baselines (2 controllers, 20 switches)", 50, args.out,
                                "fig5_B2_overload_by_workload")
     paths += fig_win_tie_loss(read_csv(camp / "episodes_B2.csv"), ["static", "threshold"],
@@ -693,7 +693,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     c_methods = ["full", "full_analytical", "full_zero_margin", "full_random_rank", "full_no_cooldown"]
     c_sum = read_csv(camp / "C/summary.csv") + b_sum
     paths += fig_workload_bars(summary_cells(c_sum, "overload_time_s"), c_methods,
-                               "overload time M2 (s)", "Overload time when one component of Full is removed or replaced",
+                               "overload time (s)", "Overload time when one component of Full is removed or replaced",
                                25, args.out, "fig5_C_overload_by_workload")
     paths += fig_win_tie_loss(read_csv(camp / "episodes_C.csv") + b_eps, c_methods[1:],
                               p_labels(camp / "C/stats_overload_time_s.json", False),

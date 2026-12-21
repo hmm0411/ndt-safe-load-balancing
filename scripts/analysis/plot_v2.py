@@ -88,7 +88,7 @@ def fig_recovery(rows: Sequence[Mapping[str, str]], method: str, out: Path) -> l
     with plt.rc_context(STYLE):
         fig, ax = plt.subplots(figsize=(3.4, 2.4))
         bars(ax, data, ("full", method), FAULTS, (COLOR["full"], COLOR.get(method, PAL[5])),
-             ("Original rule (twinning rate)", "Recovery Gate v2 (k = 3)"))
+             ("Twinning-rate rule (60 s window)", "Recovery Gate (k = 3)"))
         ax.set_xticks(range(len(FAULTS)), [FAULT_LABEL[f] for f in FAULTS], fontsize=7)
         ax.set_ylabel("time to first decision after fault (s)")
         ax.legend(loc="upper left", bbox_to_anchor=(0.0, -0.24), ncol=2, fontsize=7)
@@ -104,7 +104,7 @@ def fig_cooldown(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
         bars(ax, data, ("full", "full_cv2"), COOL_WL, (COLOR["full"], COLOR["full_cv2"]),
              ("Full (v1, 37 s cooldown)", "State-aware cooldown"))
         ax.set_xticks(range(len(COOL_WL)), [w.replace("_", "-") for w in COOL_WL])
-        ax.set_ylabel("overload time M2 (s)")
+        ax.set_ylabel("overload time (s)")
         ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, fontsize=7)
         ax.set_title("Fixed vs. state-aware cooldown", loc="left", fontsize=8, pad=18)
         return save(fig, out, "fig5_V_cooldown")
@@ -124,7 +124,7 @@ def fig_gate(rows: Sequence[Mapping[str, str]], out: Path) -> list[Path]:
         bars(a, committed, methods, LEVELS, (COLOR["full"], COLOR["full_no_dst_risk"]), labels, whiskers=False)
         a.set_ylabel("committed migrations (10 episodes)")
         bars(b, m2, methods, LEVELS, (COLOR["full"], COLOR["full_no_dst_risk"]), labels)
-        b.set_ylabel("overload time M2 (s)")
+        b.set_ylabel("overload time (s)")
         for ax in (a, b):
             ax.set_xticks(range(len(LEVELS)), ticks)
             ax.set_xlabel("destination load level")
