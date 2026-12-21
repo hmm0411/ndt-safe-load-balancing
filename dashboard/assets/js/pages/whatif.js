@@ -2,8 +2,9 @@
 // predict -> POST /api/v1/twin/outcome/predict, evaluate -> POST /api/v1/twin/decision/evaluate, plan -> POST /api/v1/twin/decision/plan
 // (no side effects on the network; plan writes one decision record). The Safety Gate is NOT re-implemented here: its answer is shown as returned.
 import { S, frameAt } from '../store.js';
-import { $, esc, fmt } from '../util.js';
+import { $, esc, fmt, upper } from '../util.js';
 import { call, ask } from './control.js';
+import { whatIfVisual, recordedWhatIf } from './whatifviz.js';
 
 const NR = '<span class="tag">NOT RECORDED</span>';
 const TK = 'ndt-ctl-token';
@@ -31,21 +32,44 @@ function diagram(c, dst, p) {
 
 function draw() {
   const sw = $('wi-sw').value, dst = $('wi-dst').value, c = current(sw, dst), p = R.predict, e = R.evaluate, d = R.plan;
-  let html = card('Current state (Twin snapshot ' + esc(c.f.id || '—') + ')', `<table><tbody>${row('switch owner (source)', esc(c.src || '—'))}${row('source U', val(c.srcU, 2))}${row('target U', val(c.dstU, 2))}${row('switch Packet-In rate (pps)', val(c.pps, 0))}</tbody></table>`, 'From the same live snapshot the dashboard shows. The backend answer below is computed on the backend latest snapshot.');
-  html += diagram({ ...c, sw }, dst, p);
+  const pOk = p && (p.status === 'READY' || p.status === 'OK') && p.predicted_dst_utilization != null, eOk = e && !(e.status && e.status !== 'OK');
+  const m = eOk ? (e.candidates || []).find((x) => { const v = Object.values(x.candidate || {}).map(String); return v.includes(sw) && v.includes(dst) && (!c.src || v.includes(c.src)); }) : null;
+  let html = `<div class="card tight"><div class="inline" style="flex-wrap:wrap;gap:14px"><b>Now</b><span>${esc(sw)} on ${esc(upper(c.src || '—'))}</span><span>U ${esc(upper(c.src || ''))} <b>${val(c.srcU, 2)}</b></span><span>U ${esc(upper(dst))} <b>${val(c.dstU, 2)}</b></span><span>${val(c.pps, 0)} pps</span><span class="muted">snapshot ${esc(c.f.id || '—')}</span></div></div>`;
+  // Before / after on the topology: from the backend evaluation of this candidate when there is one, else from Predict.
+  if (m) {
+    const sf = m.safety || {}, rk = ((e.ranking || {}).ranked || []).find((r) => String(r.candidate_id) === String((m.candidate || {}).candidate_id)) || {};
+    html += card('Before and after on the topology', whatIfVisual(S.ep, c.f, {
+      sw, src: (m.candidate || {}).source_controller || c.src, dst, pred_src: rk.predicted_src_utilization ?? pick(p, ['predicted_src_utilization']) ?? null,
+      pred_dst: sf.predicted_dst_utilization ?? (pOk ? p.predicted_dst_utilization : null), margin: sf.utilization_margin ?? (pOk ? p.dst_utilization_margin : null),
+      upper: sf.dst_upper_bound ?? (pOk && p.dst_utilization_margin != null ? p.predicted_dst_utilization + p.dst_utilization_margin : null), pred_imbalance: rk.predicted_imbalance ?? pick(p, ['predicted_imbalance']) ?? null,
+      failed: sf.failed_checks || [], skipped: sf.skipped_checks || [], passed: sf.passed_checks || null, precheck: (m.precheck || {}).reasons || [], safe: m.safe, score: rk.total_score ?? null,
+    }, { source: 'backend' }));
+  } else if (pOk) {
+    const up = p.predicted_dst_utilization != null && p.dst_utilization_margin != null ? p.predicted_dst_utilization + p.dst_utilization_margin : null;
+    const why = !e ? 'Press <b>Evaluate candidates</b> for the Safety Gate result of this move.'
+      : !eOk ? `Evaluate answered ${esc(e.status)}${e.reason ? ': ' + esc(e.reason) : ''}, so the Safety Gate did not run.`
+        : !(e.at_risk || []).length ? `No controller is at risk at snapshot ${esc(e.snapshot_id || '')}: the backend builds and checks candidates only for an at-risk source, so this move was not put through the Safety Gate (NO_RISK). The prediction above is still the backend's.`
+          : `The evaluation at snapshot ${esc(e.snapshot_id || '')} did not generate ${esc(sw)} → ${esc(upper(dst))} (at risk: ${esc((e.at_risk || []).join(', '))}); see the backend numbers below.`;
+    html += card('Before and after on the topology', whatIfVisual(S.ep, c.f, { sw, src: c.src, dst, pred_src: p.predicted_src_utilization, pred_dst: p.predicted_dst_utilization,
+      margin: p.dst_utilization_margin, upper: up, pred_imbalance: p.predicted_imbalance }, { source: 'predict', gateNote: why }));
+  } else if (p) {
+    html += card('Before and after on the topology', `<div class="note">Predict answered <b>${esc(p.status)}</b>${p.reason ? ': ' + esc(p.reason) : ''}. The backend gives no numbers then (for example while the Twin is INVALID).</div>`);
+  } else {
+    html += diagram({ ...c, sw }, dst, p) + '<div class="muted" style="margin:6px 2px">Press <b>Predict outcome</b>, then <b>Evaluate candidates</b>, to see the move before and after on the topology.</div>';
+  }
+  // Every number the backend returned, folded so the page fits one screen.
+  let det = '';
   if (p) {
-    const ok = p.status === 'OK', up = p.predicted_dst_utilization != null && p.dst_utilization_margin != null ? p.predicted_dst_utilization + p.dst_utilization_margin : null;
-    html += `<div class="grid2">${card('Analytical vs ML prediction', `<div class="muted">status <b>${esc(p.status)}</b>${p.reason ? ' · ' + esc(p.reason) : ''}</div><table><tbody>${row('model', esc(p.model_name || '—') + ' ' + esc(p.model_version || ''))}${row('predicted source U', val(p.predicted_src_utilization))}${row('predicted target U', val(p.predicted_dst_utilization))}${row('predicted source response p95 (ms)', val(p.predicted_src_response_p95_ms, 1))}${row('predicted target response p95 (ms)', val(p.predicted_dst_response_p95_ms, 1))}${row('worst response p95 (ms)', val(p.predicted_worst_response_p95_ms, 1))}${row('predicted imbalance', val(p.predicted_imbalance))}${row('inference time (ms)', val(p.inference_time_ms, 1))}</tbody></table>`, ok ? 'The backend returns one prediction of the model in use. The analytical model alone is not returned separately by this endpoint: NOT RECORDED.' : 'NOT_READY carries a reason and no numbers, as the backend states.')}`
-      + card('Uncertainty', `<table><tbody>${row('target U margin m_U', val(p.dst_utilization_margin, 4))}${row('upper bound (predicted + margin)', val(up))}${row('response margin (ms)', val(p.response_margin_ms, 1))}${row('snapshot quality score', val(p.quality_score))}${row('snapshot consistency score', val(p.consistency_score))}</tbody></table>`, 'Upper bound is computed here as predicted target U + m_U; the backend returns both numbers.') + '</div>' + raw(p);
+    const up = p.predicted_dst_utilization != null && p.dst_utilization_margin != null ? p.predicted_dst_utilization + p.dst_utilization_margin : null;
+    det += `<div class="grid2">${card('Prediction', `<div class="muted">status <b>${esc(p.status)}</b>${p.reason ? ' · ' + esc(p.reason) : ''}</div><table><tbody>${row('model', esc(p.model_name || '—') + ' ' + esc(p.model_version || ''))}${row('predicted source U', val(p.predicted_src_utilization))}${row('predicted target U', val(p.predicted_dst_utilization))}${row('predicted source response p95 (ms)', val(p.predicted_src_response_p95_ms, 1))}${row('predicted target response p95 (ms)', val(p.predicted_dst_response_p95_ms, 1))}${row('worst response p95 (ms)', val(p.predicted_worst_response_p95_ms, 1))}${row('predicted imbalance |U_src − U_dst| / 2', val(p.predicted_imbalance))}${row('inference time (ms)', val(p.inference_time_ms, 1))}</tbody></table>`)}`
+      + card('Uncertainty', `<table><tbody>${row('target U margin m_U', val(p.dst_utilization_margin, 4))}${row('upper bound (predicted + m_U)', val(up))}${row('response margin (ms)', val(p.response_margin_ms, 1))}${row('snapshot quality score', val(p.quality_score))}${row('snapshot consistency score', val(p.consistency_score))}</tbody></table>`) + '</div>' + raw(p);
   }
   if (e) {
-    const L = e.candidates || [], m = L.find((x) => { const v = Object.values(x.candidate || {}).map(String); return v.includes(sw) && v.includes(dst) && (!c.src || v.includes(c.src)); });
-    const body = e.status && e.status !== 'OK' ? `<div class="note">Backend says ${esc(e.status)}${e.reason ? ': ' + esc(e.reason) : ''}${e.detail ? ' (' + esc(e.detail) + ')' : ''}.</div>`
+    det += card('Backend evaluation', !eOk ? `<div class="note">Backend says ${esc(e.status)}${e.reason ? ': ' + esc(e.reason) : ''}${e.detail ? ' (' + esc(e.detail) + ')' : ''}.</div>`
       : `<div class="muted">snapshot ${esc(e.snapshot_id)} · policy ${esc(e.policy_version)} · at risk: ${val(e.at_risk)} · funnel raw ${val(e.funnel?.raw, 0)} → eligible ${val(e.funnel?.eligible, 0)} → safe ${val(e.funnel?.safe, 0)} (dropped ${val(e.funnel?.dropped, 0)})</div>`
-        + (m ? `<table><tbody>${tree(m)}</tbody></table>`
-          : `<div class="note">No candidate ${esc(sw)} → ${esc(dst)} in this evaluation. ${(e.dropped || []).filter((x) => JSON.stringify(x).includes(`"${sw}"`)).map((x) => esc(JSON.stringify(x))).join('<br>') || 'Not listed as dropped either.'}</div>`);
-    html += card('Safety, benefit and ranking (backend evaluation of this candidate)', body, 'Every field of the candidate is shown as the backend returned it: pre-check, Safety Gate (failed / skipped conditions) and score. Conditions the backend does not list are not guessed.') + raw(e);
+        + (m ? `<table><tbody>${tree(m)}</tbody></table>` : `<div class="note">No candidate ${esc(sw)} → ${esc(dst)} in this evaluation. ${(e.dropped || []).filter((x) => JSON.stringify(x).includes(`"${sw}"`)).map((x) => esc(JSON.stringify(x))).join('<br>') || 'Not listed as dropped either.'}</div>`)) + raw(e);
   }
+  if (det) html += `<details class="section"><summary class="muted" style="cursor:pointer">All numbers the backend returned (prediction, uncertainty, evaluation)</summary>${det}</details>`;
   if (d) {
     const sel = d.selected || null;
     html += card('Decision (dry run, nothing executed)', `<div class="muted">status <b>${val(d.status)}</b>${d.decision_id ? ' · ' + esc(d.decision_id) : ''}${d.idempotent_replay ? ' · same snapshot as an earlier plan' : ''}</div>`
@@ -72,25 +96,37 @@ async function run(kind) {
 }
 
 export const whatif = {
+  update() {
+    if (S.set.mode === 'live' || !$('wv-host')) return;
+    const L = S.ep.decisions.filter((d) => d.candidates?.length && d.t <= S.t + 1e-6), k = (S.sel.decision?.id || '') + '|' + (L.length ? L[L.length - 1].id : '');
+    if (k !== this.wv) { this.wv = k; recordedWhatIf($('wv-host')); }
+  },
   id: 'whatif', title: 'What-if Sandbox', sub: 'Ask the real backend what a migration would do; nothing is executed',
   mount(root) {
     const ep = S.ep;
     if (S.set.mode !== 'live') {
-      root.innerHTML = card('What-if needs LIVE', '<div class="note">A recording cannot answer a new hypothetical. Choose Data = LIVE (top bar) while an episode runs. The recorded dry-run candidates of a replay are on the Decision &amp; Safety Gate page.</div>');
+      root.innerHTML = '<div class="card tight"><div class="inline"><b>REPLAY</b><span>A new question needs LIVE (an episode running). Below: what the backend recorded for the candidates of a decision.</span></div></div><div id="wv-host"></div>';
+      this.wv = null; recordedWhatIf($('wv-host'));
       return;
     }
     let tk = ''; try { tk = sessionStorage.getItem(TK) || ''; } catch (_) { /* private window */ }
     const f = frameAt(ep, S.t);
-    root.innerHTML = card('Hypothetical action', `<div class="row" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
+    root.innerHTML = card('Choose a hypothetical move', `<div class="row" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end">
       <label>Switch<br><select class="select" id="wi-sw">${ep.switches.map((s, i) => `<option value="${esc(s)}">${esc(s)} (now on ${esc(f.owner[i] || '—')})</option>`).join('')}</select></label>
       <label>Target controller<br><select class="select" id="wi-dst">${ep.controllers.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select></label>
-      <label>Control token<br><input class="select" id="wi-tk" type="password" value="${esc(tk)}" placeholder="cat ~/.ndt-live-token" style="width:220px"></label>
+      <label>Control token<br><input class="select" id="wi-tk" type="password" value="${esc(tk)}" placeholder="control token" style="width:220px"></label>
       <button class="btn" id="wi-p">Predict outcome</button><button class="btn" id="wi-e">Evaluate candidates</button><button class="btn" id="wi-d">Plan (dry run)</button></div>
       <div class="red" id="wi-msg" style="margin-top:6px"></div>`, 'Only the three read-only backend calls are allowed here. Execute and kill-switch are not reachable from this page.')
       + '<div id="wi-out"></div>';
     $('wi-tk').onchange = () => { try { sessionStorage.setItem(TK, $('wi-tk').value.trim()); } catch (_) { /* private window */ } };
     $('wi-p').onclick = () => run('predict'); $('wi-e').onclick = () => run('evaluate'); $('wi-d').onclick = () => run('plan');
-    ['wi-sw', 'wi-dst'].forEach((id) => { $(id).onchange = () => { R = {}; $('wi-out').innerHTML = ''; }; });
+    // the target list never offers the switch's own controller; the first other controller is preselected
+    const fixDst = () => { const own = frameAt(S.ep, S.t).owner[S.ep.switches.indexOf($('wi-sw').value)], keep = $('wi-dst').value;
+      const opts = S.ep.controllers.filter((x) => x !== own);
+      $('wi-dst').innerHTML = opts.map((x) => `<option value="${esc(x)}" ${x === keep ? 'selected' : ''}>${esc(x)}</option>`).join(''); };
+    fixDst();
+    $('wi-sw').onchange = () => { fixDst(); R = {}; $('wi-out').innerHTML = ''; };
+    $('wi-dst').onchange = () => { R = {}; $('wi-out').innerHTML = ''; };
     R = {};
   },
 };

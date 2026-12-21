@@ -12,7 +12,7 @@ const STEPS = ['IDLE', 'STARTING', 'WARM-UP', 'RUNNING', 'STOPPING', 'COMPLETED'
 const FAULTS = [
   ['D1', 'Stale telemetry', 'Freshness FAIL', 'episode', 'd1', 'Telemetry faults D1/D2 are the only ones the orchestrator can inject at run time (POST /api/v1/faults), and only when it was started with NDT_FAULT_INJECTION=1, which only the D episodes set.'],
   ['D2', 'Missing telemetry', 'Completeness FAIL', 'episode', 'd2', 'Same as D1.'],
-  ['D3', 'Disconnect a controller', 'Hard Gate closes', 'now', 'd3', 'Available now: Freeze or Kill a controller from the topology popover (same mechanism as the D3 episode).'],
+  ['D3', 'Disconnect a controller', 'Hard Gate closes', 'now', 'd3', 'Available now: Freeze, Kill or Restart a controller from the topology popover (same mechanism as the D3 episode).'],
   ['D4', 'Transaction timeout', 'Rollback', 'episode', 'd4', 'Defined by the D4 episode.'],
   ['D5', 'Transaction conflict', 'Action rejected', 'episode', 'd5', 'Defined by the D5 episode.'],
   ['D6', 'Target controller dies mid-transaction', 'Verification fails', 'episode', 'd6', 'Defined by the D6 episode (the timing inside the transaction is part of the episode).'],

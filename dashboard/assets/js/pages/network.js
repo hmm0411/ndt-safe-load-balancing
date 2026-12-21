@@ -3,6 +3,7 @@ import { S, emit, frameAt, forecastAt, seek } from '../store.js';
 import { lineChart } from '../chart.js';
 import { $, ctlColor, esc, fmt, pct, uClass, upper } from '../util.js';
 import { bands, execMarkers, switchPop } from './common.js';
+import { capacityCard } from './capacity.js';
 
 const emph = (ep, field) => ep.controllers.map((c) => ({
   name: c.toUpperCase(), color: ctlColor(ep, c), values: ep.frames[field][c],
@@ -29,6 +30,8 @@ export const controllers = {
       S.sel.ctl = S.sel.ctl === c.dataset.c ? null : c.dataset.c;
       emit('remount');
     });
+    root.insertAdjacentHTML('beforeend', '<div id="ct-cap"></div>');
+    capacityCard($('ct-cap'));
     this.update(S.t);
   },
   update(t) {

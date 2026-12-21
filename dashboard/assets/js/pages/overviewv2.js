@@ -1,6 +1,8 @@
 // Overview: three-state strip (Observed / Synchronized / Predicted) with a selector for the predicted state,
 // shown above the existing topology panels. Every value is read from the recording; missing ones say so.
 import { S, frameAt, forecastAt, decisionAt } from '../store.js';
+import { cycleSteps, ranText, STEPS, stopStep } from './gatechecks.js';
+import { progressAt, PROG_CSS } from './calibprogress.js';
 import { $, esc, fmt, upper } from '../util.js';
 import { overview } from './overview.js';
 
@@ -59,28 +61,27 @@ export const overviewV2 = {
   },
   pipe(ep, t) {
     const el = $('o3p'); if (!el) return;
-    const f = frameAt(ep, t), fc = forecastAt(ep, t), d = decisionAt(ep, t), st = d?.status || '', fu = d?.funnel || {};
-    const ex = d ? (ep.exec || []).find((x) => x.t === d.t) : null, ms = d?.selected, risk = d ? (d.at_risk || []).length > 0 : null;
-    const dur = ex?.transaction?.duration_s, run = !!ex && dur != null && t < ex.t + dur;
-    const rows = []; let halt = false;
-    const step = (name, desc, go, fn) => {
-      if (halt) { rows.push([name, desc, go, 'Not reached', 'mute']); return; }
-      const r = fn(); rows.push([name, desc, go, r[0], r[1]]); if (r[2]) halt = true;
-    };
-    step('Observe', 'Collect controller and switch telemetry', 'twin', () => (f.complete == null ? ['NOT RECORDED', 'mute'] : f.complete ? ['Completed', 'ok'] : ['Incomplete', 'bad']));
-    step('Synchronize & Validate', 'Build TwinState and check data quality', 'twin', () => (f.valid ? ['Valid', 'ok'] : ['Invalid: pipeline stops here', 'bad', true]));
-    step('Predict', 'Forecast future controller utilization', 'forecast', () => (st === 'NOT_READY' ? ['History not ready', 'warn', true] : fc ? ['Completed', 'ok'] : ['NOT RECORDED', 'mute']));
-    step('Detect Risk', 'Identify overloaded or at-risk controllers', 'forecast', () => (!d ? ['Warm-up: no decision yet', 'mute', true] : st === 'NO_RISK' || !risk ? ['No risk: pipeline ends here', 'ok', true] : ['Risk: ' + d.at_risk.map((c) => upper(c)).join(', '), 'warn']));
-    step('Generate Candidates', 'Enumerate possible switch migrations', 'gate', () => (st === 'DEFERRED' ? ['Deferred: ' + (Object.keys(d.reasons || {}).join(', ') || 'no reason recorded'), 'warn', true] : fu.raw == null ? ['NOT RECORDED', 'mute'] : [`${fu.raw} candidates`, 'ok']));
-    step('What-if Evaluation', 'Predict post-migration network state', 'gate', () => (fu.evaluated == null ? ['NOT RECORDED', 'mute'] : [`${fu.evaluated} evaluated`, 'ok']));
-    step('Safety Gate', 'Reject unsafe or infeasible actions', 'gate', () => (fu.safe == null ? ['NOT RECORDED', 'mute'] : fu.safe === 0 ? ['0 passed: NO_MIGRATION', 'warn', true] : [`${fu.safe} passed`, 'ok']));
-    step('Ranking', 'Select the best eligible action', 'gate', () => (ms ? [`${ms.switch} ${upper(ms.src)} → ${upper(ms.dst)}`, 'ok'] : ['No action selected: ' + (st || 'NO_MIGRATION'), 'warn', true]));
-    step('Execute', 'Apply OpenFlow role changes', 'execution', () => (!ex ? ['No transaction recorded', 'mute', true] : run ? ['Executing', 'warn'] : ['Executed', 'ok']));
-    step('Verify & Commit / Rollback', 'Validate actual migration outcome', 'execution', () => (run ? ['Pending', 'mute'] : ex.status === 'COMMITTED' ? ['Committed', 'ok'] : ex.status === 'RESTORED' ? ['Rolled back (RESTORED)', 'warn'] : ex.status === 'FAILED' ? ['Failed, rollback not confirmed', 'bad'] : [String(ex.status || 'NOT RECORDED'), 'mute']));
-    step('Feedback & Calibration', 'Compare prediction with observation', 'calibration', () => (run ? ['Pending', 'mute'] : ex.actual_post?.u_dst != null ? ['Observed vs predicted recorded', 'ok'] : ['NOT RECORDED', 'mute']));
+    // The 11 steps of the current decision cycle, in the order of DecisionService._run_decision (shared with the
+    // Decision & Safety Gate trace). A cycle runs about once per second; most end early by design (no risk).
+    const d = decisionAt(ep, t), method = ep.episode?.method;
+    const DESC = ['Twin snapshot of telemetry; Hard Gate: fresh, complete, consistent, recovered', 'Forecast Û(t+h) of every controller',
+      'Controllers with Û + m_f ≥ 1', 'Wait after the last migration', 'Switch × destination moves; ownership, roles, locks',
+      'Predicted U of source and destination after each move', '11 checks per candidate, all evaluated',
+      'Best safe candidate that lowers the maximum U, else NO_MIGRATION', 'Same checks on the newest snapshot before acting',
+      'OpenFlow role change with verification; rollback on failure', 'Mean of 5 valid snapshots after 35 s; m_U update'];
+    const GO = ['twin', 'forecast', 'forecast', 'gate', 'gate', 'gate', 'gate', 'gate', 'gate', 'execution', 'calibration'];
+    const KIND = { ok: 'ok', stop: 'ok', fail: 'bad', run: 'warn', skip: 'mute', na: 'mute' };
+    const rows = d ? cycleSteps(ep, d, t).map((x) => [x.name, DESC[x.k - 1], GO[x.k - 1], x.st === 'stop' ? x.short + ': cycle ends here' : x.short, KIND[x.st]])
+      : STEPS.map((n, i) => [n, DESC[i], GO[i], i ? 'Not reached' : 'Warm-up: no decision yet', 'mute']);
+    const [k] = d ? stopStep(d, method) : [null];
+    const head = !d ? 'warm-up, no decision yet' : k === 0 ? `cycle t = ${fmt(d.t, 1)} s stopped before step 1 (${esc(d.status)})`
+      : `cycle t = ${fmt(d.t, 1)} s · ${esc(d.status)} · ${esc(ranText(k, method))}`;
+    // Steps 10 and 11 belong to the cycle that executed: show where the last migration is now.
+    const last = [...(ep.exec || [])].reverse().find((x) => x.t <= t);
+    const lastRow = last ? `<div class="row" style="margin-top:6px"><span class="muted">Last migration (t = ${fmt(last.t, 1)} s, ${esc(last.selected?.switch || '')} ${upper(last.selected?.src)} → ${upper(last.selected?.dst)})</span><div style="min-width:320px">${progressAt(ep, last, t)}</div></div>` : '';
     const css = '<style>.pp{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:2px 22px;margin-top:8px}@media(max-width:900px){.pp{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}}.pc{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:10px;padding:5px 8px;border:1px solid transparent;border-bottom-color:var(--line);border-radius:6px;cursor:pointer;min-width:0}.pc:hover{border-color:var(--cyan)}.pc .n{width:22px;height:22px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}.pc b{font-size:12px;display:block}.pc small{display:block;font-size:10px;color:var(--muted)}body.tidy:not(.det) .pc small{display:none}.pc .tag{display:inline-block;margin:0;font-size:11px;white-space:nowrap}.pc.mute{opacity:.55}</style>';
     const cell = ([n, d_, go, txt, k], i) => `<div class="pc ${k === 'mute' ? 'mute' : ''}" data-goto="${go}" title="${esc(d_)}"><span class="n">${i + 1}</span><div><b>${esc(n)}</b><small>${esc(d_)}</small></div><span class="tag ${k === 'mute' ? '' : k}">${esc(txt)}</span></div>`;
-    const html = `${css}<div class="head"><span class="title">Decision pipeline at t = ${fmt(t, 1)} s</span><span class="muted">read from the decision record; a step without a record says NOT RECORDED; click a step to open its tab</span></div><div class="pp">${rows.map(cell).join('')}</div>`;
+    const html = `${css}${PROG_CSS ? '<style>' + PROG_CSS + '</style>' : ''}<div class="head"><span class="title">Decision pipeline at t = ${fmt(t, 1)} s</span><span class="muted">${head} · click a step to open its tab</span></div><div class="pp">${rows.map(cell).join('')}</div>${lastRow}`;
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
   },
   cur(ep, t) {

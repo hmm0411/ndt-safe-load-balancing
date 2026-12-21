@@ -30,12 +30,12 @@ export function liveOps(ep, kind, id) {
   if (kind === 'sw') {
     const f = frameAt(ep, S.t), owner = f.owner[ep.switches.indexOf(id)];
     const to = ep.controllers.filter((c) => c !== owner);
-    return `<div class="lop-sep">LIVE · real action</div><div class="btns">${to.map((c) => `<button class="btn" data-lop="mig" data-sw="${esc(id)}" data-c="${c}">Safe migrate to ${up(c)}…</button><button class="btn red" data-lop="migo" data-sw="${esc(id)}" data-c="${c}">Override to ${up(c)}…</button>`).join('')}</div>`;
+    return `<div class="lop-sep">LIVE · real action</div><div class="btns">${to.map((c) => `<button class="btn" data-lop="mig" data-sw="${esc(id)}" data-c="${c}">Safe migrate to ${up(c)}…</button>${S.set.showOverride ? `<button class="btn red" data-lop="migo" data-sw="${esc(id)}" data-c="${c}">Override to ${up(c)}…</button>` : ''}`).join('')}</div>`;
   }
   const ap = S.live && S.live.autoPaused;
   return `<div class="lop-sep">LIVE · process of ${up(id)}</div><div class="btns">
     <button class="btn" data-lop="freeze" data-c="${esc(id)}">Freeze…</button><button class="btn" data-lop="resume" data-c="${esc(id)}">Continue</button>
-    <button class="btn red" data-lop="kill" data-c="${esc(id)}">Kill…</button></div><div class="lop-sep">LIVE · automatic decisions, whole system (not only ${up(id)}): ${ap === true ? 'PAUSED' : ap === false ? 'RUNNING' : 'not changed here'}</div><div class="btns">
+    <button class="btn red" data-lop="kill" data-c="${esc(id)}">Kill…</button><button class="btn" data-lop="restart" data-c="${esc(id)}" title="Start a killed controller again and give it back its roles">Restart…</button></div><div class="lop-sep">LIVE · automatic decisions, whole system (not only ${up(id)}): ${ap === true ? 'PAUSED' : ap === false ? 'RUNNING' : 'not changed here'}</div><div class="btns">
     <button class="btn" data-lop="pause" data-c="">Pause auto decisions…</button><button class="btn" data-lop="unpause" data-c="">Resume auto decisions</button></div>`;
 }
 
@@ -61,9 +61,27 @@ document.addEventListener('click', async (e) => {
       <li>Manual migrations still work. Undo with "Resume auto decisions".</li></ul><div class="asksafe">Affects only the running LIVE episode.</div>`, 'Pause'))) return;
     const r = await run('/ctl/pause', { paused: pz });
     if (r) { if (S.live) S.live.autoPaused = pz; toast(pz ? 'Automatic decisions paused for the whole system' : 'Automatic decisions resumed for the whole system'); }
+  } else if (act === 'restart') {
+    if (!(await ask(`Restart controller ${up(c)}?`, `<div class="askchips">${chip('controller', up(c))}${chip('script', 'scripts/start_' + c + '.sh')}</div>
+      <ul><li>Only for a <b>killed</b> controller (a frozen one: use Continue).</li>
+      <li>The controller process is started again; when every switch has reconnected, its roles are set from the orchestrator's ownership: MASTER of the switches it owns, SLAVE of the others.</li>
+      <li>Until then the Twin stays INVALID; after that the Hard Gate needs its recovery time before decisions run again.</li></ul>
+      <div class="asksafe">The restarted process is stopped together with the LIVE episode.</div>`, 'Restart ' + up(c)))) return;
+    const r = await run('/ctl/restart', { controller: c });
+    if (!r) return;
+    toast(`${up(c)}: restart started, waiting for the switches to reconnect…`);
+    const t0 = Date.now();
+    const poll = async () => {
+      let st = null; try { st = await call('GET', '/ctl/status'); } catch (_) { /* retry */ }
+      const x = st?.restarts?.[c];
+      if (x && (x.state === 'done' || x.state === 'error')) { toast(`${up(c)}: ${x.detail}`, x.state === 'error'); return; }
+      if (Date.now() - t0 > 150000) { toast(`${up(c)}: no answer from the restart after 150 s (check ~/ndt-live-out/logs)`, true); return; }
+      setTimeout(poll, 2000);
+    };
+    setTimeout(poll, 2000);
   } else if (act === 'freeze' || act === 'resume' || act === 'kill') {
     const txt = { freeze: 'SIGSTOP: the controller stops answering, its switches keep their role but get no handling. Telemetry goes stale and the Twin turns INVALID.',
-      resume: 'SIGCONT: the controller continues where it stopped.', kill: 'SIGKILL: the controller process dies. It cannot be restarted in this episode.' }[act];
+      resume: 'SIGCONT: the controller continues where it stopped.', kill: 'SIGKILL: the controller process dies. Use Restart on the same controller to start it again.' }[act];
     if (act !== 'resume' && !(await ask(`${act === 'kill' ? 'Kill' : 'Freeze'} controller ${up(c)}?`, `<div class="askchips">${chip('controller', up(c))}${chip('signal', act === 'kill' ? 'SIGKILL' : 'SIGSTOP')}</div>
       <ul><li>${txt}</li><li>This is the same mechanism as the thesis faults D3, D4 and D6.</li>
       <li>Hard Gate should block decisions; migrations to ${up(c)} fail and roll back.</li></ul>

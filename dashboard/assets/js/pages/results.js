@@ -10,6 +10,11 @@ const SCEN = {
   D: { title: 'D · Faults and fault ablations (DA)', report: 'campaign/D/report.md', figs: ['campaign/D/fig_D7_unsafe_by_level.png'] },
   F: { title: 'F · Ranking oracle (regret)', report: 'campaign/F/report.md', figs: [] },
   G: { title: 'G · Sensitivity of m_f (α) and of the horizon h', report: 'sensitivity/margin_alpha.md', report2: 'sensitivity/horizon.md', figs: [] },
+  V: { title: 'V · Recovery Gate and state-aware cooldown (v2, seeds 9961-9970)', report: 'campaign/V/v2_main.md', report2: 'campaign/V/resources.md', figs: ['figures/chapter5/fig5_V_recovery.png', 'figures/chapter5/fig5_V_cooldown.png'] },
+  VX: { title: 'VX · Flapping telemetry (d8) and cooldown strategies', report: 'campaign/v2_vx.md', figs: ['figures/chapter5/fig5_VX_d8.png', 'figures/chapter5/fig5_VX_cooldown.png'] },
+  VL: { title: 'VL · Long run (1,200 s): fixed and adaptive margins', report: 'campaign/VL/vl_feedback.md', figs: ['figures/chapter5/fig5_VL_feedback.png'] },
+  VG: { title: 'VG · Safety Gate re-score at a high destination load', report: 'sensitivity/gate_rescore.md', figs: ['figures/chapter5/fig5_VG_gate.png'] },
+  M2: { title: 'M2 audit · overload time counted in real time (4C and 2C)', report: 'sensitivity/m2_dt_audit/m2_dt_audit.md', report2: 'sensitivity/m2_dt_audit_2c/m2_dt_audit.md', figs: ['figures/chapter5/fig5_M2_audit.png'] },
 };
 const METRICS = { overload_time_s: 'Overload time M2 (s)', overload_exposure_us: 'Overload exposure (U·s above 1)', max_u: 'Peak U', mean_imbalance: 'Mean imbalance M3', migrations: 'Migrations', unsafe_migrations: 'Unsafe migrations', ping_pongs: 'Ping-pongs', decision_p95_ms: 'Decision time p95 (ms)' };
 const GREYS = ['#5d6f84', '#7d8fa3', '#9aabbd', '#4a5b6e', '#b6c4d3', '#6f7f91', '#8b9bb0'];

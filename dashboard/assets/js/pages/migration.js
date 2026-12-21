@@ -40,6 +40,7 @@ export const gate = {
     const ep = S.ep;
     let d = decisionAt(ep, t), note = '';
     if (S.sel.decision && Math.abs(S.sel.decision.t - t) < 1e-6) d = S.sel.decision;
+    if (S.sel.pin) { const pd = ep.decisions.find((x) => x.id === S.sel.pin.id); if (pd) d = pd; }  // pinned in the Decision trace
     if (d && !d.candidates?.length) {   // show the last decision that evaluated candidates
       const prev = [...ep.decisions].reverse().find((x) => x.t <= t && x.candidates?.length);
       if (prev) { note = `current decision t = ${fmt(d.t, 1)} s is ${d.status}; showing the last decision with candidates · `; d = prev; }

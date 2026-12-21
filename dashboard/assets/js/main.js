@@ -12,6 +12,7 @@ import { gateV2 as gate } from './pages/gatev2.js';
 import { events } from './pages/events.js';
 import { jumpBar, jumpTimes } from './jump.js';
 import './tidy.js';
+import './fit.js';
 import { demo } from './pages/demo.js';
 import { results } from './pages/results.js';
 import { models } from './pages/models.js';
@@ -23,6 +24,8 @@ import { startLive, stopLive } from './live.js';
 import { health } from './pages/health.js';
 import { whatif } from './pages/whatif.js';
 import { initTools } from './tools.js';
+import './polish.js';
+import './trace.js';
 
 // Groups and names follow the change list (sec. 1). Pages that do not exist yet are added when they are built.
 const NAV = [
@@ -59,19 +62,35 @@ function go(id) {
   mount();
 }
 
-const NO_DEC = new Set(['gate', 'execution', 'calibration', 'events']);
+// Tabs whose content follows the replay clock. On every other tab the play controls, the time line,
+// its legend and the jump bar are hidden: moving the clock there changes nothing and would mislead.
+const TIMED = new Set(['overview', 'controllers', 'switches', 'twin', 'forecast', 'gate', 'execution', 'calibration', 'events']);
+if (!document.getElementById('notime-css')) {
+  const s = document.createElement('style'); s.id = 'notime-css';
+  s.textContent = 'body.no-time #btnBack,body.no-time #btnPlay,body.no-time #btnFwd,body.no-time label[for=speed],body.no-time #speed,'
+    + 'body.no-time #tclock,body.no-time .tbar-row+.tbar-row,body.no-time .tlegend,body.no-time #jumpbar{display:none!important}';
+  document.head.appendChild(s);
+}
+
+const NO_DEC = new Set(['execution', 'calibration', 'events']);  // gate has its own LIVE view (gatelive.js)
+const DEC_TABS = new Set(['execution', 'calibration', 'events', 'gate', 'overview', 'forecast', 'twin']);
+// LIVE: decision records come from /ctl/decisions (A4). The note says where they come from and what is missing.
 function liveNote(root) {
-  if (S.set.mode !== 'live' || !NO_DEC.has(page.id) || root.querySelector('.live-note')) return;
-  const tx = page.id === 'execution';
-  root.insertAdjacentHTML('afterbegin', tx ? '<div class="alert live-note">LIVE lists the transactions the orchestrator reports (GET /api/v1/state) that started after this page opened, with their real per-state times and verification. Revalidation, predicted and observed U belong to automatic decisions, which the API does not give, so they stay NOT RECORDED.</div>' : '<div class="alert live-note">LIVE shows what the API gives: ownership, Packet-In, '
-    + 'forecast and quality. The orchestrator has no endpoint for decisions or transactions, so this tab is empty here even '
-    + 'when a migration happens (watch the owner change in Overview). When the episode ends, export it and open it under '
-    + 'Data = Replay LIVE runs for the full detail.</div>');
+  if (S.set.mode !== 'live' || !DEC_TABS.has(page.id) || root.querySelector('.live-note')) return;
+  const d = S.live?.dec || {}, n = S.ep?.decisions?.length || 0;
+  let msg = '';
+  if (d.state === 'token') msg = 'Decision records need the control token: enter it once on the Experiment Control page (cat ~/.ndt-live-token).';
+  else if (d.state === 'old') msg = 'The control service on the VM is an older version without decision records: restart serve_live.py (it reads ctl.py only when it starts).';
+  else if (d.state === 'error') msg = `Decision records are not reachable right now (${esc(d.error || '')}); ${n ? `the ${n} already read stay on screen` : 'nothing read yet'}. The poller keeps trying every 2 s.`;
+  else if (d.state === 'ended') msg = `The episode has ended: the ${n} decisions read stay on screen. Export it and open Data = Replay LIVE runs for the complete record.`;
+  else if (!n && NO_DEC.has(page.id)) msg = 'No decision record of this episode yet. Records are read from the running episode every 2 s.';
+  if (msg) root.insertAdjacentHTML('afterbegin', `<div class="alert live-note">${msg}</div>`);
 }
 
 function mount() {
   closePop();
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.page === page.id));
+  document.body.classList.toggle('no-time', !TIMED.has(page.id));
   $('pageTitle').textContent = LABEL[page.id] || page.title;
   $('pageSub').textContent = page.sub;
   const root = $('page');
@@ -88,8 +107,10 @@ function mount() {
 
 // ---- episode picker (cascading: scenario → workload → method → seed) ----
 const PICK = ['scenario', 'workload', 'method', 'seed'];
+// Six old 4C20S pilots in replay_live use a topology that is not part of the evaluation: hidden from the picker, not deleted.
+const HIDDEN = new Set(['pilot-full-stable-s9901', 'pilot-full-stable-s9902', 'pilot-full-stable-s9903', 'pilot-full-stable-s9910', 'pilot-static-stable-s9811', 'pilot-static-stable-s9812']);
 function fillPicker(want = {}) {
-  const eps = S.index?.episodes || [];
+  const eps = (S.index?.episodes || []).filter((e) => !HIDDEN.has(e.id));
   let pool = eps;
   PICK.forEach((k) => {
     const vals = [...new Set(pool.map((e) => e[k]))].sort((a, b) => (k === 'seed' ? a - b : String(a).localeCompare(String(b))));
@@ -172,8 +193,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key === ' ') { e.preventDefault(); play(); } else if (e.key === 'ArrowRight') { e.shiftKey ? nextExec(1) : seek(S.t + 1); } else if (e.key === 'ArrowLeft') { e.shiftKey ? nextExec(-1) : seek(S.t - 1); } else if (e.key === 'm') { $('navToggle').click(); }
 });
 
-const SRC = [['../data/replay/replay_4c/index.json', 'Replay 4C'], ['../data/replay/replay_2c/index.json', 'Replay 2C'],
-  ['../data/replay/replay_live/index.json', 'Replay LIVE runs']];
+const SRC = [['../data/replay/replay_4c_full/index.json', 'Replay 4C'],
+  ['../data/replay/replay_2c/index.json', 'Replay 2C'], ['../data/replay/replay_live/index.json', 'Replay LIVE runs']];
 function syncSource() {
   const live = S.set.mode === 'live', sel = $('pk-src');
   if (!sel.options.length) {

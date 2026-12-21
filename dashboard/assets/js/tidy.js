@@ -48,7 +48,7 @@ function buttons() {
 }
 const FOLD = {
   overview: ['state of the system', 'compare with', 'episode outcome', '#ov-gl|Summary: forecast, model, safety gate, execution, calibration, events'],
-  gate: ['candidate gate layers', 'candidate rejection reasons', 'no_migration reason codes', 'decision trace', 'ranking breakdown', 'how to read it'],
+  gate: ['candidate rejection reasons', 'no_migration reason codes', 'ranking breakdown', 'how to read it'],
   forecast: ['model status'],
 };
 const opened = new Set();
