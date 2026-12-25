@@ -9,6 +9,7 @@ import { $, esc, fmt, upper } from '../util.js';
 import { bands, controllerPop, execMarkers, switchPop, uSeries } from './common.js';
 import { overviewV2 } from './overviewv2.js';
 import { twinWhy } from '../twinwhy.js';
+import { outcomeTime } from './calibprogress.js';
 
 const CSS = `.st7{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:12px}
 @media(max-width:1200px){.st7{grid-template-columns:repeat(4,1fr)}}@media(max-width:700px){.st7{grid-template-columns:1fr 1fr}}
@@ -31,7 +32,8 @@ function lamps(ep, t) {
   const f = frameAt(ep, t), fc = forecastAt(ep, t), d = decisionAt(ep, t), why = twinWhy(ep, t), C = ep.controllers;
   const warm = t < (ep.episode?.warmup_s || 0);
   const last = [...(ep.exec || [])].reverse().find((x) => x.t <= t);
-  const fbk = [...(ep.exec || [])].reverse().find((x) => x.t <= t && x.margin_feedback);
+  // Feedback is shown only once it was measured (settle time and 5 post snapshots: outcomeTime), never earlier.
+  const fbk = [...(ep.exec || [])].reverse().find((x) => x.t <= t && x.margin_feedback && (outcomeTime(ep, x) ?? Infinity) <= t);
   const out = [];
   // 1 Telemetry
   out.push(['Telemetry', f.fresh === false || f.complete === false ? 'bad' : 'ok',
@@ -40,7 +42,7 @@ function lamps(ep, t) {
   // 2 Twin / Hard Gate
   out.push(['Digital twin · Hard Gate', why.valid ? 'ok' : 'bad', why.short, esc(why.text), 'twin']);
   // 3 Forecast
-  if (!fc) out.push(['Forecast Û(t+h)', 'mute', 'not ready', 'needs a run of valid snapshots first', 'forecast']);
+  if (!fc || !C.some((c) => fc.upper[c] != null)) out.push(['Forecast Û(t+h)', 'mute', why.valid ? 'not ready' : 'paused', why.valid ? 'needs a contiguous run of valid snapshots first' : 'no forecast while the twin is invalid; it restarts after a run of valid snapshots', 'forecast']);
   else {
     const risk = C.filter((c) => fc.upper[c] != null && fc.upper[c] >= 1), ood = C.filter((c) => fc.ood[c]);
     const mx = C.reduce((a, c) => (fc.upper[c] != null && (a == null || fc.upper[c] > fc.upper[a]) ? c : a), null);
@@ -73,7 +75,9 @@ function lamps(ep, t) {
       `${esc(s.switch || '')} ${upper(s.src)} → ${upper(s.dst)} at t = ${fmt(last.t, 1)} s${tx.duration_s != null ? ` · ${fmt(tx.duration_s, 2)} s` : ''}${tx.failure_reason ? ` · ${esc(tx.failure_reason)}` : ''}`, 'execution']);
   }
   // 7 Feedback & calibration
-  if (!fbk) out.push(['Feedback · calibration', 'mute', last ? 'waiting' : 'none yet', last ? 'measured after the settle time of the last migration' : 'starts after the first migration', 'calibration']);
+  const waitFb = last && last !== fbk && last.status === 'COMMITTED' ? outcomeTime(ep, last) : null;
+  if (waitFb != null && waitFb > t) out.push(['Feedback · calibration', 'warn', 'measuring', `${upper(last.selected?.dst)} after ${esc(last.selected?.switch || '')}: result at t = ${fmt(waitFb, 0)} s (settle time, then 5 valid snapshots)${fbk ? ` · previous: m_U ${fmt(fbk.margin_feedback.margin?.value, 4)}` : ''}`, 'calibration']);
+  else if (!fbk) out.push(['Feedback · calibration', 'mute', last ? 'waiting' : 'none yet', last ? 'measured after the settle time of the last migration' : 'starts after the first migration', 'calibration']);
   else {
     const mf = fbk.margin_feedback, ap = fbk.actual_post || {}, s = fbk.selected || {};
     out.push(['Feedback · calibration', mf.covered ? 'ok' : 'warn', mf.covered ? 'covered' : 'margin missed',
@@ -119,7 +123,7 @@ export const story = {
       return `<div class="ubar"><b>${upper(c)}</b><div class="tr"><div class="fl" style="width:${pctU(u)};background:${col}"></div><div class="one" style="left:${pctU(1)}"></div>${up != null ? `<div class="up" style="left:${pctU(up)}" title="Û + m_f = ${fmt(up)}"></div>` : ''}</div><span class="mono">${fmt(u)}${up != null ? ` / ${fmt(up)}` : ''}</span></div>`;
     }).join('');
     overviewV2.cur(ep, t);
-    const evs = (ep.events || []).filter((e) => e.t != null && e.kind !== 'warmup_end');
+    const evs = (ep.events || []).filter((e) => e.t != null && e.t >= 0 && e.kind !== 'warmup_end');
     $('sty-ev').innerHTML = evs.length ? evs.map((e) => `<div data-t="${e.t}" class="${e.t > t ? 'fut' : ''}"><span class="mono">${fmt(e.t, 1)} s</span> · <span class="tag ${e.kind === 'committed' ? 'ok' : e.kind === 'invalid' || e.kind === 'failed' ? 'bad' : e.kind === 'risk' ? 'warn' : ''}">${esc(e.kind)}</span> ${esc(e.text)}</div>`).join('') : '<div class="muted">No events yet.</div>';
   },
 };
