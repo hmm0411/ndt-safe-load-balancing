@@ -163,14 +163,15 @@ const LIVE = [
 // Presentation view: the 8 recorded scenarios of the defense, in the order of the closed loop.
 const CORE = [
   ['1. The closed loop on one decision', [2, 23, 3]],
-  ['2. Each safety layer, with and without it', [5, 6, 7]],
-  ['3. Full against baselines and ablations', [26, 19, 22, 14]],
-  ['4. Second topology and overall results', [16, 25]],
+  ['2. Each safety layer, with and without it', [5, 6, 10, 7]],
+  ['3. Full against baselines and ablations', [26, 12, 19, 22, 14]],
+  ['4. Results, cost of the loop, capacity and the second topology', [25, 18, 17, 16]],
 ];
 const LIVE_SIMPLE = `<div class="dm-group">LIVE on the VM: one run, then your actions</div><div class="card dm-card">
   <div class="dm-row"><span class="dm-k">Start</span><span>Live control tab → enter the token once → choose the topology (4C40S, or 2C20S) → Start live demo. Method full, gradually rising load and a fresh seed are fixed; nothing else to choose.</span></div>
   <div class="dm-row"><span class="dm-k">Watch</span><span>Live Story: the seven stages light up in order. During the warm-up decisions are dry runs; then C1 rises, risk is raised and the loop migrates a switch by itself (COMMITTED). After each migration the 37 s cooldown defers the next one. Compare the result with R26 (same workload, every method).</span></div>
-  <div class="dm-row"><span class="dm-k">Act</span><span>Buttons on the Live control tab: What-if on a switch (nothing changes); Safe migrate (goes through the Safety Gate); Freeze C2, then Continue (Hard Gate blocks, the banner says why, then the twin recovers in about a minute; the next fault waits until then); Pause / Resume automatic decisions; Stop.</span></div>
+  <div class="dm-row"><span class="dm-k">Act</span><span>Buttons on the Live control tab: What-if on a switch (nothing changes); Safe migrate (goes through the Safety Gate); Freeze C2 once a migration has COMMITTED, the twin is VALID again and no transaction runs; then Continue (Hard Gate blocks, the banner says why, the twin recovers in about a minute; the next fault waits until then); Pause / Resume automatic decisions; Stop.</span></div>
+  <div class="dm-row"><span class="dm-k">Timing</span><span>The run stops by itself at 600 s: finish the LIVE actions (What-if, Freeze/Continue, export) within about 9 minutes, then Stop.</span></div>
   <div class="dm-row dm-note"><span class="dm-k">Read as</span><span>The load profile is part of the run (the traffic generator follows it); changing the load in the middle of a run is not supported. Fault and ablation episodes are in the recorded scenarios.</span></div></div>`;
 const liveCards = () => `<div class="dm-group">LIVE on the VM (L1-L8) · Data = LIVE; if LIVE fails, open the REPLAY scenario named on the card</div><div class="grid g2">${LIVE.map((x) => `<div class="card dm-card">
   <div class="head"><span class="title"><span class="dm-code">L${x.l}</span> ${esc(x.title)}</span><span class="tag">fallback R${x.fb}</span></div>
@@ -189,7 +190,7 @@ export const demo = {
           + '<div style="margin-top:10px"><button class="btn" id="dm-camp" data-goto="resultshub">Method Comparison: campaign summary over all seeds (B 4C40S, B2 2C20S, C ablations)</button></div>'
           + LIVE_SIMPLE + `<div style="margin-top:12px"><a href="#" id="dm-all">Show all 26 recorded scenarios and the 8 LIVE steps (for questions)</a></div>`
         : GROUPS.map(([g, label]) => `<div class="dm-group">${esc(label)}</div><div class="grid g2">${SC.filter((s) => s.g === g).map(card).join('')}</div>`).join('')
-          + liveCards() + (S.set.simple !== false ? '<div style="margin-top:12px"><a href="#" id="dm-all">Back to the defense view (12 scenarios)</a></div>' : ''));
+          + liveCards() + (S.set.simple !== false ? '<div style="margin-top:12px"><a href="#" id="dm-all">Back to the defense view (16 scenarios)</a></div>' : ''));
     const camp = $('dm-camp'); if (camp) camp.addEventListener('click', () => { resultsHub.tab = 'compare'; compare.mode = 'camp'; });
     const all = $('dm-all'); if (all) all.onclick = (e) => { e.preventDefault(); this.all = !this.all; this.mount(root); };
     root.onclick = (e) => {

@@ -497,12 +497,28 @@ def restart(b):
 SIG = {"freeze": signal.SIGSTOP, "resume": signal.SIGCONT, "kill": signal.SIGKILL}
 
 
+def twin_valid():
+    """Hard Gate verdict of the newest snapshot (True / False), None when the orchestrator does not answer."""
+    try:
+        q = (_get(ORCH + "/api/v1/twin/state") or {}).get("quality") or {}
+    except Exception:
+        return None
+    v = q.get("valid")
+    return v if isinstance(v, bool) else None
+
+
 def proc_signal(b):
     if _need_running():
         return _need_running()
     c, a = b.get("controller"), b.get("action")
     if c not in CPORT or a not in SIG:
         return 400, {"error": f"controller {list(CPORT)}, action {list(SIG)}"}
+    # One fault at a time (25/12): a new freeze or kill waits until the twin is VALID again; resume is always allowed.
+    # The dashboard disables the buttons too; this check holds for any client of /ctl/proc.
+    if a in ("freeze", "kill") and twin_valid() is False:
+        return 409, {
+            "error": "the twin is not VALID yet: wait until it recovers before injecting the next fault"
+        }
     pid = _listeners().get(CPORT[c])
     if pid is None:
         return 409, {"error": f"{c}: nothing listens on port {CPORT[c]} (already down?)"}
