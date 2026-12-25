@@ -1,4 +1,4 @@
-// Demo Scenario Library R1-R18 (Tuan 19 item 13): every scenario opens real recorded episodes on the right tab and time.
+// Demo Scenario Library R1-R22 (Tuan 19 item 13): every scenario opens real recorded episodes on the right tab and time.
 // Expected results were checked against results/campaign/episodes_*.csv (overload_time_s, committed, statuses)
 // and against faults.check in the episode files; nothing here is computed by the page.
 import { S, saveSettings, seek } from '../store.js';
@@ -16,7 +16,8 @@ const GROUPS = [
   ['exec', 'Execution, verification and cooldown'],
   ['fb', 'Feedback and cost'],
 ];
-// ep: [id, label, src?]; the first episode is the main one, the others are the comparison.
+// ep: [id, label, src?, t?]; the first episode is the main one, the others are the comparison.
+// t (optional) opens that episode at a fixed time instead of the jump target.
 const SC = [
   { r: 1, g: 'ops', rq: 'RQ1', title: 'Normal operation', goal: 'Follow topology, telemetry and the twin state in quiet operation.',
     ep: [['B-full-stable-s9801', 'Full']], tab: 'overview',
@@ -50,7 +51,7 @@ const SC = [
     expect: 'Full: 2 COMMITTED, M2 = 7 s. Threshold: 163 NO_SAFE_ACTION, M2 = 9 s. Static: M2 = 10 s.',
     note: 'Shows that the code runs on both configurations, not evidence of large-scale scalability.' },
   { r: 6, g: 'gate', rq: 'RQ3', title: 'Hard Gate on stale telemetry', goal: 'Telemetry of c2 frozen: the Hard Gate blocks decisions; without it the NDT acts on stale data.',
-    ep: [['D-full-d1-s9808', 'Full'], ['DA-full_no_hard_gate-d1-s9808', 'no Hard Gate']], tab: 'twin', jump: 'invalid',
+    ep: [['D-full-d1-s9808', 'Full'], ['DA-full_no_hard_gate-d1-s9808', 'no Hard Gate', null, 71.4]], tab: 'twin', jump: 'invalid',
     expect: 'Full: 111 INVALID_SNAPSHOT, nothing executed during the fault, M2 = 130 s. No Hard Gate: 5 COMMITTED, 2 unsafe; at 71.3 s the twin saw c2 = 0.563, predicted 0.803 + 0.139 = 0.942, observed 1.036.' },
   { r: 9, g: 'gate', rq: 'RQ1, RQ3', title: 'Controller stopped and resumed', goal: 'c3 is stopped for 60 s: the twin turns invalid and every decision is blocked.',
     ep: [['D-full-d3-s9801', 'Full']], tab: 'twin', jump: 'invalid',
@@ -68,7 +69,7 @@ const SC = [
     expect: 'With verification: RESTORED, owner stays c1, M2 = 206 s. Without: COMMITTED to the killed c3, M2 = 11 s (low because the state is wrong).',
     note: 'RESTORED in the faults tried; FAILED is not tested.' },
   { r: 8, g: 'exec', rq: 'RQ3', title: 'Transaction faults', goal: 'A frozen target times out; a second request for the same switch is refused.',
-    ep: [['D-full-d4-s9801', 'd4 timeout'], ['D-full-d5-s9801', 'd5 concurrent']], tab: 'execution', jump: 'rollback',
+    ep: [['D-full-d4-s9801', 'd4 timeout'], ['D-full-d5-s9801', 'd5 concurrent', null, 40.0]], tab: 'execution', jump: 'rollback',
     expect: 'd4: the migration to the frozen target times out and ends RESTORED, owner c1 (faults.check pass = true). d5: the second request is refused (HTTP 409).' },
   { r: 12, g: 'exec', rq: 'RQ4', title: 'Cooldown strategies', goal: 'Fixed 37 s cooldown, state-aware cooldown, no cooldown.',
     ep: [['V-full-hot-switch-s9961', 'fixed 37 s'], ['V-full_cv2-hot-switch-s9961', 'state-aware'], ['VX-full_no_cooldown-hot-switch-s9961', 'none']], tab: 'execution', jump: 'migration',
@@ -81,13 +82,29 @@ const SC = [
     ep: [['B-full-gradual-s9801', 'Full']], tab: 'health',
     expect: 'Decision P95 of this episode 8.1 ms (about 8.6 ms over the campaign); transaction P95 2.19 s.',
     note: 'The 3.2 s budget is larger than the horizon h = 3 s: a stated limitation.' },
+  { r: 19, g: 'dec', rq: 'RQ2', title: 'Forecast alone is not enough', goal: 'Same hot switch with the forecast-only and no-feedback baselines.',
+    ep: [['B-forecast_only-hot-switch-s9801', 'Forecast-only'], ['B-ndt_no_feedback-hot-switch-s9801', 'NDT, no feedback'], ['B-full-hot-switch-s9801', 'Full']], tab: 'gate', jump: 'migration',
+    expect: 'Forecast-only: 158 NO_SAFE_ACTION, 0 migrations, M2 = 20 s. NDT without feedback: 3 COMMITTED, M2 = 3 s. Full: 2 COMMITTED, M2 = 7 s.',
+    note: 'Without the what-if of each action no move is found. In this seed the no-feedback run is better than Full: feedback did not improve M2 overall.' },
+  { r: 20, g: 'dec', rq: 'RQ3', title: 'Predicted safe, then overloaded', goal: 'A migration that passed the Safety Gate on a valid snapshot and still overloaded the destination.',
+    ep: [['D-full-d1-s9803', 'Full', null, 30.3]], tab: 'gate',
+    expect: 't = 30.2 s, s5 C1 → C2 on a valid snapshot: Û_dst 0.754 + m_U 0.139 = 0.892 ≤ 1; observed 1.033. 1 unsafe migration, M2 = 211 s.',
+    note: 'Decided right after the warm-up, before the destination load rose: a limit of the prediction, not of the Hard Gate.' },
+  { r: 21, g: 'gate', rq: 'RQ3', title: 'Hard Gate on lost telemetry', goal: 'Telemetry of c2 is lost for 60 s: the second fault type of the Hard Gate test.',
+    ep: [['D-full-d2-s9801', 'Full'], ['DA-full_no_hard_gate-d2-s9801', 'no Hard Gate']], tab: 'twin', jump: 'invalid',
+    expect: 'Full: 114 INVALID_SNAPSHOT, nothing executed in the fault, M2 = 150 s. No Hard Gate: 1 migration inside the fault window, no unsafe migration, M2 = 0 s.',
+    note: 'Here the gate costs efficiency: acting on unverified data happened to work. R6 is the case where it did not.' },
+  { r: 22, g: 'dec', rq: 'RQ4', title: 'Analytical outcome model', goal: 'Replace the Random Forest outcome model by the analytical estimate (m_U 0.284 instead of 0.139).',
+    ep: [['C-full_analytical-hot-switch-s9801', 'Analytical'], ['B-full-hot-switch-s9801', 'Full']], tab: 'gate', jump: 'migration',
+    expect: 'Analytical: 2 COMMITTED, M2 = 5 s. Full: 2 COMMITTED, M2 = 7 s.',
+    note: 'Not worse in this seed: the learned outcome model did not improve M2 overall (chapter 5). Open the Safety Gate tab to compare Û_dst + m_U of the two models.' },
 ];
 const KJ = [['risk', 'risk'], ['migration', 'migration'], ['rollback', 'rollback'], ['invalid', 'invalid snapshot'], ['ood', 'OOD'], ['nomig', 'NO_MIGRATION']];
 const key = (s, i) => `${s.r}-${i}`;
 function open(s, i) {
-  const [id, , src] = s.ep[i];
+  const [id, , src, t] = s.ep[i];
   S.set.mode = 'replay'; S.set.source = SRC[src || 'full']; saveSettings();
-  const q = new URLSearchParams({ ep: id }); if (s.jump) q.set('jump', s.jump); if (s.t != null) q.set('t', s.t);
+  const q = new URLSearchParams({ ep: id }); if (s.jump) q.set('jump', s.jump); if (t != null) q.set('t', t); else if (s.t != null) q.set('t', s.t);
   location.href = `${location.pathname}?${q}#${s.tab}`;
 }
 async function checkAvailable() {
@@ -132,7 +149,7 @@ const liveCards = () => `<div class="dm-group">LIVE on the VM (L1-L8) · Data = 
   <div class="muted" style="margin-top:8px">Each Start needs a new seed (the runner refuses an existing episode id). Override is hidden in demo mode; start serve_live with NDT_DEMO_NO_OVERRIDE=1 so the VM refuses it too.</div>`;
 
 export const demo = {
-  id: 'demo', title: 'Demo Scenarios', sub: 'R1-R18 open recorded episodes on the right tab and moment; L1-L8 are the LIVE steps on the VM, each with a REPLAY fallback',
+  id: 'demo', title: 'Demo Scenarios', sub: 'R1-R22 open recorded episodes on the right tab and moment; L1-L8 are the LIVE steps on the VM, each with a REPLAY fallback',
   mount(root) {
     if (!document.getElementById('dm-css')) { const st = document.createElement('style'); st.id = 'dm-css'; st.textContent = CSS; document.head.appendChild(st); }
     root.innerHTML = `<div id="dm-here" class="section"></div>`
