@@ -56,8 +56,8 @@ export const controlV2 = {
         + card('Actions during the run', `<table><tbody>
           <tr><td><button class="btn" data-goto="whatif">What-if Sandbox</button></td><td class="muted">pick a switch of C1 and a destination, Predict outcome: the twin answers, the network does not change</td></tr>
           <tr><td><button class="btn" data-goto="overview">Overview</button></td><td class="muted">click a switch, Safe migrate to …: the request goes through the Safety Gate, then the transaction and its verification</td></tr>
-          ${act('freeze', 'c2', 'Freeze C2…', 'C2 stops answering: within 1-3 s the twin is INVALID and the Hard Gate blocks every decision')}
-          ${act('resume', 'c2', 'Continue C2', 'about 20 s after Freeze: the twin becomes valid again (full needs its 60 s twinning window)')}
+          ${act('freeze', 'c2', 'Freeze C2…', 'C2 stops answering: its telemetry goes stale, the twin turns INVALID and the Hard Gate blocks every decision')}
+          ${act('resume', 'c2', 'Continue C2', 'C2 answers again: once fresh, complete snapshots arrive the twin is VALID and decisions resume')}
           ${act('pause', '', 'Pause auto decisions…', 'the twin keeps running, no automatic migration (operator keeps control)')}
           ${act('unpause', '', 'Resume auto decisions', 'the next cycle evaluates the current state again')}
           </tbody></table><div class="muted" style="margin-top:6px">The load profile is fixed for the run (gradually rising load); changing the load in the middle of a run is not supported. Fault episodes (timeouts, conflicts, verification failures) are shown with the recorded scenarios.</div>`);
