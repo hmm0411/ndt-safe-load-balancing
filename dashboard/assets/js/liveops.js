@@ -3,6 +3,7 @@
 import { S, frameAt } from './store.js';
 import { call, ask } from './pages/control.js';
 import { esc, fmt } from './util.js';
+import { twinWhy } from './twinwhy.js';
 
 const up = (c) => String(c || '').toUpperCase();
 const chip = (k, v) => `<span><i>${k}</i>${esc(v)}</span>`;
@@ -80,6 +81,11 @@ document.addEventListener('click', async (e) => {
     };
     setTimeout(poll, 2000);
   } else if (act === 'freeze' || act === 'resume' || act === 'kill') {
+    // One fault at a time: a new Freeze or Kill waits until the twin is VALID again (Continue and Restart are always allowed).
+    if (act !== 'resume' && ep) {
+      const w = twinWhy(ep, S.t);
+      if (!w.valid) { toast(`Wait: the twin is not VALID yet (${w.short}). Inject the next fault after it recovers.`, true); return; }
+    }
     const txt = { freeze: 'SIGSTOP: the controller stops answering, its switches keep their role but get no handling. Telemetry goes stale and the Twin turns INVALID.',
       resume: 'SIGCONT: the controller continues where it stopped.', kill: 'SIGKILL: the controller process dies. Use Restart on the same controller to start it again.' }[act];
     if (act !== 'resume' && !(await ask(`${act === 'kill' ? 'Kill' : 'Freeze'} controller ${up(c)}?`, `<div class="askchips">${chip('controller', up(c))}${chip('signal', act === 'kill' ? 'SIGKILL' : 'SIGSTOP')}</div>

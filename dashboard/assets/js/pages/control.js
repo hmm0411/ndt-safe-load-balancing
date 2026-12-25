@@ -121,17 +121,23 @@ export const control = {
     const fresh = call('GET', '/ctl/options').then((n) => { try { if (n && n.workload) localStorage.setItem('ndt.ctl.opt', JSON.stringify(n)); } catch (_) { /* no storage */ } return n; }).catch(() => null);
     if (!o.workload.length) { const n = await fresh; if (n && n.workload) o = n; }
     const sel = (id, v) => `<select id="${id}">${v.map((x) => `<option>${esc(x)}</option>`).join('')}</select>`;
+    // Presentation view: one LIVE run with fixed settings; only the token is asked. The fields stay in the page (hidden)
+    // so status and Start use the same code as the full view.
+    const simple = S.set.simple !== false;
+    const autoSeed = 20000 + (Math.floor(Date.now() / 60000) % 70000);
+    const hide = simple ? ' style="display:none"' : '';
     root.innerHTML = `<div class="alert">This page runs REAL commands on the VM, the same as typing them. Old measured data is never
       touched: the LIVE copy of the code is in ~/ndt-live and everything is written to ~/ndt-live-out and ~/ndt-live/data.</div>
       <div class="grid g2"><div class="card"><div class="head"><span class="title">Episode</span></div><div class="form-grid">
       <div class="field"><label>Control token</label><input id="ct-tok" type="password"
         value="${esc(getTok())}"></div>
       <div class="field"><label>Topology</label>${sel('ct-topo', o.topology)}</div>
-      <div class="field"><label>Workload</label>${sel('ct-wl', o.workload)}<small>d1..d6v = fault scenarios (4C40S only, duration 180+ s)</small></div>
-      <div class="field"><label>Method</label>${sel('ct-me', o.method)}</div>
-      <div class="field"><label>Seed</label><input id="ct-seed" type="number" min="0" max="99999" value="9801"></div>
-      <div class="field"><label>Duration (s)</label><input id="ct-dur" type="number" min="120" max="600" value="240"></div></div>
-      <div class="inline" style="margin-top:14px"><button class="btn primary" id="ct-go">Start episode…</button>
+      <div class="field"${hide}><label>Workload</label>${sel('ct-wl', o.workload)}<small>d1..d6v = fault scenarios (4C40S only, duration 180+ s)</small></div>
+      <div class="field"${hide}><label>Method</label>${sel('ct-me', o.method)}</div>
+      <div class="field"${hide}><label>Seed</label><input id="ct-seed" type="number" min="0" max="99999" value="${simple ? autoSeed : 9801}"></div>
+      <div class="field"${hide}><label>Duration (s)</label><input id="ct-dur" type="number" min="120" max="600" value="${simple ? 600 : 240}"></div>
+      ${simple ? '<div class="field"><label>Settings of the run</label><div class="mono">method full · gradually rising load · 600 s · new seed</div><small>fixed for the demo; baselines and ablations are shown with the recorded scenarios</small></div>' : ''}</div>
+      <div class="inline" style="margin-top:14px"><button class="btn primary" id="ct-go">${simple ? 'Start live demo…' : 'Start episode…'}</button>
       <button class="btn" id="ct-stop">Stop…</button><span class="note" id="ct-msg"></span></div></div>
       <div class="card"><div class="head"><span class="title">Status</span></div><div id="ct-st">—</div>
       <div id="ct-ctl" style="margin:6px 0"></div><div class="note" id="ct-ports"></div><div class="note red" id="ct-conn"></div><div class="note" id="ct-upd"></div>
@@ -139,7 +145,9 @@ export const control = {
       <div class="note">Then choose Data = LIVE (top bar) to watch it. The episode starts the controllers, the orchestrator and Mininet;
       it takes
       about a minute before the first snapshot appears.</div></div></div>`;
-    setForm(loadForm());
+    const simpleDefaults = (keepTopo = false) => { const set = (id, v) => { const el = $(id); if (el && [...(el.options || [{ value: v }])].some((x) => x.value === v)) el.value = v; };
+      if (!keepTopo) set('ct-topo', '4C40S'); set('ct-wl', 'gradual'); set('ct-me', 'full'); };
+    if (simple) simpleDefaults(); else setForm(loadForm());
     for (const [id] of FIELDS) { const el = $(id); if (el) el.onchange = saveForm; }
     if (last) { try { draw(last); } catch (_) { /* page not ready */ } }
     $('ct-tok').onchange = () => { putTok($('ct-tok').value.trim()); control.mount(root); };
@@ -153,6 +161,16 @@ export const control = {
       if (isF && b.duration < 180) { $('ct-msg').textContent = 'fault episodes need duration of at least 180 s'; return; }
       if (!(b.duration >= 120 && b.duration <= 600) || !Number.isInteger(b.seed)) {
         $('ct-msg').textContent = 'seed: integer; duration: 120-600 s'; return;
+      }
+      if (simple) {
+        // preflight first; a used episode id only needs the next seed, any other FAIL stops here
+        for (let k = 0; k < 5; k++) {
+          let r; try { r = await call('POST', '/ctl/preflight', { ...b, confirm: undefined }); } catch (e) { $('ct-msg').textContent = e.message; return; }
+          const bad = (r.checks || []).filter((c) => !c.ok);
+          if (!bad.length) break;
+          if (bad.every((c) => /episode id/i.test(c.name))) { b.seed += 1; $('ct-seed').value = b.seed; continue; }
+          $('ct-msg').textContent = 'preflight failed: ' + bad.map((c) => `${c.name} (${c.detail || ''})`).join('; '); return;
+        }
       }
       const chips = [['topology', b.topology], ['workload', b.workload], ['method', b.method],
         ['seed', b.seed], ['duration', b.duration + ' s']];
@@ -181,7 +199,8 @@ export const control = {
         const el = $(id); if (!el || el.options.length === n[k].length) continue;
         const v = el.value; el.innerHTML = n[k].map((x) => `<option>${esc(x)}</option>`).join(''); if (n[k].includes(v)) el.value = v;
       }
-      setForm(loadForm()); if (last && last.state === 'running') setForm(fromCmd(last));
+      if (simple) simpleDefaults(true); else setForm(loadForm());
+      if (last && last.state === 'running') setForm(fromCmd(last));
     });
     tick(); timer = setInterval(tick, 2000);
   },

@@ -2,6 +2,8 @@
 // Expected results were checked against results/campaign/episodes_*.csv (overload_time_s, committed, statuses)
 // and against faults.check in the episode files; nothing here is computed by the page.
 import { S, saveSettings, seek } from '../store.js';
+import { resultsHub } from './resultshub.js';
+import { compare } from './compare.js';
 import { $, esc, fmt, getJSON } from '../util.js';
 import { jumpTimes } from '../jump.js';
 
@@ -110,6 +112,10 @@ const SC = [
     ep: [['B-full-hot-switch-s9801', 'open Model Performance']], tab: 'models',
     expect: 'XGBoost RMSE 0.0557 (0.413 of Persistence, inference P95 0.61 ms) vs Random forest 0.0563 (27.6 ms); m_f 0.093-0.100; Direct RF m_U 0.139 vs analytical 0.284. Then Evaluation Results, RQ1 to RQ5.',
     note: 'Hot-switch is the exception for the forecast (OOD fallback); RQ2 overall not different from Threshold, RQ5 budget about 3.2 s against h = 3 s.' },
+  { r: 26, g: 'dec', rq: 'RQ2-RQ4', title: 'The LIVE workload recorded with every method', goal: 'Gradually rising load on 4C40S, seed 9801: Full against the baselines and against Full with one component removed.',
+    ep: [['B-full-gradual-s9801', 'Full'], ['B-static-gradual-s9801', 'Static'], ['B-threshold-gradual-s9801', 'Threshold'], ['B-forecast_only-gradual-s9801', 'Forecast-only'], ['C-full_zero_margin-gradual-s9801', 'margin = 0'], ['C-full_no_cooldown-gradual-s9801', 'no cooldown']], tab: 'compare',
+    expect: 'Overload time M2 / migrations / peak U: Full 14 s / 3 / 1.21; Static 190 s / 0 / 1.43; Threshold 15 s / 3 / 1.11; Forecast-only 29 s / 4 / 1.39; margin = 0 17 s / 2 / 1.26; no cooldown 1 s / 5 / 1.01. No unsafe migration in any of them.',
+    note: 'One seed. Over 10 seeds Full stays at 11-14 s with 3 migrations; Threshold is close to Full on this workload. Without cooldown M2 drops but migrations rise (median 5.5, 3 ping-pongs over 10 seeds): the cooldown trades overload time for stability. Campaign summary (Method Comparison) gives all seeds.' },
 ];
 const KJ = [['risk', 'risk'], ['migration', 'migration'], ['rollback', 'rollback'], ['invalid', 'invalid snapshot'], ['ood', 'OOD'], ['nomig', 'NO_MIGRATION']];
 const key = (s, i) => `${s.r}-${i}`;
@@ -154,6 +160,18 @@ const LIVE = [
   { l: 7, title: 'Refusing when the destination is near overload', how: 'New episode: workload d7-u090, new seed, 240 s', expect: 'A run of NO_SAFE_ACTION, no migration; c1 stays overloaded (the safety / efficiency trade-off).', fb: 5 },
   { l: 8, title: 'A controller dies for good', how: 'Only at the end: click c3 → Kill, then Stop', expect: 'INVALID_SNAPSHOT until the end of the episode; no decision is executed (Hard Gate working, not a fault).', fb: 9 },
 ];
+// Presentation view: the 8 recorded scenarios of the defense, in the order of the closed loop.
+const CORE = [
+  ['1. The closed loop on one decision', [2, 23, 3]],
+  ['2. Each safety layer, with and without it', [5, 6, 7]],
+  ['3. Full against baselines and ablations', [26, 19, 22, 14]],
+  ['4. Second topology and overall results', [16, 25]],
+];
+const LIVE_SIMPLE = `<div class="dm-group">LIVE on the VM: one run, then your actions</div><div class="card dm-card">
+  <div class="dm-row"><span class="dm-k">Start</span><span>Live control tab → enter the token once → choose the topology (4C40S, or 2C20S) → Start live demo. Method full, gradually rising load and a fresh seed are fixed; nothing else to choose.</span></div>
+  <div class="dm-row"><span class="dm-k">Watch</span><span>Live Story: the seven stages light up in order. During the warm-up decisions are dry runs; then C1 rises, risk is raised and the loop migrates a switch by itself (COMMITTED). After each migration the 37 s cooldown defers the next one. Compare the result with R26 (same workload, every method).</span></div>
+  <div class="dm-row"><span class="dm-k">Act</span><span>Buttons on the Live control tab: What-if on a switch (nothing changes); Safe migrate (goes through the Safety Gate); Freeze C2, then Continue (Hard Gate blocks, the banner says why, then the twin recovers in about a minute; the next fault waits until then); Pause / Resume automatic decisions; Stop.</span></div>
+  <div class="dm-row dm-note"><span class="dm-k">Read as</span><span>The load profile is part of the run (the traffic generator follows it); changing the load in the middle of a run is not supported. Fault and ablation episodes are in the recorded scenarios.</span></div></div>`;
 const liveCards = () => `<div class="dm-group">LIVE on the VM (L1-L8) · Data = LIVE; if LIVE fails, open the REPLAY scenario named on the card</div><div class="grid g2">${LIVE.map((x) => `<div class="card dm-card">
   <div class="head"><span class="title"><span class="dm-code">L${x.l}</span> ${esc(x.title)}</span><span class="tag">fallback R${x.fb}</span></div>
   <div class="dm-row"><span class="dm-k">Do</span><span>${esc(x.how)}</span></div>
@@ -164,9 +182,16 @@ export const demo = {
   id: 'demo', title: 'Demo Scenarios', sub: 'R1-R25 open recorded episodes on the right tab and moment; L1-L8 are the LIVE steps on the VM, each with a REPLAY fallback',
   mount(root) {
     if (!document.getElementById('dm-css')) { const st = document.createElement('style'); st.id = 'dm-css'; st.textContent = CSS; document.head.appendChild(st); }
+    const simple = S.set.simple !== false && !this.all;
     root.innerHTML = `<div id="dm-here" class="section"></div>`
-      + GROUPS.map(([g, label]) => `<div class="dm-group">${esc(label)}</div><div class="grid g2">${SC.filter((s) => s.g === g).map(card).join('')}</div>`).join('')
-      + liveCards();
+      + (simple
+        ? CORE.map(([label, rs]) => `<div class="dm-group">${esc(label)}</div><div class="grid g2">${rs.map((r) => card(SC.find((x) => x.r === r))).join('')}</div>`).join('')
+          + '<div style="margin-top:10px"><button class="btn" id="dm-camp" data-goto="resultshub">Method Comparison: campaign summary over all seeds (B 4C40S, B2 2C20S, C ablations)</button></div>'
+          + LIVE_SIMPLE + `<div style="margin-top:12px"><a href="#" id="dm-all">Show all 26 recorded scenarios and the 8 LIVE steps (for questions)</a></div>`
+        : GROUPS.map(([g, label]) => `<div class="dm-group">${esc(label)}</div><div class="grid g2">${SC.filter((s) => s.g === g).map(card).join('')}</div>`).join('')
+          + liveCards() + (S.set.simple !== false ? '<div style="margin-top:12px"><a href="#" id="dm-all">Back to the defense view (12 scenarios)</a></div>' : ''));
+    const camp = $('dm-camp'); if (camp) camp.addEventListener('click', () => { resultsHub.tab = 'compare'; compare.mode = 'camp'; });
+    const all = $('dm-all'); if (all) all.onclick = (e) => { e.preventDefault(); this.all = !this.all; this.mount(root); };
     root.onclick = (e) => {
       const b = e.target.closest('[data-open]');
       if (b && !b.disabled) { const [r, i] = b.dataset.open.split('-').map(Number); open(SC.find((s) => s.r === r), i); }
