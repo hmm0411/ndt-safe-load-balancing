@@ -51,9 +51,12 @@ export function twinWhy(ep, t) {
   }
   const m = /rk(\d+)$/.exec(ep.episode?.method || '');
   if (m) return { valid: false, kind: 'recovering', short: 'RECOVERING', text: `Checks pass again; Recovery Gate v2 waits for ${m[1]} valid snapshots in a row.` };
-  if (f.twinning != null && f.twinning < MIN_TWINNING) {
-    return { valid: false, kind: 'recovering', short: `RECOVERING ${fmt(f.twinning, 2)} / ${MIN_TWINNING}`,
-      text: `Fresh, complete and consistent again, but the twinning rate over the last ${TWIN_WINDOW_S} s is ${fmt(f.twinning, 2)} < ${MIN_TWINNING}: it rises as clean snapshots replace the faulty ones in the window (a minute or more after a fault). Decisions resume at ${MIN_TWINNING}; do not inject the next fault before that.` };
+  if (f.fresh !== null && f.complete !== null && f.consistent !== null) {
+    // All three checks pass but the snapshot is invalid: only the recovery condition is left (the rate can show 0.95
+    // after rounding while still below the minimum).
+    const r = f.twinning == null ? 'NOT RECORDED' : fmt(f.twinning, 2);
+    return { valid: false, kind: 'recovering', short: `RECOVERING ${r} / ${MIN_TWINNING}`,
+      text: `Fresh, complete and consistent again, but the twinning rate over the last ${TWIN_WINDOW_S} s (${r}) has not reached ${MIN_TWINNING}: it rises as clean snapshots replace the faulty ones in the window (a minute or more after a fault). Decisions resume at ${MIN_TWINNING}; do not inject the next fault before that.` };
   }
   return { valid: false, kind: 'unknown', short: 'INVALID', text: 'The snapshot is invalid; the recorded checks do not say which condition failed.' };
 }
