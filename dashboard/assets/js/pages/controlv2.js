@@ -3,6 +3,7 @@
 import { S, frameAt } from '../store.js';
 import { $, esc, fmt } from '../util.js';
 import { control, call } from './control.js';
+import { twinWhy } from '../twinwhy.js';
 
 const NR = '<span class="tag">NOT RECORDED</span>';
 let timer = null;
@@ -52,16 +53,23 @@ export const controlV2 = {
     if (S.set.simple !== false) {
       // Presentation view: the actions a presenter takes during the run, each with what should happen.
       const act = (lop, c, label, note) => `<tr><td><button class="btn" data-lop="${lop}" data-c="${c}">${label}</button></td><td class="muted">${note}</td></tr>`;
-      $('cx-new').innerHTML = card('Run lifecycle', '<div id="cx-life">—</div>')
+      $('cx-new').innerHTML = card('Run lifecycle', '<div id="cx-life">—</div><div id="cx-twin" style="margin-top:6px"></div>')
         + card('Actions during the run', `<table><tbody>
           <tr><td><button class="btn" data-goto="whatif">What-if Sandbox</button></td><td class="muted">pick a switch of C1 and a destination, Predict outcome: the twin answers, the network does not change</td></tr>
-          <tr><td><button class="btn" data-goto="overview">Overview</button></td><td class="muted">click a switch, Safe migrate to …: the request goes through the Safety Gate, then the transaction and its verification</td></tr>
+          <tr><td><button class="btn" data-goto="story">Live Story</button></td><td class="muted">click a switch, Safe migrate to …: the request goes through the Safety Gate, then the transaction and its verification</td></tr>
           ${act('freeze', 'c2', 'Freeze C2…', 'C2 stops answering: its telemetry goes stale, the twin turns INVALID and the Hard Gate blocks every decision')}
           ${act('resume', 'c2', 'Continue C2', 'C2 answers again: once fresh, complete snapshots arrive the twin is VALID and decisions resume')}
           ${act('pause', '', 'Pause auto decisions…', 'the twin keeps running, no automatic migration (operator keeps control)')}
           ${act('unpause', '', 'Resume auto decisions', 'the next cycle evaluates the current state again')}
-          </tbody></table><div class="muted" style="margin-top:6px">The load profile is fixed for the run (gradually rising load); changing the load in the middle of a run is not supported. Fault episodes (timeouts, conflicts, verification failures) are shown with the recorded scenarios.</div>`);
-      const tick0 = async () => { if (!$('cx-life')) { clearInterval(timer); return; } let st = null; try { st = await call('GET', '/ctl/status'); } catch (_) { /* no token yet */ } life(st); };
+          </tbody></table><div class="muted" style="margin-top:6px">One fault at a time: Freeze and Kill are disabled while the twin is not VALID; after Continue or Restart wait until it is VALID again (Full needs a twinning rate of 0.95 over 60 s, about a minute or more). Safe migrate stays available: while the twin is INVALID the Hard Gate refuses it, which is itself part of the demo. The load profile is fixed for the run (gradually rising load); changing the load in the middle of a run is not supported. Fault episodes (timeouts, conflicts, verification failures) are shown with the recorded scenarios.</div>`);
+      const tick0 = async () => {
+        if (!$('cx-life')) { clearInterval(timer); return; }
+        let st = null; try { st = await call('GET', '/ctl/status'); } catch (_) { /* no token yet */ }
+        life(st);
+        const w = S.ep && S.set.mode === 'live' ? twinWhy(S.ep, S.t) : null;
+        $('cx-twin').innerHTML = w ? `Twin: <span class="pill ${w.valid ? 'ok' : 'bad'}">${w.valid ? 'VALID' : esc(w.short)}</span> <span class="muted">${esc(w.text)}</span>` : '<span class="muted">Twin state appears once the episode runs (Data = LIVE).</span>';
+        document.querySelectorAll('#cx-new [data-lop="freeze"], #cx-new [data-lop="kill"]').forEach((b) => { b.disabled = !!w && !w.valid; b.title = w && !w.valid ? 'wait until the twin is VALID again' : ''; });
+      };
       tick0(); timer = setInterval(tick0, 2000);
       return;
     }

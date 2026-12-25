@@ -23,13 +23,16 @@ import { compare } from './pages/compare.js';
 import { startLive, stopLive } from './live.js';
 import { health } from './pages/health.js';
 import { whatif } from './pages/whatif.js';
+import { story } from './pages/story.js';
+import { resultsHub } from './pages/resultshub.js';
+import { twinWhy } from './twinwhy.js';
 import { initTools } from './tools.js';
 import './polish.js';
 import './trace.js';
 
 // Groups and names follow the change list (sec. 1). Pages that do not exist yet are added when they are built.
 const NAV = [
-  ['Monitoring', [[overview, '◈'], [controllers, '▤'], [switches, '⌘'], [inspector, '◇']]],
+  ['Monitoring', [[story, '◉'], [overview, '◈'], [controllers, '▤'], [switches, '⌘'], [inspector, '◇']]],
   ['Intelligence', [[forecast, '⌁'], [gate, '✦', 'Decision & Safety Gate'], [whatif, '⚗']]],
   ['Execution', [[execution, '↗', 'Migration Execution'], [calibration, '⟳', 'Feedback & Calibration'], [events, '≡', 'Event Timeline']]],
   ['Experiments', [[control, '⏻', 'Experiment Control'], [compare, '⇄'], [evalv1, '▥'], [results, '▤', 'Campaign Files'], [models, '▦', 'Model Performance'], [demo, '▶', 'Demo Scenarios']]],
@@ -37,17 +40,31 @@ const NAV = [
 ];
 const LABEL = Object.fromEntries(NAV.flatMap(([, ps]) => ps.map(([p, , lb]) => [p.id, lb || p.title])));
 const PAGES = Object.fromEntries(NAV.flatMap(([, ps]) => ps.map(([p]) => [p.id, p])));
-const NEEDS_EPISODE = new Set(['health', 'whatif', 'overview', 'controllers', 'switches', 'twin', 'forecast', 'gate', 'execution', 'calibration', 'events']);
+PAGES[resultsHub.id] = resultsHub; LABEL[resultsHub.id] = resultsHub.title;
+const NEEDS_EPISODE = new Set(['story', 'health', 'whatif', 'overview', 'controllers', 'switches', 'twin', 'forecast', 'gate', 'execution', 'calibration', 'events']);
 const qs = new URLSearchParams(location.search);
-let page = PAGES[location.hash.slice(1)] || overview;
+let page = PAGES[location.hash.slice(1)] || (S.set.simple !== false ? story : overview);
 
-// Presentation view (S.set.simple, default on): only the tabs that carry the closed loop, in its order.
-const SIMPLE = new Set(['overview', 'twin', 'forecast', 'gate', 'whatif', 'execution', 'calibration', 'control', 'compare', 'demo', 'evalv1']);
+// Presentation view (S.set.simple, default on): five tabs carry the demo; the component tabs stay one click away
+// (Component details, and every stage of Live Story links to its tab). Nothing is removed: "Show all" gives the full menu.
+const PRES = [[story, '◉', 'Live Story'], [whatif, '⚗', 'What-if Sandbox'], [demo, '▶', 'Demo Scenarios'], [resultsHub, '⇄', 'Comparison & Results'], [control, '⏻', 'Live control']];
+const DETAIL = [[inspector, '◇', 'Twin & Hard Gate'], [forecast, '⌁', 'Forecast & Risk'], [gate, '✦', 'Decision & Safety Gate'], [execution, '↗', 'Migration Execution'],
+  [calibration, '⟳', 'Feedback & Calibration'], [events, '≡', 'Event Timeline'], [overview, '◈', 'Full Overview'], [controllers, '▤', 'Controllers']];
+const btn = ([p, ico, lb]) => `<button data-page="${p.id}"><span class="ico">${ico}</span><span class="lbl">${esc(lb || p.title)}</span></button>`;
 function renderNav() {
   const simple = S.set.simple !== false;
-  $('nav').innerHTML = NAV.map(([g, ps]) => [g, ps.filter(([p]) => !simple || SIMPLE.has(p.id))]).filter(([, ps]) => ps.length)
-    .map(([g, ps]) => `<div class="group">${g}</div>${ps.map(([p, ico, lb]) => `<button data-page="${p.id}"><span class="ico">${ico}</span><span class="lbl">${esc(simple && p.id === 'control' ? 'Live demo' : lb || p.title)}</span></button>`).join('')}`).join('')
-    + `<div class="group" style="margin-top:10px"><a href="#" id="navSimple" style="color:var(--muted);text-transform:none;letter-spacing:0">${simple ? 'Show all 18 tabs' : 'Presentation view (11 tabs)'}</a></div>`;
+  if (simple) {
+    PRES.forEach(([p, , lb]) => { LABEL[p.id] = lb; });
+    const open = !!S.set.detailsOpen || DETAIL.some(([p]) => p.id === page.id);
+    $('nav').innerHTML = `<div class="group">Presentation</div>${PRES.map(btn).join('')}`
+      + `<div class="group" style="margin-top:10px"><a href="#" id="navDet" style="color:var(--muted)">${open ? '▾' : '▸'} Component details (${DETAIL.length})</a></div>${open ? DETAIL.map(btn).join('') : ''}`
+      + '<div class="group" style="margin-top:10px"><a href="#" id="navSimple" style="color:var(--muted);text-transform:none;letter-spacing:0">Show all tabs (research view)</a></div>';
+    $('navDet').onclick = (e) => { e.preventDefault(); S.set.detailsOpen = !open; saveSettings(); renderNav(); };
+  } else {
+    LABEL.control = 'Experiment Control';
+    $('nav').innerHTML = NAV.map(([g, ps]) => `<div class="group">${g}</div>${ps.map(btn).join('')}`).join('')
+      + '<div class="group" style="margin-top:10px"><a href="#" id="navSimple" style="color:var(--muted);text-transform:none;letter-spacing:0">Presentation view (5 tabs)</a></div>';
+  }
   $('navSimple').onclick = (e) => { e.preventDefault(); S.set.simple = !simple; saveSettings(); renderNav(); mount(); };
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.page === page.id));
 }
@@ -74,7 +91,7 @@ function go(id) {
 
 // Tabs whose content follows the replay clock. On every other tab the play controls, the time line,
 // its legend and the jump bar are hidden: moving the clock there changes nothing and would mislead.
-const TIMED = new Set(['overview', 'controllers', 'switches', 'twin', 'forecast', 'gate', 'execution', 'calibration', 'events']);
+const TIMED = new Set(['story', 'overview', 'controllers', 'switches', 'twin', 'forecast', 'gate', 'execution', 'calibration', 'events']);
 if (!document.getElementById('notime-css')) {
   const s = document.createElement('style'); s.id = 'notime-css';
   s.textContent = 'body.no-time #btnBack,body.no-time #btnPlay,body.no-time #btnFwd,body.no-time label[for=speed],body.no-time #speed,'
@@ -83,7 +100,7 @@ if (!document.getElementById('notime-css')) {
 }
 
 const NO_DEC = new Set(['execution', 'calibration', 'events']);  // gate has its own LIVE view (gatelive.js)
-const DEC_TABS = new Set(['execution', 'calibration', 'events', 'gate', 'overview', 'forecast', 'twin']);
+const DEC_TABS = new Set(['story', 'execution', 'calibration', 'events', 'gate', 'overview', 'forecast', 'twin']);
 // LIVE: decision records come from /ctl/decisions (A4). The note says where they come from and what is missing.
 function liveNote(root) {
   if (S.set.mode !== 'live' || !DEC_TABS.has(page.id) || root.querySelector('.live-note')) return;
@@ -99,7 +116,7 @@ function liveNote(root) {
 
 function mount() {
   closePop();
-  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.page === page.id));
+  renderNav();
   document.body.classList.toggle('no-time', !TIMED.has(page.id));
   $('pageTitle').textContent = LABEL[page.id] || page.title;
   $('pageSub').textContent = page.sub;
@@ -112,6 +129,7 @@ function mount() {
     root.innerHTML = `<div class="empty">${S.error ? `<b class="red">${esc(S.error)}</b><br>` : ''}No episode loaded. Pick one in the bar above.<br><br>The replay files come from the VM: <span class="mono">scripts/analysis/export_episodes.py</span> → <span class="mono">data/replay/replay_4c/</span>.<br>Serve the repo root: <span class="mono">python3 -m http.server 8080</span>, then open <span class="mono">http://localhost:8080/dashboard/app.html</span>. The data path can be changed in Settings.</div>`;
     return;
   }
+  twinBanner();
   Promise.resolve(page.mount(root)).then(() => liveNote(root)).catch((e) => { root.innerHTML = `<div class="empty red">${esc(e.stack || e)}</div>`; });
 }
 
@@ -233,9 +251,22 @@ function header() {
   tick();
 }
 
+// Twin banner: on every timed tab (and Live control) while the twin is INVALID, one sentence on why (twinwhy.js).
+function twinBanner() {
+  let el = $('twinBanner');
+  if (!el) { el = document.createElement('div'); el.id = 'twinBanner'; el.className = 'alert'; el.style.cssText = 'border-left:4px solid #ff6b6b;margin-bottom:10px'; $('page').before(el); }
+  const ep = S.ep, show = ep && (TIMED.has(page.id) || page.id === 'control') && !(ep.live && S.live && !S.live.ok);
+  const w = show ? twinWhy(ep, S.t) : null;
+  if (!w || w.valid) { el.style.display = 'none'; el._h = ''; return; }
+  const h = `<b>Twin INVALID · ${esc(w.short)}</b> · ${esc(w.text)} <a href="#twin" data-goto="twin">Twin &amp; Hard Gate details</a>`;
+  el.style.display = '';
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+}
+
 function tick() {
   const ep = S.ep;
   sbar();
+  twinBanner();
   if (!ep) { $('tclock').textContent = '—'; $('snapPill').textContent = 'SNAPSHOT —'; return; }
   const T = ep.duration || 1;
   $('tclock').textContent = ep.live ? `LIVE · ${fmt(S.t, 0)} s` : `t = ${fmt(S.t, 1)} / ${fmt(T, 0)} s`;
