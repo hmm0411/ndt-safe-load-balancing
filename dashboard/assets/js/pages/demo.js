@@ -1,4 +1,4 @@
-// Demo Scenario Library R1-R22 (Tuan 19 item 13): every scenario opens real recorded episodes on the right tab and time.
+// Demo Scenario Library R1-R25 (Tuan 19 item 13): every scenario opens real recorded episodes on the right tab and time.
 // Expected results were checked against results/campaign/episodes_*.csv (overload_time_s, committed, statuses)
 // and against faults.check in the episode files; nothing here is computed by the page.
 import { S, saveSettings, seek } from '../store.js';
@@ -98,6 +98,18 @@ const SC = [
     ep: [['C-full_analytical-hot-switch-s9801', 'Analytical'], ['B-full-hot-switch-s9801', 'Full']], tab: 'gate', jump: 'migration',
     expect: 'Analytical: 2 COMMITTED, M2 = 5 s. Full: 2 COMMITTED, M2 = 7 s.',
     note: 'Not worse in this seed: the learned outcome model did not improve M2 overall (chapter 5). Open the Safety Gate tab to compare Û_dst + m_U of the two models.' },
+  { r: 23, g: 'fb', rq: 'RQ1-RQ4', title: 'One decision from snapshot to feedback', goal: 'Follow decision dec-execute-snap-0e7e4574f72d through all 11 steps; Pin it, then click the pipeline steps one by one.',
+    ep: [['B-full-hot-switch-s9801', 'Full', null, 31.0]], tab: 'overview',
+    expect: 'Snapshot snap-0e7e4574f72d valid, C1 at risk; 27 of 30 candidates safe; s10 C1 → C4, Û_dst 0.73 + m_U 0.139 = 0.87; re-check PASS; tx-53e17dbfe977 COMMITTED in 1.29 s; State of the system: C1 0.93 → predicted 0.79 → measured 0.89, C4 0.58 → 0.73 → 0.63; margin covered, m_U 0.1386 → 0.1376.',
+    note: 'The outcome model over-estimated the load moved off C1, as stated in chapter 5.' },
+  { r: 24, g: 'exec', rq: 'RQ3', title: 'Re-check before execution', goal: 'An action that passed the Safety Gate is aborted because the latest snapshot shows the destination at risk.',
+    ep: [['D-full-d5-s9803', 'Full', null, 119.1]], tab: 'gate',
+    expect: 't = 119.0 s ABORT_STALE_DECISION: 22 of 66 candidates safe, s21 C3 → C2 ranked first (score 0.708); re-check on the newer snapshot fails with DESTINATION_ALREADY_AT_RISK, nothing is executed.',
+    note: 'Rare for Full in the replay data (1 episode, 1 more without cooldown); Threshold 19 and Forecast-only 16 episodes.' },
+  { r: 25, g: 'fb', rq: 'RQ1-RQ5', title: 'Models and campaign results', goal: 'Leave single episodes: model quality on the test split, then the answer and limits of each research question.',
+    ep: [['B-full-hot-switch-s9801', 'open Model Performance']], tab: 'models',
+    expect: 'XGBoost RMSE 0.0557 (0.413 of Persistence, inference P95 0.61 ms) vs Random forest 0.0563 (27.6 ms); m_f 0.093-0.100; Direct RF m_U 0.139 vs analytical 0.284. Then Evaluation Results, RQ1 to RQ5.',
+    note: 'Hot-switch is the exception for the forecast (OOD fallback); RQ2 overall not different from Threshold, RQ5 budget about 3.2 s against h = 3 s.' },
 ];
 const KJ = [['risk', 'risk'], ['migration', 'migration'], ['rollback', 'rollback'], ['invalid', 'invalid snapshot'], ['ood', 'OOD'], ['nomig', 'NO_MIGRATION']];
 const key = (s, i) => `${s.r}-${i}`;
@@ -149,7 +161,7 @@ const liveCards = () => `<div class="dm-group">LIVE on the VM (L1-L8) · Data = 
   <div class="muted" style="margin-top:8px">Each Start needs a new seed (the runner refuses an existing episode id). Override is hidden in demo mode; start serve_live with NDT_DEMO_NO_OVERRIDE=1 so the VM refuses it too.</div>`;
 
 export const demo = {
-  id: 'demo', title: 'Demo Scenarios', sub: 'R1-R22 open recorded episodes on the right tab and moment; L1-L8 are the LIVE steps on the VM, each with a REPLAY fallback',
+  id: 'demo', title: 'Demo Scenarios', sub: 'R1-R25 open recorded episodes on the right tab and moment; L1-L8 are the LIVE steps on the VM, each with a REPLAY fallback',
   mount(root) {
     if (!document.getElementById('dm-css')) { const st = document.createElement('style'); st.id = 'dm-css'; st.textContent = CSS; document.head.appendChild(st); }
     root.innerHTML = `<div id="dm-here" class="section"></div>`
