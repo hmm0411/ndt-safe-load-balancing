@@ -118,7 +118,7 @@ export const overviewV2 = {
       return `<tr><td><b>${upper(c)}</b></td><td>${obs ? `${oo} sw${mism}` : 'role unavailable'}</td><td>${to} sw · U ${fmt(f.u[c])}</td><td>${p.none ? '—' : cell(c, po, p.u?.[c]) + (p.upper ? ' · upper ' + fmt(p.upper[c]) : '')}</td></tr>`;
     }).join('');
     el.innerHTML = `<div class="head"><span class="title">State of the system at t = ${fmt(t, 1)} s</span><span class="toggle" id="o3-m">${MODES.map(([k, l]) => `<button data-m="${k}" class="${this.mode === k ? 'on' : ''}">${l}</button>`).join('')}</span></div>`
-      + `<table><thead><tr><th>controller</th><th>Observed (roles on the controllers)</th><th>Synchronized (Twin snapshot ${esc(f.id || '')})</th><th>Predicted: ${esc(p.label)}</th></tr></thead><tbody>${rows}</tbody></table>`
+      + `<table><thead><tr><th>controller</th><th>Observed (roles on the controllers)</th><th>Synchronized (Twin snapshot ${esc(f.id || '')})</th><th>${{ cur: 'Current', fc: 'Predicted', wi: 'Predicted', post: 'Measured' }[this.mode] || 'Selected'}: ${esc(p.label)}</th></tr></thead><tbody>${rows}</tbody></table>`
       + `<div class="muted" style="margin-top:6px">${p.none ? esc(p.none) + '. ' : ''}${p.note ? esc(p.note) + ' ' : ''}${obs ? '' : 'This replay stores no independent observed role, so the first column is unavailable and the page does not conclude that Observed equals Twin. '}Observed is the real controller view, Synchronized is the Twin copy of the same snapshot, Predicted is the selected future or what-if state; they are three different things and are not merged.</div>`;
   },
   update(t) { overview.update(t); this.draw(t); },
