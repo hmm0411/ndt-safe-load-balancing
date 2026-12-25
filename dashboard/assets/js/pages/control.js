@@ -131,12 +131,12 @@ export const control = {
       <div class="grid g2"><div class="card"><div class="head"><span class="title">Episode</span></div><div class="form-grid">
       <div class="field"><label>Control token</label><input id="ct-tok" type="password"
         value="${esc(getTok())}"></div>
-      <div class="field"${hide}><label>Topology</label>${sel('ct-topo', o.topology)}</div>
+      <div class="field"><label>Topology</label>${sel('ct-topo', o.topology)}</div>
       <div class="field"${hide}><label>Workload</label>${sel('ct-wl', o.workload)}<small>d1..d6v = fault scenarios (4C40S only, duration 180+ s)</small></div>
       <div class="field"${hide}><label>Method</label>${sel('ct-me', o.method)}</div>
       <div class="field"${hide}><label>Seed</label><input id="ct-seed" type="number" min="0" max="99999" value="${simple ? autoSeed : 9801}"></div>
       <div class="field"${hide}><label>Duration (s)</label><input id="ct-dur" type="number" min="120" max="600" value="${simple ? 600 : 240}"></div>
-      ${simple ? '<div class="field"><label>Settings of the run</label><div class="mono">4C40S · method full · gradually rising load · 600 s · new seed</div><small>fixed for the demo; show all tabs to choose others</small></div>' : ''}</div>
+      ${simple ? '<div class="field"><label>Settings of the run</label><div class="mono">method full · gradually rising load · 600 s · new seed</div><small>fixed for the demo; baselines and ablations are shown with the recorded scenarios</small></div>' : ''}</div>
       <div class="inline" style="margin-top:14px"><button class="btn primary" id="ct-go">${simple ? 'Start live demo…' : 'Start episode…'}</button>
       <button class="btn" id="ct-stop">Stop…</button><span class="note" id="ct-msg"></span></div></div>
       <div class="card"><div class="head"><span class="title">Status</span></div><div id="ct-st">—</div>
@@ -145,8 +145,8 @@ export const control = {
       <div class="note">Then choose Data = LIVE (top bar) to watch it. The episode starts the controllers, the orchestrator and Mininet;
       it takes
       about a minute before the first snapshot appears.</div></div></div>`;
-    const simpleDefaults = () => { const set = (id, v) => { const el = $(id); if (el && [...(el.options || [{ value: v }])].some((x) => x.value === v)) el.value = v; };
-      set('ct-topo', '4C40S'); set('ct-wl', 'gradual'); set('ct-me', 'full'); };
+    const simpleDefaults = (keepTopo = false) => { const set = (id, v) => { const el = $(id); if (el && [...(el.options || [{ value: v }])].some((x) => x.value === v)) el.value = v; };
+      if (!keepTopo) set('ct-topo', '4C40S'); set('ct-wl', 'gradual'); set('ct-me', 'full'); };
     if (simple) simpleDefaults(); else setForm(loadForm());
     for (const [id] of FIELDS) { const el = $(id); if (el) el.onchange = saveForm; }
     if (last) { try { draw(last); } catch (_) { /* page not ready */ } }
@@ -199,7 +199,7 @@ export const control = {
         const el = $(id); if (!el || el.options.length === n[k].length) continue;
         const v = el.value; el.innerHTML = n[k].map((x) => `<option>${esc(x)}</option>`).join(''); if (n[k].includes(v)) el.value = v;
       }
-      if (simple) simpleDefaults(); else setForm(loadForm());
+      if (simple) simpleDefaults(true); else setForm(loadForm());
       if (last && last.state === 'running') setForm(fromCmd(last));
     });
     tick(); timer = setInterval(tick, 2000);
