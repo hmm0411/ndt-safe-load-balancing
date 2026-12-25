@@ -154,6 +154,13 @@ const LIVE = [
   { l: 7, title: 'Refusing when the destination is near overload', how: 'New episode: workload d7-u090, new seed, 240 s', expect: 'A run of NO_SAFE_ACTION, no migration; c1 stays overloaded (the safety / efficiency trade-off).', fb: 5 },
   { l: 8, title: 'A controller dies for good', how: 'Only at the end: click c3 → Kill, then Stop', expect: 'INVALID_SNAPSHOT until the end of the episode; no decision is executed (Hard Gate working, not a fault).', fb: 9 },
 ];
+// Presentation view: the 8 recorded scenarios of the defense, in the order of the closed loop.
+const CORE = [2, 23, 3, 5, 6, 7, 14, 25];
+const LIVE_SIMPLE = `<div class="dm-group">LIVE on the VM: one run, then your actions</div><div class="card dm-card">
+  <div class="dm-row"><span class="dm-k">Start</span><span>Live demo tab → enter the token once → Start live demo. The run uses fixed settings (4C40S, method full, gradually rising load, 600 s) and a fresh seed; nothing else to choose.</span></div>
+  <div class="dm-row"><span class="dm-k">Watch</span><span>Overview: after the 30 s warm-up C1 rises, the forecast raises a risk and the loop migrates a switch by itself (COMMITTED); Migration Execution shows the phases.</span></div>
+  <div class="dm-row"><span class="dm-k">Act</span><span>Buttons on the Live demo tab: What-if on a switch (nothing changes); Safe migrate (goes through the Safety Gate); Freeze C2 then Continue (Hard Gate blocks, then recovers); Pause / Resume automatic decisions; Stop.</span></div>
+  <div class="dm-row dm-note"><span class="dm-k">Read as</span><span>The load profile is part of the run (the traffic generator follows it); changing the load in the middle of a run is not supported. Fault and ablation episodes are in the recorded scenarios.</span></div></div>`;
 const liveCards = () => `<div class="dm-group">LIVE on the VM (L1-L8) · Data = LIVE; if LIVE fails, open the REPLAY scenario named on the card</div><div class="grid g2">${LIVE.map((x) => `<div class="card dm-card">
   <div class="head"><span class="title"><span class="dm-code">L${x.l}</span> ${esc(x.title)}</span><span class="tag">fallback R${x.fb}</span></div>
   <div class="dm-row"><span class="dm-k">Do</span><span>${esc(x.how)}</span></div>
@@ -164,9 +171,14 @@ export const demo = {
   id: 'demo', title: 'Demo Scenarios', sub: 'R1-R25 open recorded episodes on the right tab and moment; L1-L8 are the LIVE steps on the VM, each with a REPLAY fallback',
   mount(root) {
     if (!document.getElementById('dm-css')) { const st = document.createElement('style'); st.id = 'dm-css'; st.textContent = CSS; document.head.appendChild(st); }
+    const simple = S.set.simple !== false && !this.all;
     root.innerHTML = `<div id="dm-here" class="section"></div>`
-      + GROUPS.map(([g, label]) => `<div class="dm-group">${esc(label)}</div><div class="grid g2">${SC.filter((s) => s.g === g).map(card).join('')}</div>`).join('')
-      + liveCards();
+      + (simple
+        ? `<div class="dm-group">Defense demo: 8 recorded scenarios in the order of the closed loop, then the LIVE run</div><div class="grid g2">${CORE.map((r) => card(SC.find((s) => s.r === r))).join('')}</div>`
+          + LIVE_SIMPLE + `<div style="margin-top:12px"><a href="#" id="dm-all">Show all 25 recorded scenarios and the 8 LIVE steps (for questions)</a></div>`
+        : GROUPS.map(([g, label]) => `<div class="dm-group">${esc(label)}</div><div class="grid g2">${SC.filter((s) => s.g === g).map(card).join('')}</div>`).join('')
+          + liveCards() + (S.set.simple !== false ? '<div style="margin-top:12px"><a href="#" id="dm-all">Back to the 8 defense scenarios</a></div>' : ''));
+    const all = $('dm-all'); if (all) all.onclick = (e) => { e.preventDefault(); this.all = !this.all; this.mount(root); };
     root.onclick = (e) => {
       const b = e.target.closest('[data-open]');
       if (b && !b.disabled) { const [r, i] = b.dataset.open.split('-').map(Number); open(SC.find((s) => s.r === r), i); }

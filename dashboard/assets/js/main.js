@@ -41,7 +41,17 @@ const NEEDS_EPISODE = new Set(['health', 'whatif', 'overview', 'controllers', 's
 const qs = new URLSearchParams(location.search);
 let page = PAGES[location.hash.slice(1)] || overview;
 
-$('nav').innerHTML = NAV.map(([g, ps]) => `<div class="group">${g}</div>${ps.map(([p, ico, lb]) => `<button data-page="${p.id}"><span class="ico">${ico}</span><span class="lbl">${esc(lb || p.title)}</span></button>`).join('')}`).join('');
+// Presentation view (S.set.simple, default on): only the tabs that carry the closed loop, in its order.
+const SIMPLE = new Set(['overview', 'twin', 'forecast', 'gate', 'whatif', 'execution', 'calibration', 'control', 'demo', 'evalv1']);
+function renderNav() {
+  const simple = S.set.simple !== false;
+  $('nav').innerHTML = NAV.map(([g, ps]) => [g, ps.filter(([p]) => !simple || SIMPLE.has(p.id))]).filter(([, ps]) => ps.length)
+    .map(([g, ps]) => `<div class="group">${g}</div>${ps.map(([p, ico, lb]) => `<button data-page="${p.id}"><span class="ico">${ico}</span><span class="lbl">${esc(simple && p.id === 'control' ? 'Live demo' : lb || p.title)}</span></button>`).join('')}`).join('')
+    + `<div class="group" style="margin-top:10px"><a href="#" id="navSimple" style="color:var(--muted);text-transform:none;letter-spacing:0">${simple ? 'Show all 18 tabs' : 'Presentation view (10 tabs)'}</a></div>`;
+  $('navSimple').onclick = (e) => { e.preventDefault(); S.set.simple = !simple; saveSettings(); renderNav(); mount(); };
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('active', b.dataset.page === page.id));
+}
+renderNav();
 $('nav').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b) go(b.dataset.page); });
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g) { e.preventDefault(); go(g.dataset.goto); } });
 $('navToggle').onclick = () => { S.set.hideNav = !S.set.hideNav; saveSettings(); applyNav(); };

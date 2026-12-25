@@ -13,6 +13,7 @@ export const DEFAULTS = {
   warnU: 0.8,
   hideNav: false,
   migrationGlowS: 8,
+  simple: true,          // presentation view: 10 tabs, 8 defense scenarios, one-button LIVE (Settings or the menu link turns it off)
   showOverride: false,   // B3: the Override button is hidden unless turned on in Settings (the backend can also refuse it)
 };
 

@@ -16,7 +16,7 @@ export const settings = {
       <div class="field"><label>Forecast model version</label><input id="st-fm" value="${esc(s.forecastModel)}"></div>
       <div class="field"><label>Outcome model version</label><input id="st-om" value="${esc(s.outcomeModel)}"></div></div></div>
       <div class="card"><div class="head"><span class="title">Display and playback</span></div><div class="form-grid">
-      <div class="field"><label>Side menu (tab bar)</label><select id="st-nav"><option value="show">shown</option><option value="hide" ${s.hideNav ? 'selected' : ''}>hidden (toggle with ☰ or the "m" key)</option></select></div>
+      <div class="field"><label>View</label><select id="st-simple"><option value="yes">presentation (10 tabs, 8 defense scenarios, one-button LIVE)</option><option value="no" ${s.simple === false ? 'selected' : ''}>full (all 18 tabs and options)</option></select></div><div class="field"><label>Side menu (tab bar)</label><select id="st-nav"><option value="show">shown</option><option value="hide" ${s.hideNav ? 'selected' : ''}>hidden (toggle with ☰ or the "m" key)</option></select></div>
       <div class="field"><label>Default playback speed</label><select id="st-sp">${[1, 2, 5, 10, 20].map((v) => `<option ${v === s.speed ? 'selected' : ''}>${v}</option>`).join('')}</select><small>seconds of the run per real second</small></div>
       <div class="field"><label>Warning level of U</label><input id="st-w" type="number" min="0.3" max="1" step="0.05" value="${s.warnU}"><small>display only; overload is U ≥ 1</small></div>
       <div class="field"><label>Highlight a migration for (s)</label><input id="st-g" type="number" min="1" max="60" value="${s.migrationGlowS}"></div>
@@ -27,7 +27,7 @@ export const settings = {
     $('st-save').onclick = () => {
       const w = Number($('st-w').value), g = Number($('st-g').value);
       if (!(w >= 0.3 && w <= 1) || !(g >= 1 && g <= 60)) { $('st-msg').textContent = 'Warning level must be in [0.3, 1], highlight in [1, 60] s.'; return; }
-      Object.assign(s, { mode: $('st-mode').value, liveBase: $('st-live').value.trim(), source: $('st-src').value.trim(), results: $('st-res').value.trim(), models: $('st-mod').value.trim(), forecastModel: $('st-fm').value.trim(), outcomeModel: $('st-om').value.trim(), hideNav: $('st-nav').value === 'hide', speed: Number($('st-sp').value), warnU: w, migrationGlowS: g, showOverride: $('st-ov').value === 'yes' });
+      Object.assign(s, { mode: $('st-mode').value, liveBase: $('st-live').value.trim(), source: $('st-src').value.trim(), results: $('st-res').value.trim(), models: $('st-mod').value.trim(), forecastModel: $('st-fm').value.trim(), outcomeModel: $('st-om').value.trim(), hideNav: $('st-nav').value === 'hide', speed: Number($('st-sp').value), warnU: w, migrationGlowS: g, showOverride: $('st-ov').value === 'yes', simple: $('st-simple').value === 'yes' });
       if (!s.sources.includes(s.source)) s.sources.push(s.source);
       saveSettings();
       emit('source');
